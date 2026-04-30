@@ -14,7 +14,21 @@ interface Message {
   timestamp: Date;
   model?: string;
   thinking?: string;
+  citations?: string[];
 }
+
+const processContentWithCitations = (content: string, citations?: string[]): string => {
+  if (!citations || citations.length === 0 || !content) return content;
+  
+  return content.replace(/\[(\d+)\]/g, (match, num) => {
+    const citationIndex = parseInt(num) - 1;
+    if (citationIndex >= 0 && citationIndex < citations.length) {
+      const url = citations[citationIndex].trim().replace(/^['"\s]|['"\s]$/g, '');
+      return `[[${num}]](${url})`;
+    }
+    return match;
+  });
+};
 
 interface Model {
   name: string;
@@ -37,6 +51,14 @@ export default function NewChatPage() {
   const [isModelMenuOpen, setIsModelMenuOpen] = useState(false);
   const [mermaidChartId, setMermaidChartId] = useState(0);
   const [showThinking, setShowThinking] = useState(false);
+  const [expandedMessages, setExpandedMessages] = useState<Record<string, boolean>>({});
+
+  const toggleThinking = (messageId: string) => {
+    setExpandedMessages(prev => ({
+      ...prev,
+      [messageId]: !prev[messageId]
+    }));
+  };
   
   const modelMenuRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -135,6 +157,7 @@ export default function NewChatPage() {
       content: '',
       timestamp: new Date(),
       model: currentModel,
+      citations: [],
     };
     setMessages([...newMessages, assistantMessage]);
 
@@ -163,6 +186,7 @@ export default function NewChatPage() {
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
       let fullContent = '';
+      let citations: string[] = [];
 
       if (reader) {
         while (true) {
@@ -180,6 +204,16 @@ export default function NewChatPage() {
               try {
                 const data = JSON.parse(jsonStr);
                 const delta = data.choices?.[0]?.delta;
+
+                // 提取citations
+                if (data.citations && Array.isArray(data.citations)) {
+                  citations = [...new Set([...citations, ...data.citations])];
+                  setMessages(prev => prev.map(m => 
+                    m.id === assistantMessageId
+                      ? { ...m, citations }
+                      : m
+                  ));
+                }
 
                 if (delta?.content) {
                   fullContent += delta.content;
@@ -427,16 +461,99 @@ export default function NewChatPage() {
                       {/* AI消息 */}
                       {message.role === 'assistant' && (
                         <div>
+                          {/* Citations 显示 */}
+                          {message.citations && message.citations.length > 0 && (
+                            <div className="mb-3 p-3 bg-gradient-to-r from-blue-900/30 to-indigo-900/30 rounded-lg border border-blue-700/50">
+                              <div className="text-xs text-blue-300 mb-2 font-semibold">参考资料</div>
+                              <div className="flex flex-wrap gap-2">
+                                {message.citations.map((citation, index) => {
+                                  let displayText = citation;
+                                  try {
+                                    const url = new URL(citation);
+                                    displayText = url.hostname + url.pathname;
+                                    if (displayText.length > 25) {
+                                      displayText = displayText.substring(0, 25) + '...';
+                                    }
+                                  } catch {}
+                                  return (
+                                    <a
+                                      key={index}
+                                      href={citation}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 px-2 py-1 bg-slate-800 rounded-md border border-slate-600 hover:bg-slate-700 transition-colors text-xs text-blue-300 max-w-[150px]"
+                                      title={citation}
+                                    >
+                                      <span className="w-4 h-4 flex items-center justify-center bg-blue-600 text-white rounded-full text-[10px] font-bold flex-shrink-0">{index + 1}</span>
+                                      <span className="truncate">{displayText}</span>
+                                    </a>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
                           {/* 思考内容 */}
                           {message.thinking && (
-                            <div className="mb-3 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-                              <div className="text-xs text-slate-400 mb-1 flex items-center gap-1">
-                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707.707M4.636 17.364l-.707.707" />
-                                </svg>
-                                思考中...
+                            <div className="mb-3 border border-slate-600 rounded-lg overflow-hidden">
+                              <div className="bg-slate-700/50 border-b border-slate-600 px-3 py-2 flex items-center justify-between">
+                                <div className="text-xs text-slate-400 flex items-center gap-1">
+                                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707.707M4.636 17.364l-.707.707" />
+                                  </svg>
+                                  思考过程
+                                </div>
+                                <button
+                                  onClick={() => toggleThinking(message.id)}
+                                  className="text-xs text-slate-400 hover:text-slate-300"
+                                >
+                                  {expandedMessages[message.id] !== false ? '收起' : '展开'}
+                                </button>
                               </div>
-                              <div className="text-sm text-slate-300 whitespace-pre-wrap">{message.thinking}</div>
+                              {expandedMessages[message.id] !== false && (
+                                <div className="p-3">
+                                  <ReactMarkdown
+                                    remarkPlugins={[remarkGfm]}
+                                    rehypePlugins={[rehypeRaw]}
+                                    components={{
+                                      code({ node, inline, className, children, ...props }: any) {
+                                        const match = /language-(\w+)/.exec(className || '');
+                                        if (!inline && match && match[1] === 'mermaid') {
+                                          const codeContent = String(children).replace(/\n$/, '');
+                                          return (
+                                            <div className="my-3 rounded-lg overflow-hidden bg-slate-900/80 border border-slate-700">
+                                              <div className="p-4 bg-white dark:bg-slate-800">
+                                                <MermaidChart code={codeContent} />
+                                              </div>
+                                            </div>
+                                          );
+                                        }
+                                        return inline ? (
+                                          <code className={`px-1 py-0.5 bg-slate-600/50 rounded text-xs font-mono ${className}`} {...props}>{children}</code>
+                                        ) : (
+                                          <pre className="my-3 p-3 bg-slate-900/50 rounded-lg overflow-x-auto">
+                                            <code className={className} {...props}>{children}</code>
+                                          </pre>
+                                        );
+                                      },
+                                      pre({ children }: any) {
+                                        return <div className="my-3">{children}</div>;
+                                      },
+                                      p: ({ children }: any) => <p className="mb-2 last:mb-0">{children}</p>,
+                                      ul: ({ children }: any) => <ul className="list-disc list-inside mb-2 space-y-1">{children}</ul>,
+                                      ol: ({ children }: any) => <ol className="list-decimal list-inside mb-2 space-y-1">{children}</ol>,
+                                      li: ({ children }: any) => <li className="text-xs">{children}</li>,
+                                      blockquote: ({ children }: any) => <blockquote className="border-l-2 border-blue-500/50 pl-3 py-1 my-2 bg-blue-500/10 rounded text-xs">{children}</blockquote>,
+                                      h1: ({ children }: any) => <h1 className="text-lg font-bold mb-2">{children}</h1>,
+                                      h2: ({ children }: any) => <h2 className="text-md font-bold mb-2">{children}</h2>,
+                                      h3: ({ children }: any) => <h3 className="text-sm font-bold mb-1">{children}</h3>,
+                                      a: ({ href, children }: any) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-300 hover:text-blue-200 underline text-xs">{children}</a>,
+                                    }}
+                                  >
+                                    {message.thinking}
+                                  </ReactMarkdown>
+                                </div>
+                              )}
                             </div>
                           )}
 
@@ -507,7 +624,7 @@ export default function NewChatPage() {
                                 a: ({ href, children }: any) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 underline">{children}</a>,
                               }}
                             >
-                              {message.content}
+                              {processContentWithCitations(message.content, message.citations)}
                             </ReactMarkdown>
                           </div>
 

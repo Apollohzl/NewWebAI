@@ -1072,35 +1072,50 @@ export default function AIChatPage() {
           animation: liquid 1.5s ease-in-out infinite;
         }
       `}</style>
-      <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={() => router.push('/')}
-              className="text-gray-600 hover:text-gray-900"
-            >
-              返回首页
-            </button>
-            <div className="flex items-center space-x-2">
-              <img src="/logo.png" alt="NewWebAI" className="h-6 w-6" />
-              <h1 className="text-xl font-semibold text-black">AI 对话</h1>
-            </div>
+      <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-10 h-14">
+        <div className="h-full flex items-center">
+          <div
+            className="h-full flex items-center cursor-pointer hover:bg-gray-50 transition-colors"
+            onClick={() => router.push('/')}
+          >
+            <img src="/logo.png" alt="NewWebAI" className="h-full w-auto" />
           </div>
-          <div className="flex items-center space-x-4">
-            <div className="text-sm text-gray-600">
-              余额：<span className="font-semibold">{balance.toFixed(2)}</span>
+          <div
+            className="h-full flex items-center px-4 cursor-pointer hover:bg-gray-50 transition-colors border-r border-gray-200"
+            onClick={() => router.push('/')}
+          >
+            <h1 className="text-lg font-semibold text-black whitespace-nowrap">AI 对话</h1>
+          </div>
+          <div className="h-full flex flex-col justify-center px-4 border-r border-gray-200 min-w-[100px]">
+            <span className="text-xs text-gray-400 leading-none">余额：</span>
+            <span className="text-sm font-semibold text-black leading-none mt-0.5">{balance !== null ? balance.toFixed(2) : '--'}</span>
+          </div>
+          <div className="flex-1 h-full flex items-center justify-end px-4">
+            <div className="relative group">
+              <button className="flex items-center space-x-2 px-3 py-1.5 border border-gray-200 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all">
+                <span className="text-sm font-medium text-gray-700">{currentModel}</span>
+                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              <div className="absolute right-0 top-full mt-1 w-64 bg-white rounded-lg shadow-lg border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 max-h-80 overflow-y-auto">
+                {models.map(model => (
+                  <button
+                    key={model.name}
+                    onClick={() => handleModelChange(model.name)}
+                    className={`w-full text-left px-4 py-2.5 hover:bg-blue-50 transition-colors first:rounded-t-lg last:rounded-b-lg ${
+                      currentModel === model.name ? 'bg-blue-100 text-blue-700' : 'text-gray-700'
+                    }`}
+                    title={model.description || ''}
+                  >
+                    <div className="text-sm font-medium">{model.name}</div>
+                    {model.description && (
+                      <div className="text-xs text-gray-400 mt-0.5 truncate">{model.description}</div>
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
-            <select
-              value={currentModel}
-              onChange={(e) => handleModelChange(e.target.value)}
-              className="px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              {models.map(model => (
-                <option key={model.name} value={model.name}>
-                  {model.name} - {model.description || ''}
-                </option>
-              ))}
-            </select>
           </div>
         </div>
       </header>

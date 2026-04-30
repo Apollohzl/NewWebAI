@@ -139,6 +139,10 @@ export default function NewChatPage() {
 
     cleanupAllMermaidElements();
 
+    setTimeout(() => {
+      cleanupAllMermaidElements();
+    }, 100);
+
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
@@ -251,6 +255,9 @@ export default function NewChatPage() {
     } finally {
       setIsLoading(false);
       fetchBalance();
+      setTimeout(() => {
+        cleanupAllMermaidElements();
+      }, 1000);
     }
   };
 
@@ -289,6 +296,48 @@ export default function NewChatPage() {
         parent.remove();
       }
     });
+
+    const mermaidWrappers = document.querySelectorAll('.mermaid-wrapper');
+    mermaidWrappers.forEach(wrapper => {
+      wrapper.remove();
+    });
+
+    const mermaidErrors = document.querySelectorAll('.mermaid-error-container');
+    mermaidErrors.forEach(error => {
+      error.remove();
+    });
+
+    if (typeof document !== 'undefined') {
+      const body = document.body;
+      const allChildren = body.querySelectorAll('*');
+      allChildren.forEach(child => {
+        if (child.id && child.id.startsWith('mermaid-chart-')) {
+          child.remove();
+        }
+        if (child.className && typeof child.className === 'string' && child.className.includes('mermaid')) {
+          child.remove();
+        }
+      });
+
+      const svgElements = body.querySelectorAll('svg');
+      svgElements.forEach(svg => {
+        const parent = svg.parentElement;
+        if (parent && parent.className && typeof parent.className === 'string' && parent.className.includes('mermaid')) {
+          parent.remove();
+        }
+      });
+
+      const foreignObjects = body.querySelectorAll('foreignObject');
+      foreignObjects.forEach(fo => {
+        const parent = fo.parentElement;
+        if (parent && parent.tagName === 'svg') {
+          const svgParent = parent.parentElement;
+          if (svgParent && svgParent.className && typeof svgParent.className === 'string' && svgParent.className.includes('mermaid')) {
+            svgParent.remove();
+          }
+        }
+      });
+    }
   };
 
   // Mermaid图表组件

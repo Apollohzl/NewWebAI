@@ -623,11 +623,24 @@ export default function AIChatPage() {
   }>>([]);
   const [currentModel, setCurrentModel] = useState('openai');
   const [temperature, setTemperature] = useState(0.7);
-  const [maxTokens, setMaxTokens] = useState(1000);
+  const [maxTokens, setMaxTokens] = useState<string | number>(1000);
   const [balance, setBalance] = useState<number>(0);
   const [expandedMessages, setExpandedMessages] = useState<Record<string, boolean>>({});
+  const [isModelMenuOpen, setIsModelMenuOpen] = useState(false);
+  const modelMenuRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+
+  // 点击外部关闭菜单
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (modelMenuRef.current && !modelMenuRef.current.contains(event.target as Node)) {
+        setIsModelMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const toggleThinking = (messageId: string) => {
     setExpandedMessages(prev => ({
@@ -719,8 +732,10 @@ export default function AIChatPage() {
   const sendMessage = async () => {
     if (!input.trim() || isLoading) return;
 
-    let finalMaxTokens = maxTokens;
-    if (!maxTokens || maxTokens < 1000) {
+    // 只在提交时验证 maxTokens
+    const numMaxTokens = typeof maxTokens === 'string' ? parseInt(maxTokens) : maxTokens;
+    let finalMaxTokens = numMaxTokens;
+    if (isNaN(numMaxTokens) || numMaxTokens < 1000) {
       finalMaxTokens = 1000;
       setMaxTokens(1000);
     }
@@ -1091,18 +1106,26 @@ export default function AIChatPage() {
             <span className="text-sm font-semibold text-black leading-none mt-0.5">{balance !== null ? balance.toFixed(2) : '--'}</span>
           </div>
           <div className="flex-1 h-full flex items-center justify-end px-4">
-            <div className="relative group">
-              <button className="flex items-center space-x-2 px-3 py-1.5 border border-gray-200 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all">
+            <div ref={modelMenuRef} className="relative">
+              <button 
+                onClick={() => setIsModelMenuOpen(!isModelMenuOpen)}
+                className="flex items-center space-x-2 px-3 py-1.5 border border-gray-200 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all"
+              >
                 <span className="text-sm font-medium text-gray-700">{currentModel}</span>
                 <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
-              <div className="absolute right-0 top-full mt-1 w-64 bg-white rounded-lg shadow-lg border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 max-h-80 overflow-y-auto">
+              <div className={`absolute right-0 top-full mt-1 w-64 bg-white rounded-lg shadow-lg border border-gray-200 transition-all duration-200 z-50 max-h-80 overflow-y-auto ${
+                isModelMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible'
+              }`}>
                 {models.map(model => (
                   <button
                     key={model.name}
-                    onClick={() => handleModelChange(model.name)}
+                    onClick={() => {
+                      handleModelChange(model.name);
+                      setIsModelMenuOpen(false);
+                    }}
                     className={`w-full text-left px-4 py-2.5 hover:bg-blue-50 transition-colors first:rounded-t-lg last:rounded-b-lg ${
                       currentModel === model.name ? 'bg-blue-100 text-blue-700' : 'text-gray-700'
                     }`}
@@ -1516,9 +1539,9 @@ export default function AIChatPage() {
               <div className="flex-1">
                 <label className="block text-sm font-medium text-gray-700 mb-1">最大长度：</label>
                 <input
-                  type="number"
+                  type="text"
                   value={maxTokens}
-                  onChange={(e) => setMaxTokens(parseInt(e.target.value) || 1000)}
+                  onChange={(e) => setMaxTokens(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="最大长度"
                 />

@@ -5,6 +5,17 @@ import Link from 'next/link';
 
 const ChatCompletionsPage = () => {
   const [copied, setCopied] = useState<string | null>(null);
+  const [expandedParams, setExpandedParams] = useState<Set<string>>(new Set(['messages']));
+
+  const toggleParam = (paramName: string) => {
+    const newExpanded = new Set(expandedParams);
+    if (newExpanded.has(paramName)) {
+      newExpanded.delete(paramName);
+    } else {
+      newExpanded.add(paramName);
+    }
+    setExpandedParams(newExpanded);
+  };
 
   const copyCode = (code: string, id: string) => {
     navigator.clipboard.writeText(code);
@@ -141,94 +152,322 @@ const response = await client.chat.completions.create({
     }
   ];
 
-  const parameters = [
-    {
-      name: 'messages',
+  const parameterTree = {
+    messages: {
       type: 'Array',
       required: true,
-      description: '消息数组，包含对话历史'
+      description: '消息数组，包含对话历史',
+      children: {
+        role: {
+          type: 'String',
+          required: true,
+          description: '消息角色：system, user, assistant',
+          enum: ['system', 'user', 'assistant']
+        },
+        content: {
+          type: 'String | Array',
+          required: true,
+          description: '消息内容，可以是文本或多媒体数组',
+          children: {
+            text: {
+              type: 'String',
+              description: '文本内容'
+            },
+            image_url: {
+              type: 'Object',
+              description: '图片URL对象',
+              children: {
+                url: {
+                  type: 'String',
+                  required: true,
+                  description: '图片URL地址'
+                },
+                detail: {
+                  type: 'String',
+                  description: '图片细节级别：low, high, auto',
+                  enum: ['low', 'high', 'auto']
+                }
+              }
+            }
+          }
+        },
+        name: {
+          type: 'String',
+          required: false,
+          description: '消息发送者的名称'
+        },
+        cache_control: {
+          type: 'Object',
+          required: false,
+          description: '缓存控制配置',
+          children: {
+            type: {
+              type: 'String',
+              required: true,
+              description: '缓存类型',
+              enum: ['ephemeral']
+            }
+          }
+        }
+      }
     },
-    {
-      name: 'model',
+    model: {
       type: 'String',
       required: false,
       description: '模型名称，默认为openai'
     },
-    {
-      name: 'temperature',
+    temperature: {
       type: 'Number',
       required: false,
-      description: '温度参数，范围0-2，控制输出随机性'
+      description: '温度参数，范围0-2，控制输出随机性',
+      range: { min: 0, max: 2 },
+      default: 0.7
     },
-    {
-      name: 'max_tokens',
+    max_tokens: {
       type: 'Integer',
       required: false,
-      description: '最大生成token数'
+      description: '最大生成token数',
+      min: 1
     },
-    {
-      name: 'stream',
+    stream: {
       type: 'Boolean',
       required: false,
-      description: '是否流式输出'
+      description: '是否流式输出',
+      default: false,
+      children: {
+        stream_options: {
+          type: 'Object',
+          description: '流式输出选项',
+          children: {
+            include_usage: {
+              type: 'Boolean',
+              description: '是否包含使用统计'
+            }
+          }
+        }
+      }
     },
-    {
-      name: 'tools',
+    tools: {
       type: 'Array',
       required: false,
-      description: '可调用的工具/函数列表'
+      description: '可调用的工具/函数列表',
+      children: {
+        type: {
+          type: 'String',
+          required: true,
+          description: '工具类型',
+          enum: ['function']
+        },
+        function: {
+          type: 'Object',
+          required: true,
+          description: '函数定义',
+          children: {
+            name: {
+              type: 'String',
+              required: true,
+              description: '函数名称'
+            },
+            description: {
+              type: 'String',
+              description: '函数描述'
+            },
+            parameters: {
+              type: 'Object',
+              required: true,
+              description: '函数参数Schema'
+            },
+            strict: {
+              type: 'Boolean',
+              description: '是否严格模式'
+            }
+          }
+        }
+      }
     },
-    {
-      name: 'tool_choice',
+    tool_choice: {
       type: 'String | Object',
       required: false,
-      description: '工具选择策略：none, auto, required或指定工具'
+      description: '工具选择策略：none, auto, required或指定工具',
+      enum: ['none', 'auto', 'required']
     },
-    {
-      name: 'parallel_tool_calls',
+    parallel_tool_calls: {
       type: 'Boolean',
       required: false,
-      description: '是否允许并行工具调用'
+      description: '是否允许并行工具调用',
+      default: true
     },
-    {
-      name: 'modalities',
+    modalities: {
       type: 'Array',
       required: false,
-      description: '输出模态：text, audio'
+      description: '输出模态：text, audio',
+      enum: ['text', 'audio']
     },
-    {
-      name: 'audio',
+    audio: {
       type: 'Object',
       required: false,
-      description: '音频配置，包含format和voice'
+      description: '音频配置',
+      children: {
+        format: {
+          type: 'String',
+          required: true,
+          description: '音频格式',
+          enum: ['wav', 'mp3', 'flac', 'opus', 'pcm16']
+        },
+        voice: {
+          type: 'String',
+          required: true,
+          description: '音频声音',
+          enum: ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer', 'coral', 'verse', 'ballad', 'ash', 'sage', 'amuch', 'dan']
+        }
+      }
     },
-    {
-      name: 'reasoning_effort',
+    reasoning_effort: {
       type: 'String',
       required: false,
-      description: '推理努力程度：none, minimal, low, medium, high, xhigh'
+      description: '推理努力程度',
+      enum: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'],
+      default: 'low'
     },
-    {
-      name: 'response_format',
+    thinking: {
       type: 'Object',
       required: false,
-      description: '响应格式配置'
+      description: '思考模式配置',
+      children: {
+        type: {
+          type: 'String',
+          description: '思考类型',
+          enum: ['enabled', 'disabled'],
+          default: 'disabled'
+        },
+        budget_tokens: {
+          type: 'Integer',
+          description: '思考预算token数',
+          min: 1
+        }
+      }
     },
-    {
-      name: 'seed',
+    response_format: {
+      type: 'Object',
+      required: false,
+      description: '响应格式配置',
+      children: {
+        type: {
+          type: 'String',
+          required: true,
+          description: '响应格式类型',
+          enum: ['text', 'json_object', 'json_schema']
+        }
+      }
+    },
+    seed: {
       type: 'Integer',
       required: false,
-      description: '随机种子，用于可复现输出'
+      description: '随机种子，用于可复现输出',
+      min: -1
     },
-    {
-      name: 'stop',
+    stop: {
       type: 'String | Array',
       required: false,
       description: '停止序列'
+    },
+    top_p: {
+      type: 'Number',
+      required: false,
+      description: 'Top-p采样参数，范围0-1',
+      range: { min: 0, max: 1 },
+      default: 1
+    },
+    top_logprobs: {
+      type: 'Integer',
+      required: false,
+      description: '返回最可能的token的log概率数量',
+      range: { min: 0, max: 20 }
+    },
+    frequency_penalty: {
+      type: 'Number',
+      required: false,
+      description: '频率惩罚，范围-2到2',
+      range: { min: -2, max: 2 },
+      default: 0
+    },
+    presence_penalty: {
+      type: 'Number',
+      required: false,
+      description: '存在惩罚，范围-2到2',
+      range: { min: -2, max: 2 },
+      default: 0
+    },
+    repetition_penalty: {
+      type: 'Number',
+      required: false,
+      description: '重复惩罚，范围0到2',
+      range: { min: 0, max: 2 },
+      default: 1
+    },
+    user: {
+      type: 'String',
+      required: false,
+      description: '用户标识，用于内容过滤'
     }
-  ];
+  };
 
   const voices = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer', 'coral', 'verse', 'ballad', 'ash', 'sage', 'amuch', 'dan'];
+
+  const renderParameterNode = (name: string, node: any, depth: number = 0) => {
+    const hasChildren = node.children && Object.keys(node.children).length > 0;
+    const isExpanded = expandedParams.has(name);
+
+    return (
+      <div key={name} className="border-b border-gray-200 last:border-b-0">
+        <div
+          className={`flex items-center gap-3 p-4 hover:bg-gray-50 cursor-pointer ${depth > 0 ? 'pl-' + (depth * 4 + 4) : ''}`}
+          onClick={() => hasChildren && toggleParam(name)}
+        >
+          {hasChildren && (
+            <span className={`text-gray-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`}>
+              ▶
+            </span>
+          )}
+          {!hasChildren && <span className="w-4"></span>}
+          <div className="flex-1">
+            <div className="flex items-center gap-3">
+              <code className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm font-mono">{name}</code>
+              <span className="text-gray-500 text-sm">{node.type}</span>
+              {node.required ? (
+                <span className="bg-red-100 text-red-800 px-2 py-0.5 rounded text-xs font-semibold">必填</span>
+              ) : (
+                <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-xs">可选</span>
+              )}
+              {node.default !== undefined && (
+                <span className="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded text-xs">默认: {node.default}</span>
+              )}
+            </div>
+            <p className="text-gray-600 text-sm mt-1">{node.description}</p>
+            {node.enum && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {node.enum.map((val: string, idx: number) => (
+                  <span key={idx} className="bg-gray-200 text-gray-700 px-2 py-0.5 rounded text-xs">{val}</span>
+                ))}
+              </div>
+            )}
+            {node.range && (
+              <span className="text-gray-500 text-xs mt-1 inline-block">
+                范围: {node.range.min} - {node.range.max}
+              </span>
+            )}
+          </div>
+        </div>
+        {hasChildren && isExpanded && (
+          <div className="border-l-2 border-gray-200 ml-6">
+            {Object.entries(node.children).map(([childName, childNode]) =>
+              renderParameterNode(childName, childNode, depth + 1)
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -297,27 +536,27 @@ const response = await client.chat.completions.create({
           
           <div className="bg-white rounded-xl shadow-md p-6 mb-6">
             <h3 className="text-xl font-semibold text-gray-900 mb-4">1. 安装OpenAI SDK</h3>
-            <div className="bg-gray-900 rounded-lg p-4 relative">
+            <div className="bg-gray-200 rounded-lg p-4 relative">
               <button
                 onClick={() => copyCode('npm install openai', 'install')}
-                className="absolute top-2 right-2 text-gray-400 hover:text-white"
+                className="absolute top-2 right-2 text-gray-500 hover:text-gray-700"
               >
                 {copied === 'install' ? '✓ 已复制' : '📋 复制'}
               </button>
-              <pre className="text-green-400 text-sm overflow-x-auto">npm install openai</pre>
+              <pre className="text-gray-800 text-sm overflow-x-auto font-mono">npm install openai</pre>
             </div>
           </div>
 
           <div className="bg-white rounded-xl shadow-md p-6 mb-6">
             <h3 className="text-xl font-semibold text-gray-900 mb-4">2. 基本对话示例</h3>
-            <div className="bg-gray-900 rounded-lg p-4 relative">
+            <div className="bg-gray-200 rounded-lg p-4 relative">
               <button
                 onClick={() => copyCode(basicExample, 'basic')}
-                className="absolute top-2 right-2 text-gray-400 hover:text-white"
+                className="absolute top-2 right-2 text-gray-500 hover:text-gray-700"
               >
                 {copied === 'basic' ? '✓ 已复制' : '📋 复制'}
               </button>
-              <pre className="text-gray-300 text-sm overflow-x-auto whitespace-pre-wrap">{basicExample}</pre>
+              <pre className="text-gray-800 text-sm overflow-x-auto whitespace-pre-wrap font-mono">{basicExample}</pre>
             </div>
           </div>
         </section>
@@ -333,14 +572,14 @@ const response = await client.chat.completions.create({
                 <h3 className="font-semibold">📡 流式输出</h3>
               </div>
               <div className="p-6">
-                <div className="bg-gray-900 rounded-lg p-4 relative">
+                <div className="bg-gray-200 rounded-lg p-4 relative">
                   <button
                     onClick={() => copyCode(streamExample, 'stream')}
-                    className="absolute top-2 right-2 text-gray-400 hover:text-white"
+                    className="absolute top-2 right-2 text-gray-500 hover:text-gray-700"
                   >
                     {copied === 'stream' ? '✓ 已复制' : '📋 复制'}
                   </button>
-                  <pre className="text-gray-300 text-sm overflow-x-auto whitespace-pre-wrap">{streamExample}</pre>
+                  <pre className="text-gray-800 text-sm overflow-x-auto whitespace-pre-wrap font-mono">{streamExample}</pre>
                 </div>
               </div>
             </div>
@@ -351,14 +590,14 @@ const response = await client.chat.completions.create({
                 <h3 className="font-semibold">🖼️ 视觉输入（图像识别）</h3>
               </div>
               <div className="p-6">
-                <div className="bg-gray-900 rounded-lg p-4 relative">
+                <div className="bg-gray-200 rounded-lg p-4 relative">
                   <button
                     onClick={() => copyCode(visionExample, 'vision')}
-                    className="absolute top-2 right-2 text-gray-400 hover:text-white"
+                    className="absolute top-2 right-2 text-gray-500 hover:text-gray-700"
                   >
                     {copied === 'vision' ? '✓ 已复制' : '📋 复制'}
                   </button>
-                  <pre className="text-gray-300 text-sm overflow-x-auto whitespace-pre-wrap">{visionExample}</pre>
+                  <pre className="text-gray-800 text-sm overflow-x-auto whitespace-pre-wrap font-mono">{visionExample}</pre>
                 </div>
               </div>
             </div>
@@ -369,14 +608,14 @@ const response = await client.chat.completions.create({
                 <h3 className="font-semibold">🔧 工具调用（Function Calling）</h3>
               </div>
               <div className="p-6">
-                <div className="bg-gray-900 rounded-lg p-4 relative">
+                <div className="bg-gray-200 rounded-lg p-4 relative">
                   <button
                     onClick={() => copyCode(toolExample, 'tool')}
-                    className="absolute top-2 right-2 text-gray-400 hover:text-white"
+                    className="absolute top-2 right-2 text-gray-500 hover:text-gray-700"
                   >
                     {copied === 'tool' ? '✓ 已复制' : '📋 复制'}
                   </button>
-                  <pre className="text-gray-300 text-sm overflow-x-auto whitespace-pre-wrap">{toolExample}</pre>
+                  <pre className="text-gray-800 text-sm overflow-x-auto whitespace-pre-wrap font-mono">{toolExample}</pre>
                 </div>
               </div>
             </div>
@@ -387,14 +626,14 @@ const response = await client.chat.completions.create({
                 <h3 className="font-semibold">🎵 音频输出</h3>
               </div>
               <div className="p-6">
-                <div className="bg-gray-900 rounded-lg p-4 relative">
+                <div className="bg-gray-200 rounded-lg p-4 relative">
                   <button
                     onClick={() => copyCode(audioExample, 'audio')}
-                    className="absolute top-2 right-2 text-gray-400 hover:text-white"
+                    className="absolute top-2 right-2 text-gray-500 hover:text-gray-700"
                   >
                     {copied === 'audio' ? '✓ 已复制' : '📋 复制'}
                   </button>
-                  <pre className="text-gray-300 text-sm overflow-x-auto whitespace-pre-wrap">{audioExample}</pre>
+                  <pre className="text-gray-800 text-sm overflow-x-auto whitespace-pre-wrap font-mono">{audioExample}</pre>
                 </div>
               </div>
             </div>
@@ -406,36 +645,12 @@ const response = await client.chat.completions.create({
           <h2 className="text-3xl font-bold text-gray-900 mb-8">📋 API参数详解</h2>
           
           <div className="bg-white rounded-xl shadow-md overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-100">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">参数名</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">类型</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">必填</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">说明</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {parameters.map((param, index) => (
-                    <tr key={index} className="hover:bg-gray-50">
-                      <td className="px-6 py-4">
-                        <code className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm">{param.name}</code>
-                      </td>
-                      <td className="px-6 py-4 text-gray-700">{param.type}</td>
-                      <td className="px-6 py-4">
-                        {param.required ? (
-                          <span className="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-semibold">必填</span>
-                        ) : (
-                          <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs">可选</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-gray-700">{param.description}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="bg-gray-100 px-6 py-4 border-b border-gray-200">
+              <p className="text-sm text-gray-600">点击参数名称展开查看子参数详细信息</p>
             </div>
+            {Object.entries(parameterTree).map(([name, node]) =>
+              renderParameterNode(name, node)
+            )}
           </div>
         </section>
 
@@ -480,8 +695,8 @@ const response = await client.chat.completions.create({
           <h2 className="text-3xl font-bold text-gray-900 mb-8">📤 响应格式</h2>
           
           <div className="bg-white rounded-xl shadow-md p-6">
-            <div className="bg-gray-900 rounded-lg p-4">
-              <pre className="text-gray-300 text-sm overflow-x-auto whitespace-pre-wrap">{`{
+            <div className="bg-gray-200 rounded-lg p-4">
+              <pre className="text-gray-800 text-sm overflow-x-auto whitespace-pre-wrap font-mono">{`{
   "id": "chatcmpl-xxx",
   "object": "chat.completion",
   "created": 1699000000,
@@ -520,7 +735,7 @@ const response = await client.chat.completions.create({
               查看全部API
             </Link>
             <Link
-              href="/ai-chat"
+              href="/new-chat"
               className="bg-transparent border-2 border-white text-white px-8 py-3 rounded-lg font-semibold hover:bg-white/10 transition-colors"
             >
               体验演示

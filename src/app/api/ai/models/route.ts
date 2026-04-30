@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const API_KEY = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
 const BASE_URL = 'https://gen.pollinations.ai';
 
 export async function GET() {
   try {
-    // 获取可用的文本模型
-    const response = await fetch(`${BASE_URL}/v1/models`, {
+    const response = await fetch(`${BASE_URL}/text/models`, {
       method: 'GET',
       headers: {
-        'Authorization': `Bearer ${API_KEY}`,
         'Content-Type': 'application/json'
       }
     });
@@ -25,17 +22,9 @@ export async function GET() {
     
     const data = await response.json();
     
-    // 提取模型ID和名称
-    const models = data.data?.map((model: any) => ({
-      id: model.id,
-      name: model.id,
-      created: model.created
-    })) || [];
-    
-    // 返回模型列表
     return NextResponse.json({
       success: true,
-      data: models,
+      data: data,
       timestamp: new Date().toISOString()
     });
     

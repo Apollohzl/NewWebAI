@@ -602,7 +602,25 @@ export default function AIChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [models, setModels] = useState<Array<{id: string, name: string}>>([]);
+  const [models, setModels] = useState<Array<{
+    name: string;
+    aliases?: string[];
+    pricing?: {
+      currency: string;
+      promptTextTokens: string;
+      promptCachedTokens?: string;
+      completionTextTokens: string;
+      promptAudioTokens?: string;
+      completionAudioTokens?: string;
+    };
+    description?: string;
+    input_modalities?: string[];
+    output_modalities?: string[];
+    tools?: boolean;
+    context_length?: number;
+    voices?: string[];
+    is_specialized?: boolean;
+  }>>([]);
   const [currentModel, setCurrentModel] = useState('openai');
   const [temperature, setTemperature] = useState(0.7);
   const [maxTokens, setMaxTokens] = useState(1000);
@@ -687,7 +705,7 @@ export default function AIChatPage() {
         if (data.success && data.data) {
           setModels(data.data);
           if (data.data.length > 0 && !currentModel) {
-            setCurrentModel(data.data[0].id);
+            setCurrentModel(data.data[0].name);
           }
         }
       })
@@ -1078,8 +1096,8 @@ export default function AIChatPage() {
               className="px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {models.map(model => (
-                <option key={model.id} value={model.id}>
-                  {model.name}
+                <option key={model.name} value={model.name}>
+                  {model.name} - {model.description || ''}
                 </option>
               ))}
             </select>

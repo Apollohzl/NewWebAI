@@ -1491,23 +1491,6 @@ export default function AIChatPage() {
                                 {processContentWithCitations(message.content, message.citations)}
                               </ReactMarkdown>
                             )}
-                            <div className="flex items-center justify-between mt-3 pt-2 border-t border-gray-200 opacity-70">
-                              <p className="text-xs">
-                                {message.timestamp.toLocaleTimeString()}
-                                {message.model && ' - ' + message.model}
-                              </p>
-                              {message.role !== 'user' && (
-                                <button
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(message.content);
-                                  }}
-                                  className="text-xs"
-                                  title="复制内容"
-                                >
-                                  复制
-                                </button>
-                              )}
-                            </div>
                           </div>
                         )}
                       </div>

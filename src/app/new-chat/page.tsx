@@ -36,6 +36,7 @@ export default function NewChatPage() {
   const [balance, setBalance] = useState<number>(0);
   const [isModelMenuOpen, setIsModelMenuOpen] = useState(false);
   const [mermaidChartId, setMermaidChartId] = useState(0);
+  const [showThinking, setShowThinking] = useState(false);
   
   const modelMenuRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -145,15 +146,16 @@ export default function NewChatPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: currentModel,
-          messages: newMessages.map(m => ({
-            role: m.role,
-            content: m.content,
-          })),
-          temperature,
-          max_tokens: finalMaxTokens,
-          stream: true,
-        }),
+            model: currentModel,
+            messages: newMessages.map(m => ({
+              role: m.role,
+              content: m.content,
+            })),
+            temperature,
+            max_tokens: finalMaxTokens,
+            stream: true,
+            reasoning_effort: showThinking ? 'medium' : undefined,
+          }),
       });
 
       if (!response.ok) throw new Error('API request failed');
@@ -323,6 +325,21 @@ export default function NewChatPage() {
             </div>
 
             <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-700/30 rounded-lg">
+                <span className="text-xs text-slate-400">思考</span>
+                <button
+                  onClick={() => setShowThinking(!showThinking)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                    showThinking ? 'bg-blue-600' : 'bg-slate-600'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      showThinking ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
               <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-slate-700/30 rounded-lg">
                 <span className="text-xs text-slate-400">余额:</span>
                 <span className="text-sm font-semibold text-green-400">{balance.toFixed(2)}</span>

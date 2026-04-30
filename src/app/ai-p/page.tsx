@@ -6,9 +6,18 @@ import AdComponent from '@/components/AdComponent';
 import { videoModels, isVideoModel, getVideoModel, VideoModel } from '@/config/videoModels';
 
 interface ImageModel {
-  id: string;
   name: string;
-  description: string;
+  description?: string;
+  aliases?: string[];
+  pricing?: {
+    currency: string;
+    promptTextTokens?: string;
+    completionTextTokens?: string;
+  };
+  input_modalities?: string[];
+  output_modalities?: string[];
+  context_length?: number;
+  is_specialized?: boolean;
 }
 
 export default function AIDrawPage() {
@@ -53,7 +62,7 @@ export default function AIDrawPage() {
         if (data.success && data.data) {
           setModels(data.data);
           if (data.data.length > 0) {
-            setSelectedModel(data.data[0].id);
+            setSelectedModel(data.data[0].name);
           }
         }
       })
@@ -296,10 +305,10 @@ export default function AIDrawPage() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 {models.map(model => (
-                  <option key={model.id} value={model.id}>
-                    {model.name}
-                  </option>
-                ))}
+                <option key={model.name} value={model.name}>
+                  {model.name} - {model.description || ''}
+                </option>
+              ))}
               </select>
             </div>
 

@@ -19,21 +19,9 @@ export async function GET() {
     
     const data = await response.json();
     
-    // 提取模型信息
-    const models = data?.map((model: any) => ({
-      id: model.name,
-      name: model.name,
-      description: model.description || '',
-      pricing: model.pricing || {},
-      input_modalities: model.input_modalities || [],
-      output_modalities: model.output_modalities || [],
-      context_window: model.context_window || 0
-    })) || [];
-    
-    // 返回模型列表
     return NextResponse.json({
       success: true,
-      data: models,
+      data: data,
       timestamp: new Date().toISOString()
     });
     

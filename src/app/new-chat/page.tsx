@@ -5,6 +5,7 @@ import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+import mermaid from 'mermaid';
 
 interface Message {
   id: string;
@@ -34,10 +35,12 @@ export default function NewChatPage() {
   const [maxTokens, setMaxTokens] = useState('2000');
   const [balance, setBalance] = useState<number>(0);
   const [isModelMenuOpen, setIsModelMenuOpen] = useState(false);
+  const [mermaidChartId, setMermaidChartId] = useState(0);
   
   const modelMenuRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const mermaidInitialized = useRef(false);
 
   // 点击外部关闭菜单
   useEffect(() => {
@@ -48,6 +51,19 @@ export default function NewChatPage() {
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // 初始化mermaid
+  useEffect(() => {
+    if (!mermaidInitialized.current) {
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        securityLevel: 'loose',
+        fontFamily: 'system-ui, sans-serif',
+      });
+      mermaidInitialized.current = true;
+    }
   }, []);
 
   // 自动滚动到底部
@@ -207,6 +223,35 @@ export default function NewChatPage() {
     '给我推荐一些好书',
     '写一篇关于AI的文章',
   ];
+
+  // Mermaid图表组件
+  const MermaidChart = ({ code }: { code: string }) => {
+    const chartRef = useRef<HTMLDivElement>(null);
+    const [rendered, setRendered] = useState(false);
+
+    useEffect(() => {
+      if (chartRef.current && mermaidInitialized.current && !rendered) {
+        const chartId = `mermaid-chart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        try {
+          mermaid.render(chartId, code).then(({ svg }) => {
+            if (chartRef.current) {
+              chartRef.current.innerHTML = svg;
+              setRendered(true);
+            }
+          }).catch((err) => {
+            console.error('Mermaid渲染错误:', err);
+            if (chartRef.current) {
+              chartRef.current.innerHTML = `<div class="text-red-400 text-sm p-3 bg-red-900/20 rounded-lg">图表渲染失败: ${err.message}</div>`;
+            }
+          });
+        } catch (err) {
+          console.error('Mermaid渲染错误:', err);
+        }
+      }
+    }, [code, rendered]);
+
+    return <div ref={chartRef} className="mermaid-chart overflow-auto" />;
+  };
 
   return (
     <div className="h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
@@ -386,12 +431,34 @@ export default function NewChatPage() {
                               components={{
                                 code({ node, inline, className, children, ...props }: any) {
                                   const match = /language-(\w+)/.exec(className || '');
+                                  const codeContent = String(children).replace(/\n$/, '');
+                                  
+                                  // 处理mermaid图表
+                                  if (!inline && match && match[1] === 'mermaid') {
+                                    return (
+                                      <div className="my-3 rounded-lg overflow-hidden bg-slate-900/80 border border-slate-700">
+                                        <div className="flex items-center justify-between px-4 py-2 bg-slate-800/80 border-b border-slate-700">
+                                          <span className="text-xs text-slate-400 font-mono">mermaid</span>
+                                          <button
+                                            onClick={() => navigator.clipboard.writeText(codeContent)}
+                                            className="text-xs text-slate-400 hover:text-white"
+                                          >
+                                            复制
+                                          </button>
+                                        </div>
+                                        <div className="p-4 bg-white dark:bg-slate-800">
+                                          <MermaidChart code={codeContent} />
+                                        </div>
+                                      </div>
+                                    );
+                                  }
+                                  
                                   return !inline && match ? (
                                     <div className="my-3 rounded-lg overflow-hidden bg-slate-900/80 border border-slate-700">
                                       <div className="flex items-center justify-between px-4 py-2 bg-slate-800/80 border-b border-slate-700">
                                         <span className="text-xs text-slate-400 font-mono">{match[1]}</span>
                                         <button
-                                          onClick={() => navigator.clipboard.writeText(String(children))}
+                                          onClick={() => navigator.clipboard.writeText(codeContent)}
                                           className="text-xs text-slate-400 hover:text-white"
                                         >
                                           复制

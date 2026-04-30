@@ -137,6 +137,8 @@ export default function NewChatPage() {
   const sendMessage = async () => {
     if (!input.trim() || isLoading) return;
 
+    cleanupAllMermaidElements();
+
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
@@ -260,15 +262,45 @@ export default function NewChatPage() {
     '写一篇关于AI的文章',
   ];
 
+  // 清理页面上所有旧的mermaid容器
+  const cleanupOldMermaidContainers = () => {
+    const oldContainers = document.querySelectorAll('div[id^="mermaid-chart-"]');
+    oldContainers.forEach(container => {
+      if (container.parentElement) {
+        container.parentElement.remove();
+      }
+    });
+  };
+
+  // 清理页面内所有mermaid相关的残留元素
+  const cleanupAllMermaidElements = () => {
+    const containers = document.querySelectorAll('[id^="mermaid-chart-"]');
+    containers.forEach(container => {
+      const parent = container.parentElement;
+      if (parent) {
+        parent.remove();
+      }
+    });
+    
+    const mermaidElements = document.querySelectorAll('.mermaid-chart');
+    mermaidElements.forEach(el => {
+      const parent = el.parentElement;
+      if (parent) {
+        parent.remove();
+      }
+    });
+  };
+
   // Mermaid图表组件
   const MermaidChart = ({ code }: { code: string }) => {
     const chartRef = useRef<HTMLDivElement>(null);
     const [hasError, setHasError] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
     const [isComplete, setIsComplete] = useState(false);
+    const [renderAttempted, setRenderAttempted] = useState(false);
+    const chartIdRef = useRef<string>(`mermaid-chart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
     
     useEffect(() => {
-      // 延迟执行，确保是完整的代码
       const timer = setTimeout(() => {
         setIsComplete(true);
       }, 500);
@@ -278,13 +310,13 @@ export default function NewChatPage() {
     
     useEffect(() => {
       const renderMermaid = async () => {
-        if (chartRef.current && code && isComplete) {
+        if (chartRef.current && code && isComplete && !renderAttempted) {
+          setRenderAttempted(true);
+          
           try {
-            // 重置错误状态
             setHasError(false);
             setErrorMsg('');
             
-            // 清除之前的内容
             if (chartRef.current) {
               chartRef.current.innerHTML = '';
             }
@@ -295,16 +327,12 @@ export default function NewChatPage() {
               securityLevel: 'loose'
             });
             
-            // 直接渲染，Mermaid 会在内部进行语法校验
-            const result = await mermaid.render(`mermaid-chart-${Date.now()}`, code);
+            const result = await mermaid.render(chartIdRef.current, code);
             
-            // 检查返回的SVG是否包含错误信息
             if (result.svg.includes('error-icon') || result.svg.includes('Syntax error')) {
-              // 提取错误信息
               const errorMatch = result.svg.match(/<text[^>]*class="error-text"[^>]*>([^<]*)<\/text>/g);
               let errorText = '语法错误';
               if (errorMatch && errorMatch.length > 0) {
-                // 提取所有错误文本
                 const errorTexts = errorMatch.map(match => {
                   const textMatch = match.match(/<text[^>]*class="error-text"[^>]*>([^<]*)<\/text>/);
                   return textMatch ? textMatch[1] : '';
@@ -317,7 +345,6 @@ export default function NewChatPage() {
               throw new Error('Mermaid渲染错误: ' + errorText);
             }
             
-            // 只有在没有错误时才设置innerHTML
             if (chartRef.current) {
               chartRef.current.innerHTML = result.svg;
             }
@@ -327,23 +354,25 @@ export default function NewChatPage() {
             if (error instanceof Error) {
               setErrorMsg(error.message);
             }
-            // 确保清除错误的SVG内容
             if (chartRef.current) {
               chartRef.current.innerHTML = '';
+              const parentContainer = chartRef.current.closest('.mermaid-wrapper');
+              if (parentContainer) {
+                parentContainer.remove();
+              }
             }
           }
         }
       };
       
-      if (isComplete) {
+      if (isComplete && !renderAttempted) {
         renderMermaid();
       }
-    }, [code, isComplete]);
+    }, [code, isComplete, renderAttempted]);
     
-    // 渲染失败时显示源码
     if (hasError) {
       return (
-        <div className="my-4">
+        <div className="my-4 mermaid-error-container">
           <div className="p-4 bg-red-900/20 border border-red-800 rounded-md mb-2">
             <p className="text-sm text-red-400">{errorMsg}</p>
           </div>
@@ -352,7 +381,6 @@ export default function NewChatPage() {
       );
     }
     
-    // 未完成时显示代码
     if (!isComplete) {
       return (
         <div className="my-4 p-4 bg-slate-800 border border-slate-600 rounded-md overflow-x-auto">
@@ -361,7 +389,11 @@ export default function NewChatPage() {
       );
     }
     
-    return <div ref={chartRef} className="mermaid-chart overflow-auto" />;
+    return (
+      <div className="mermaid-wrapper">
+        <div ref={chartRef} id={chartIdRef.current} className="mermaid-chart overflow-auto" />
+      </div>
+    );
   };
 
   return (

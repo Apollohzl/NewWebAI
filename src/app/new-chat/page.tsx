@@ -405,39 +405,45 @@ export default function NewChatPage() {
               securityLevel: 'loose'
             });
             
-            const result = await mermaid.render(chartIdRef.current, code);
+            // 创建一个临时元素用于渲染
+            const tempDiv = document.createElement('div');
+            tempDiv.id = chartIdRef.current;
+            tempDiv.style.display = 'none';
+            document.body.appendChild(tempDiv);
             
-            if (result.svg.includes('error-icon') || result.svg.includes('Syntax error')) {
-              const errorMatch = result.svg.match(/<text[^>]*class="error-text"[^>]*>([^<]*)<\/text>/g);
-              let errorText = '语法错误';
-              if (errorMatch && errorMatch.length > 0) {
-                const errorTexts = errorMatch.map(match => {
-                  const textMatch = match.match(/<text[^>]*class="error-text"[^>]*>([^<]*)<\/text>/);
-                  return textMatch ? textMatch[1] : '';
-                }).filter(text => text.trim());
-                if (errorTexts.length > 0) {
-                  errorText = errorTexts.join(' - ');
+            try {
+              const result = await mermaid.render(chartIdRef.current, code);
+              
+              if (result.svg.includes('error-icon') || result.svg.includes('Syntax error')) {
+                const errorMatch = result.svg.match(/<text[^>]*class="error-text"[^>]*>([^<]*)<\/text>/g);
+                let errorText = '语法错误';
+                if (errorMatch && errorMatch.length > 0) {
+                  const errorTexts = errorMatch.map(match => {
+                    const textMatch = match.match(/<text[^>]*class="error-text"[^>]*>([^<]*)<\/text>/);
+                    return textMatch ? textMatch[1] : '';
+                  }).filter(text => text.trim());
+                  if (errorTexts.length > 0) {
+                    errorText = errorTexts.join(' - ');
+                  }
                 }
+                setErrorMsg(errorText);
+                throw new Error('Mermaid渲染错误: ' + errorText);
               }
-              setErrorMsg(errorText);
-              throw new Error('Mermaid渲染错误: ' + errorText);
-            }
-            
-            if (chartRef.current) {
-              chartRef.current.innerHTML = result.svg;
+              
+              if (chartRef.current) {
+                chartRef.current.innerHTML = result.svg;
+              }
+            } finally {
+              // 清理临时元素
+              if (tempDiv && tempDiv.parentNode) {
+                tempDiv.parentNode.removeChild(tempDiv);
+              }
             }
           } catch (error) {
             console.error('Mermaid渲染失败:', error);
             setHasError(true);
             if (error instanceof Error) {
               setErrorMsg(error.message);
-            }
-            if (chartRef.current) {
-              chartRef.current.innerHTML = '';
-              const parentContainer = chartRef.current.closest('.mermaid-wrapper');
-              if (parentContainer) {
-                parentContainer.remove();
-              }
             }
           }
         }

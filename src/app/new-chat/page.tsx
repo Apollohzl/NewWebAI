@@ -827,8 +827,8 @@ export default function NewChatPage() {
                               {message.toolCalls.map((toolCall, index) => {
                                 const toolResult = message.toolResult;
                                 const isVideo = toolCall.function.name === 'generate_video';
-                                const isParamsExpanded = expandedToolParams[toolCall.id] !== false;
-                                const isResultExpanded = expandedToolResult[toolCall.id] !== false;
+                                const isParamsExpanded = expandedToolParams[toolCall.id] === true;
+                                const isResultExpanded = expandedToolResult[toolCall.id] === true;
                                 const params = JSON.parse(toolCall.function.arguments);
 
                                 const copyToClipboard = (text: string) => {

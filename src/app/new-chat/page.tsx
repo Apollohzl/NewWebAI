@@ -87,6 +87,35 @@ export default function NewChatPage() {
       });
       mermaidInitialized.current = true;
     }
+    
+    // 实时监控并删除body内mermaid创建的警告元素
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof HTMLElement) {
+            // 检查元素本身
+            if (node.id && node.id.startsWith('mermaid')) {
+              node.remove();
+            }
+            if (node.className && typeof node.className === 'string' && node.className.includes('mermaid')) {
+              node.remove();
+            }
+            // 检查子元素
+            const hasMermaidChild = node.querySelector('[class*="mermaid"], [id^="mermaid"]');
+            if (hasMermaidChild) {
+              node.remove();
+            }
+          }
+        });
+      });
+    });
+    
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+    
+    return () => observer.disconnect();
   }, []);
 
   // 自动滚动到底部

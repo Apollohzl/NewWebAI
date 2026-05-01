@@ -831,6 +831,45 @@ export default function NewChatPage() {
                                 const isResultExpanded = expandedToolResult[toolCall.id] === true;
                                 const params = JSON.parse(toolCall.function.arguments);
 
+                                const [editedParams, setEditedParams] = useState<Record<string, string>>({});
+                                const [isRegenerating, setIsRegenerating] = useState(false);
+
+                                const handleParamChange = (key: string, value: string) => {
+                                  setEditedParams(prev => ({ ...prev, [key]: value }));
+                                };
+
+                                const hasChanges = Object.entries(editedParams).some(
+                                  ([key, value]) => value !== String(params[key])
+                                );
+
+                                const handleRegenerate = async () => {
+                                  if (!hasChanges || isRegenerating) return;
+                                  setIsRegenerating(true);
+                                  try {
+                                    const newToolCall: ToolCall = {
+                                      id: toolCall.id,
+                                      type: 'function',
+                                      function: {
+                                        name: toolCall.function.name,
+                                        arguments: JSON.stringify(editedParams)
+                                      }
+                                    };
+                                    const newToolResult = await executeToolCall(newToolCall);
+                                    newToolResult.toolCallId = toolCall.id;
+                                    newToolResult.isVideo = isVideo;
+                                    setMessages(prev => prev.map(m =>
+                                      m.id === message.id
+                                        ? { ...m, toolResult: newToolResult }
+                                        : m
+                                    ));
+                                    setEditedParams({});
+                                  } catch (err) {
+                                    console.error('Regenerate error:', err);
+                                  } finally {
+                                    setIsRegenerating(false);
+                                  }
+                                };
+
                                 const copyToClipboard = (text: string) => {
                                   navigator.clipboard.writeText(text);
                                 };
@@ -864,17 +903,29 @@ export default function NewChatPage() {
                                               {Object.entries(params).map(([key, value]) => (
                                                 <tr key={key} className="border-b border-slate-700/50 last:border-b-0">
                                                   <td className="px-3 py-2 text-slate-400 font-mono whitespace-nowrap">{key}</td>
-                                                  <td
-                                                    className="px-3 py-2 text-slate-200 font-mono cursor-pointer hover:bg-slate-700/50"
-                                                    onClick={() => copyToClipboard(String(value))}
-                                                    title="点击复制"
-                                                  >
-                                                    {String(value)}
+                                                  <td className="px-3 py-2">
+                                                    <input
+                                                      type="text"
+                                                      value={editedParams[key] || String(value)}
+                                                      onChange={(e) => handleParamChange(key, e.target.value)}
+                                                      className="w-full bg-slate-800 text-slate-200 font-mono px-2 py-1 rounded border border-slate-600 focus:border-blue-500 focus:outline-none text-xs"
+                                                    />
                                                   </td>
                                                 </tr>
                                               ))}
                                             </tbody>
                                           </table>
+                                          {hasChanges && (
+                                            <div className="mt-3 pt-3 border-t border-slate-700/50 flex justify-center">
+                                              <button
+                                                onClick={handleRegenerate}
+                                                disabled={isRegenerating}
+                                                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs disabled:opacity-50"
+                                              >
+                                                {isRegenerating ? '重新生成中...' : '重新生成'}
+                                              </button>
+                                            </div>
+                                          )}
                                         </div>
                                       )}
                                     </div>

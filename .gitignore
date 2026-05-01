@@ -93,3 +93,8 @@ coverage/
 # Temporary files
 *.tmp
 *.temp
+
+# API reference files
+Pollinations API Reference.html
+Pollinations API Reference_files/
+v1-chat.txt

@@ -108,7 +108,7 @@ const tools = [
           },
           duration: {
             type: 'string',
-            description: '视频时长，支持: 4, 8, 10 秒',
+            description: '视频时长，支持: 4至10秒',
             default: '4'
           }
         },
@@ -261,6 +261,8 @@ export default function NewChatPage() {
   const [expandedToolResult, setExpandedToolResult] = useState<Record<string, boolean>>({});
   const [pendingToolResponses, setPendingToolResponses] = useState<Message[]>([]);
   const [toolEditState, setToolEditState] = useState<Record<string, { editedParams: Record<string, string>; isRegenerating: boolean }>>({});
+  const [imageModal, setImageModal] = useState<{ url: string; type: 'image' | 'video' } | null>(null);
+  const [imageScale, setImageScale] = useState(1);
 
   const toggleThinking = (messageId: string) => {
     setExpandedMessages(prev => ({
@@ -437,11 +439,8 @@ export default function NewChatPage() {
           toolResponseMessages.push(toolResponseMessage);
         }
 
-        // 保存tool响应消息，用于下次请求
+        // 保存tool响应消息，用于下次请求（不在UI显示）
         setPendingToolResponses(toolResponseMessages);
-
-        // 将tool响应追加到messages状态中并更新（不是替换整个messages）
-        setMessages(prev => [...prev, ...toolResponseMessages]);
       } else {
         // 没有工具调用时，清空待处理的tool响应
         setPendingToolResponses([]);
@@ -710,7 +709,7 @@ export default function NewChatPage() {
                     className={`flex gap-4 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[85%] md:max-w-[75%] ${
+                      className={`w-[85%] ${
                         message.role === 'user'
                           ? 'bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl rounded-tr-sm'
                           : message.role === 'tool'
@@ -993,7 +992,10 @@ export default function NewChatPage() {
                                             <div className="flex justify-center">
                                               <div
                                                 className="cursor-pointer"
-                                                onClick={() => window.open(toolResult.result.imageUrl, '_blank')}
+                                                onClick={() => {
+                                                  setImageModal({ url: toolResult.result.imageUrl!, type: isVideo ? 'video' : 'image' });
+                                                  setImageScale(1);
+                                                }}
                                               >
                                                 {isVideo ? (
                                                   <video
@@ -1046,10 +1048,8 @@ export default function NewChatPage() {
                                               <div
                                                 className="cursor-pointer"
                                                 onClick={() => {
-                                                  const win = window.open('', '_blank');
-                                                  if (win) {
-                                                    win.document.write(`<img src="${toolResult.result.imageData}" />`);
-                                                  }
+                                                  setImageModal({ url: toolResult.result.imageData!, type: isVideo ? 'video' : 'image' });
+                                                  setImageScale(1);
                                                 }}
                                               >
                                                 {isVideo ? (
@@ -1189,6 +1189,75 @@ export default function NewChatPage() {
                   </div>
                 ))}
                 <div ref={messagesEndRef} />
+
+                {/* 图片预览模态框 */}
+                {imageModal && (
+                  <div
+                    className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center"
+                    onClick={() => setImageModal(null)}
+                  >
+                    <div className="relative max-w-[95vw] max-h-[95vh] flex flex-col">
+                      {/* 控制栏 */}
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setImageScale(prev => Math.max(0.5, prev - 0.1)); }}
+                            className="px-3 py-1 bg-slate-700 text-white rounded hover:bg-slate-600 text-sm"
+                          >
+                            缩小
+                          </button>
+                          <span className="text-white text-sm min-w-[60px] text-center">{Math.round(imageScale * 100)}%</span>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setImageScale(prev => Math.min(3, prev + 0.1)); }}
+                            className="px-3 py-1 bg-slate-700 text-white rounded hover:bg-slate-600 text-sm"
+                          >
+                            放大
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setImageScale(1); }}
+                            className="px-3 py-1 bg-slate-700 text-white rounded hover:bg-slate-600 text-sm"
+                          >
+                            重置
+                          </button>
+                        </div>
+                        <button
+                          onClick={() => setImageModal(null)}
+                          className="px-4 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-sm"
+                        >
+                          关闭
+                        </button>
+                      </div>
+                      {/* 图片/视频 */}
+                      <div
+                        className="flex items-center justify-center overflow-auto"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {imageModal.type === 'video' ? (
+                          <video
+                            src={imageModal.url}
+                            controls
+                            className="max-w-full max-h-[80vh] rounded-lg"
+                            style={{ transform: `scale(${imageScale})`, transformOrigin: 'center' }}
+                          >
+                            您的浏览器不支持视频播放。
+                          </video>
+                        ) : (
+                          <img
+                            src={imageModal.url}
+                            alt="预览"
+                            className="max-w-full max-h-[80vh] rounded-lg cursor-move"
+                            style={{ transform: `scale(${imageScale})`, transformOrigin: 'center' }}
+                            onWheel={(e) => {
+                              e.preventDefault();
+                              const delta = e.deltaY > 0 ? -0.1 : 0.1;
+                              setImageScale(prev => Math.min(3, Math.max(0.5, prev + delta)));
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

@@ -18,6 +18,15 @@ interface Message {
   isComplete?: boolean;
 }
 
+async function generateHash(str: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(str);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashHex;
+}
+
 const processContentWithCitations = (content: string, citations?: string[]): string => {
   if (!citations || citations.length === 0 || !content) return content;
   
@@ -29,6 +38,425 @@ const processContentWithCitations = (content: string, citations?: string[]): str
     }
     return match;
   });
+};
+
+// DrawCommandParser 组件 - 处理绘图和视频生成命令
+const DrawCommandParser = ({ content, citations }: { content: string, citations?: string[] }) => {
+  const [isLoading, setIsLoading] = useState(false);
+  const [imageData, setImageData] = useState<string | null>(null);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; details?: string } | null>(null);
+  const [showFullImage, setShowFullImage] = useState(false);
+  const [isVideo, setIsVideo] = useState(false);
+  const [showPrompt, setShowPrompt] = useState(false);
+  const [rawCommand, setRawCommand] = useState<string>('');
+  const processedHashesRef = useRef<Set<string>>(new Set());
+  const isProcessingRef = useRef<boolean>(false);
+  const commandProcessedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    const processDrawCommand = async () => {
+      if (isProcessingRef.current || commandProcessedRef.current) {
+        return;
+      }
+
+      const drawMatch = content.match(/<draw>([\s\S]*?)<\/draw>/);
+      const videoMatch = content.match(/<v>([\s\S]*?)<\/v>/);
+
+      if (!drawMatch && !videoMatch) {
+        return;
+      }
+
+      setTimeout(async () => {
+        if (commandProcessedRef.current) return;
+        
+        isProcessingRef.current = true;
+
+        if (drawMatch) {
+          const drawCommand = drawMatch[1].trim();
+          const fullCommand = `<draw>${drawCommand}</draw>`;
+          setRawCommand(fullCommand);
+          const commandHash = await generateHash(drawCommand);
+          
+          if (processedHashesRef.current.has(commandHash)) {
+            isProcessingRef.current = false;
+            return;
+          }
+          processedHashesRef.current.add(commandHash);
+          commandProcessedRef.current = true;
+
+          const params: any = { seed: -1 };
+          const lines = drawCommand.split(',');
+          lines.forEach(line => {
+            const trimmedLine = line.trim();
+            if (trimmedLine) {
+              const colonIndex = trimmedLine.indexOf(':');
+              if (colonIndex > 0) {
+                const key = trimmedLine.substring(0, colonIndex).trim();
+                let value = trimmedLine.substring(colonIndex + 1).trim();
+                value = value.replace(/^["']|["']$/g, '');
+                value = value.replace(/["']*$/, '');
+                if (key !== 'seed') params[key] = value;
+              }
+            }
+          });
+
+          if (!params.prompt) params.prompt = '';
+          if (!params.model) params.model = 'zimage';
+          if (!params.style) params.style = '';
+          if (!params.width) params.width = '512';
+          if (!params.height) params.height = '512';
+
+          params.seed = -1;
+          setIsVideo(false);
+          await generateMedia(params);
+        } else if (videoMatch) {
+          const videoCommand = videoMatch[1].trim();
+          const fullCommand = `<v>${videoCommand}</v>`;
+          setRawCommand(fullCommand);
+          const commandHash = await generateHash(videoCommand);
+          
+          if (processedHashesRef.current.has(commandHash)) {
+            isProcessingRef.current = false;
+            return;
+          }
+          processedHashesRef.current.add(commandHash);
+          commandProcessedRef.current = true;
+
+          const params: any = { seed: -1, model: 'ltx-2', audio: true };
+          const lines = videoCommand.split(',');
+          lines.forEach(line => {
+            const trimmedLine = line.trim();
+            if (trimmedLine) {
+              const colonIndex = trimmedLine.indexOf(':');
+              if (colonIndex > 0) {
+                const key = trimmedLine.substring(0, colonIndex).trim();
+                let value = trimmedLine.substring(colonIndex + 1).trim();
+                value = value.replace(/^["']|["']$/g, '');
+                value = value.replace(/["']*$/, '');
+                if (key !== 'seed' && key !== 'model' && key !== 'audio') params[key] = value;
+              }
+            }
+          });
+
+          if (!params.prompt) params.prompt = '';
+          if (!params.width) params.width = '1280';
+          if (!params.height) params.height = '720';
+          if (!params.duration) params.duration = '4';
+
+          params.seed = -1;
+          setIsVideo(true);
+          await generateMedia(params);
+        }
+
+        isProcessingRef.current = false;
+      }, 1000);
+    };
+
+    processDrawCommand();
+  }, [content]);
+
+  const generateMedia = async (params: any) => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const url = new URL('https://hzliflow.ken520.top/api/ai-image');
+      url.searchParams.append('prompt', params.prompt || '');
+      url.searchParams.append('model', params.model || 'zimage');
+      url.searchParams.append('style', params.style || '');
+      if (params.model === 'zimage') {
+        url.searchParams.append('width', params.width || '512');
+        url.searchParams.append('height', params.height || '512');
+      }
+      url.searchParams.append('seed', '-1');
+      
+      // 视频特定参数
+      if (params.model === 'ltx-2') {
+        url.searchParams.append('audio', 'true');
+        url.searchParams.append('width', params.width || '1280');
+        url.searchParams.append('height', params.height || '720');
+        if (params.duration) {
+          url.searchParams.append('duration', params.duration);
+        }
+      }
+
+      const response = await fetch(url.toString());
+      const data = await response.json();
+
+      if (data.success && data.data) {
+        setImageData(data.data.imageData || null);
+        setImageUrl(data.data.imageUrl || null);
+      } else {
+        setError({
+          message: (isVideo ? '视频' : '图像') + '生成失败: ' + (data.error?.message || '未知错误'),
+          details: data.error?.details || ''
+        });
+      }
+    } catch (err) {
+      console.error((isVideo ? '视频' : '图像') + '生成失败:', err);
+      setError({
+        message: (isVideo ? '视频' : '图像') + '生成失败: 网络错误',
+        details: (err as Error).message || ''
+      });
+    } finally {
+      setIsLoading(false);
+      isProcessingRef.current = false;
+    }
+  };
+
+  const downloadMedia = () => {
+    if (imageData) {
+      const link = document.createElement('a');
+      link.href = imageData;
+      link.download = (isVideo ? 'video' : 'image') + '_' + Date.now() + (isVideo ? '.mp4' : '.jpg');
+      link.click();
+    } else if (imageUrl) {
+      const link = document.createElement('a');
+      link.href = imageUrl;
+      link.download = (isVideo ? 'video' : 'image') + '_' + Date.now() + (isVideo ? '.mp4' : '.jpg');
+      link.click();
+    }
+  };
+
+  const hasDrawCommand = content.includes('<draw>');
+  const hasVideoCommand = content.includes('<v>');
+
+  if (!hasDrawCommand && !hasVideoCommand) {
+    return (
+      <div className="markdown-content">
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeRaw]}
+          components={{
+            h1: ({node, ...props}) => <h1 className="text-xl font-bold text-white mb-3 mt-4" {...props} />,
+            h2: ({node, ...props}) => <h2 className="text-lg font-bold text-white mb-3 mt-4" {...props} />,
+            h3: ({node, ...props}) => <h3 className="text-base font-bold text-white mb-2 mt-3" {...props} />,
+            p: ({node, ...props}) => <p className="text-sm text-slate-200 mb-2 leading-relaxed" {...props} />,
+            strong: ({node, ...props}) => <strong className="font-bold text-white" {...props} />,
+            em: ({node, ...props}) => <em className="italic" {...props} />,
+            ul: ({node, ...props}) => <ul className="list-disc list-inside mb-2 space-y-1" {...props} />,
+            ol: ({node, ...props}) => <ol className="list-decimal list-inside mb-2 space-y-1" {...props} />,
+            li: ({node, ...props}) => <li className="text-sm text-slate-300" {...props} />,
+            blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-blue-500/50 pl-4 py-2 my-2 bg-blue-500/10 rounded text-sm text-slate-300" {...props} />,
+            code: ({node, className, children, ...props}) => {
+              const match = /language-(\w+)/.exec(className || '');
+              if (match && match[1] === 'mermaid') {
+                return <pre className="my-3 p-3 bg-slate-800 rounded-lg overflow-x-auto text-xs"><code>{String(children).replace(/^\n|\n$/g, '')}</code></pre>;
+              }
+              return <code className="bg-slate-700/50 px-1 py-0.5 rounded text-xs font-mono break-all" {...props}>{children}</code>;
+            },
+            pre: ({node, children, ...props}) => {
+              return <pre className="overflow-x-auto bg-slate-800 text-slate-200 p-4 rounded-lg my-3 text-xs" {...props}>{children}</pre>;
+            },
+            table: ({node, ...props}) => <table className="min-w-full border border-slate-600 my-3 text-xs" {...props} />,
+            thead: ({node, ...props}) => <thead className="bg-slate-700/50" {...props} />,
+            tbody: ({node, ...props}) => <tbody {...props} />,
+            tr: ({node, ...props}) => <tr className="border-b border-slate-600" {...props} />,
+            th: ({node, ...props}) => <th className="px-2 py-1 border border-slate-600 text-left font-semibold text-white" {...props} />,
+            td: ({node, ...props}) => <td className="px-2 py-1 border border-slate-600 break-words text-slate-300" {...props} />,
+            a: ({node, ...props}) => <a className="text-blue-400 hover:text-blue-300 underline" target="_blank" rel="noopener noreferrer" {...props} />,
+            hr: ({node, ...props}) => <hr className="border-slate-600 my-4" {...props} />,
+          }}
+        >
+          {processContentWithCitations(content, citations)}
+        </ReactMarkdown>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="hidden">{content}</div>
+
+      {isLoading && (
+        <div className="flex flex-col items-center justify-center py-8 space-y-4">
+          <div className="relative w-48 h-3 bg-slate-700 rounded-full overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-r from-purple-500 via-pink-500 via-red-500 via-orange-500 via-yellow-500 via-green-500 via-cyan-500 via-blue-500 to-purple-500 animate-liquid"></div>
+          </div>
+          <div className="text-sm text-slate-400 relative">
+            <span className="animate-pulse">正在生成{isVideo ? '视频' : '图片'}</span>
+            <span className="animate-bounce inline-block ml-1">...</span>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <div className="bg-red-900/20 rounded-lg overflow-hidden border border-red-800">
+          <div className="flex border-b border-red-800">
+            <button
+              onClick={() => setShowPrompt(false)}
+              className={`flex-1 py-2 text-sm font-medium transition-colors ${
+                !showPrompt ? 'bg-red-900/30 text-red-400' : 'text-red-500 hover:bg-red-900/30'
+              }`}
+            >
+              报错内容
+            </button>
+            <button
+              onClick={() => setShowPrompt(true)}
+              className={`flex-1 py-2 text-sm font-medium transition-colors ${
+                showPrompt ? 'bg-red-900/30 text-red-400' : 'text-red-500 hover:bg-red-900/30'
+              }`}
+            >
+              请求提示词内容
+            </button>
+          </div>
+          <div className="p-4">
+            {showPrompt ? (
+              <div className="space-y-3">
+                <div className="bg-slate-900 text-slate-100 p-3 rounded-md font-mono text-xs whitespace-pre-wrap break-all">
+                  {rawCommand}
+                </div>
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(rawCommand).then(() => {
+                      alert('命令已复制到剪贴板');
+                    });
+                  }}
+                  className="w-full py-2 bg-slate-700 text-white rounded-md hover:bg-slate-600 transition-colors text-sm"
+                >
+                  复制命令
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-sm text-red-400">{error.message}</p>
+                {error.details && (
+                  <p className="text-xs text-red-500">{error.details}</p>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="p-4 border-t border-red-800">
+            <button
+              onClick={() => {
+                setError(null);
+                setImageData(null);
+                setImageUrl(null);
+                commandProcessedRef.current = false;
+                processedHashesRef.current.clear();
+              }}
+              className="w-full py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm"
+            >
+              重新请求
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(imageData || imageUrl) && (
+        <div className="space-y-4">
+          {imageUrl && (
+            <div className="space-y-2">
+              <div className="flex justify-center">
+                <div
+                  className="cursor-pointer"
+                  onClick={() => setShowFullImage(true)}
+                >
+                  {isVideo ? (
+                    <video
+                      src={imageUrl}
+                      controls
+                      className="max-w-full h-auto rounded-lg shadow-md"
+                      style={{ maxHeight: '300px' }}
+                      autoPlay={false}
+                    >
+                      您的浏览器不支持视频播放。
+                    </video>
+                  ) : (
+                    <img
+                      src={imageUrl}
+                      alt="AI生成的图像(URL)"
+                      className="max-w-full h-auto rounded-lg shadow-md"
+                      style={{ maxHeight: '300px' }}
+                    />
+                  )}
+                </div>
+              </div>
+              <div className="flex justify-center gap-2">
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(imageUrl).then(() => {
+                      alert((isVideo ? '视频' : '图片') + '链接已复制到剪贴板');
+                    }).catch(() => {
+                    });
+                  }}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm"
+                >
+                  复制链接
+                </button>
+              </div>
+            </div>
+          )}
+
+          {imageData && (
+            <div className="space-y-2">
+              <div className="flex justify-center">
+                <div
+                  className="cursor-pointer"
+                  onClick={() => setShowFullImage(true)}
+                >
+                  {isVideo ? (
+                    <video
+                      src={imageData}
+                      controls
+                      className="max-w-full h-auto rounded-lg shadow-md"
+                      style={{ maxHeight: '300px' }}
+                      autoPlay={false}
+                    >
+                      您的浏览器不支持视频播放。
+                    </video>
+                  ) : (
+                    <img
+                      src={imageData}
+                      alt="AI生成的图像(Data)"
+                      className="max-w-full h-auto rounded-lg shadow-md"
+                      style={{ maxHeight: '300px' }}
+                    />
+                  )}
+                </div>
+              </div>
+              <div className="flex justify-center">
+                <button
+                  onClick={downloadMedia}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
+                >
+                  下载{isVideo ? '视频' : '图片'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {showFullImage && (imageData || imageUrl) && (
+        <div 
+          className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
+          onClick={() => setShowFullImage(false)}
+        >
+          <div className="max-w-4xl max-h-full">
+            {isVideo ? (
+              <video
+                src={imageUrl || imageData || ''}
+                controls
+                className="max-w-full max-h-[90vh] rounded-lg"
+                autoPlay={false}
+              >
+                您的浏览器不支持视频播放。
+              </video>
+            ) : (
+              <img
+                src={imageUrl || imageData || ''}
+                alt="全屏预览"
+                className="max-w-full max-h-[90vh] rounded-lg"
+                onClick={(e) => e.stopPropagation()}
+              />
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 };
 
 interface Model {
@@ -627,7 +1055,7 @@ export default function NewChatPage() {
                                           return (
                                             <div className="my-3 rounded-lg overflow-hidden bg-slate-900/80 border border-slate-700">
                                               <div className="p-4 bg-white dark:bg-slate-800">
-                                                <Mermaid value={codeContent} isMessageComplete={message.isComplete} />
+                                                <pre className="my-3 p-3 bg-slate-800 rounded-lg overflow-x-auto text-xs"><code>{codeContent}</code></pre>
                                               </div>
                                             </div>
                                           );
@@ -684,7 +1112,7 @@ export default function NewChatPage() {
                                           </button>
                                         </div>
                                         <div className="p-4 bg-white dark:bg-slate-800">
-                                          <Mermaid value={codeContent} isMessageComplete={message.isComplete} />
+                                          <pre className="my-3 p-3 bg-slate-800 rounded-lg overflow-x-auto text-xs"><code>{codeContent}</code></pre>
                                         </div>
                                       </div>
                                     );

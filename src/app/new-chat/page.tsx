@@ -867,11 +867,21 @@ export default function NewChatPage() {
                                     const newToolResult = await executeToolCall(newToolCall);
                                     newToolResult.toolCallId = toolCall.id;
                                     newToolResult.isVideo = isVideo;
+                                    // 更新消息显示
                                     setMessages(prev => prev.map(m =>
                                       m.id === message.id
                                         ? { ...m, toolResult: newToolResult }
                                         : m
                                     ));
+                                    // 同时更新pendingToolResponses，让下一次API请求能拿到正确的tool消息
+                                    const toolResponseMessage: Message = {
+                                      id: toolCall.id,
+                                      role: 'tool',
+                                      content: JSON.stringify(newToolResult.result),
+                                      timestamp: new Date(),
+                                      model: currentModel,
+                                    };
+                                    setPendingToolResponses([toolResponseMessage]);
                                     setToolEditState(prev => ({
                                       ...prev,
                                       [toolCall.id]: { editedParams: {}, isRegenerating: false }

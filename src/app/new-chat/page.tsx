@@ -86,35 +86,6 @@ export default function NewChatPage() {
       });
       mermaidInitialized.current = true;
     }
-    
-    // 实时监控并删除body内mermaid创建的警告元素
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        mutation.addedNodes.forEach((node) => {
-          if (node instanceof HTMLElement) {
-            // 检查元素本身
-            if (node.id && node.id.startsWith('mermaid')) {
-              node.remove();
-            }
-            if (node.className && typeof node.className === 'string' && node.className.includes('mermaid')) {
-              node.remove();
-            }
-            // 检查子元素
-            const hasMermaidChild = node.querySelector('[class*="mermaid"], [id^="mermaid"]');
-            if (hasMermaidChild) {
-              node.remove();
-            }
-          }
-        });
-      });
-    });
-    
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true
-    });
-    
-    return () => observer.disconnect();
   }, []);
 
   // 自动滚动到底部
@@ -164,12 +135,6 @@ export default function NewChatPage() {
   // 发送消息
   const sendMessage = async () => {
     if (!input.trim() || isLoading) return;
-
-    cleanupAllMermaidElements();
-
-    setTimeout(() => {
-      cleanupAllMermaidElements();
-    }, 100);
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -283,9 +248,6 @@ export default function NewChatPage() {
     } finally {
       setIsLoading(false);
       fetchBalance();
-      setTimeout(() => {
-        cleanupAllMermaidElements();
-      }, 1000);
     }
   };
 
@@ -296,77 +258,6 @@ export default function NewChatPage() {
     '给我推荐一些好书',
     '写一篇关于AI的文章',
   ];
-
-  // 清理页面上所有旧的mermaid容器
-  const cleanupOldMermaidContainers = () => {
-    const oldContainers = document.querySelectorAll('div[id^="mermaid-chart-"]');
-    oldContainers.forEach(container => {
-      if (container.parentElement) {
-        container.parentElement.remove();
-      }
-    });
-  };
-
-  // 清理页面内所有mermaid相关的残留元素
-  const cleanupAllMermaidElements = () => {
-    const containers = document.querySelectorAll('[id^="mermaid-chart-"]');
-    containers.forEach(container => {
-      const parent = container.parentElement;
-      if (parent) {
-        parent.remove();
-      }
-    });
-    
-    const mermaidElements = document.querySelectorAll('.mermaid-chart');
-    mermaidElements.forEach(el => {
-      const parent = el.parentElement;
-      if (parent) {
-        parent.remove();
-      }
-    });
-
-    const mermaidWrappers = document.querySelectorAll('.mermaid-wrapper');
-    mermaidWrappers.forEach(wrapper => {
-      wrapper.remove();
-    });
-
-    const mermaidErrors = document.querySelectorAll('.mermaid-error-container');
-    mermaidErrors.forEach(error => {
-      error.remove();
-    });
-
-    if (typeof document !== 'undefined') {
-      const body = document.body;
-      const allChildren = body.querySelectorAll('*');
-      allChildren.forEach(child => {
-        if (child.id && child.id.startsWith('mermaid-chart-')) {
-          child.remove();
-        }
-        if (child.className && typeof child.className === 'string' && child.className.includes('mermaid')) {
-          child.remove();
-        }
-      });
-
-      const svgElements = body.querySelectorAll('svg');
-      svgElements.forEach(svg => {
-        const parent = svg.parentElement;
-        if (parent && parent.className && typeof parent.className === 'string' && parent.className.includes('mermaid')) {
-          parent.remove();
-        }
-      });
-
-      const foreignObjects = body.querySelectorAll('foreignObject');
-      foreignObjects.forEach(fo => {
-        const parent = fo.parentElement;
-        if (parent && parent.tagName === 'svg') {
-          const svgParent = parent.parentElement;
-          if (svgParent && svgParent.className && typeof svgParent.className === 'string' && svgParent.className.includes('mermaid')) {
-            svgParent.remove();
-          }
-        }
-      });
-    }
-  };
 
   // Mermaid图表组件 - 参考原ai-chat页面实现
   const Mermaid = ({ value }: { value: string }) => {

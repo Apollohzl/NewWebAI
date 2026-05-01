@@ -389,28 +389,23 @@ export default function NewChatPage() {
     setIsLoading(true);
 
     try {
-      while (true) {
-        const assistantMessageId = (Date.now() + Math.random()).toString();
-        const assistantMessage: Message = {
-          id: assistantMessageId,
-          role: 'assistant',
-          content: '',
-          timestamp: new Date(),
-          model: currentModel,
-          citations: [],
-        };
+      const assistantMessageId = (Date.now() + Math.random()).toString();
+      const assistantMessage: Message = {
+        id: assistantMessageId,
+        role: 'assistant',
+        content: '',
+        timestamp: new Date(),
+        model: currentModel,
+        citations: [],
+      };
 
-        setMessages(prev => [...prev, assistantMessage]);
+      setMessages(prev => [...prev, assistantMessage]);
 
-        const result = await processChat(newMessages, assistantMessageId);
-        newMessages = result.messages;
+      const result = await processChat(newMessages, assistantMessageId);
+      newMessages = result.messages;
 
-        // 如果没有工具调用，结束循环
-        if (!result.hasToolCalls) {
-          break;
-        }
-
-        // 执行工具调用，将结果直接存入assistant消息
+      // 如果有工具调用，直接执行并结束，不需要再循环
+      if (result.hasToolCalls) {
         const toolCalls = result.toolCalls || [];
         let updatedAssistantMessage = newMessages.find(m => m.id === assistantMessageId);
 
@@ -428,11 +423,6 @@ export default function NewChatPage() {
           ));
           updatedAssistantMessage = { ...updatedAssistantMessage!, toolResult };
         }
-        newMessages = newMessages.map(m =>
-          m.id === assistantMessageId
-            ? { ...m, toolResult: updatedAssistantMessage?.toolResult }
-            : m
-        );
       }
 
     } catch (err) {

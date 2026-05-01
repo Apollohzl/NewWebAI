@@ -438,6 +438,9 @@ export default function NewChatPage() {
 
         // 保存tool响应消息，用于下次请求
         setPendingToolResponses(toolResponseMessages);
+
+        // 将tool响应追加到messages状态中并更新（不是替换整个messages）
+        setMessages(prev => [...prev, ...toolResponseMessages]);
       } else {
         // 没有工具调用时，清空待处理的tool响应
         setPendingToolResponses([]);
@@ -468,10 +471,8 @@ export default function NewChatPage() {
     hasToolCalls: boolean;
     toolCalls?: ToolCall[];
   }> => {
-    // 转换消息格式，将pendingToolResponses加入其中
-    const allMessages = [...pendingToolResponses, ...chatMessages];
-    
-    const apiMessages = allMessages.map(m => {
+    // 转换消息格式
+    const apiMessages = chatMessages.map(m => {
       if (m.role === 'tool') {
         return {
           role: 'tool' as const,

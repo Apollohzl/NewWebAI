@@ -260,6 +260,7 @@ export default function NewChatPage() {
   const [expandedToolParams, setExpandedToolParams] = useState<Record<string, boolean>>({});
   const [expandedToolResult, setExpandedToolResult] = useState<Record<string, boolean>>({});
   const [pendingToolResponses, setPendingToolResponses] = useState<Message[]>([]);
+  const [toolEditState, setToolEditState] = useState<Record<string, { editedParams: Record<string, string>; isRegenerating: boolean }>>({});
 
   const toggleThinking = (messageId: string) => {
     setExpandedMessages(prev => ({
@@ -831,11 +832,18 @@ export default function NewChatPage() {
                                 const isResultExpanded = expandedToolResult[toolCall.id] === true;
                                 const params = JSON.parse(toolCall.function.arguments);
 
-                                const [editedParams, setEditedParams] = useState<Record<string, string>>({});
-                                const [isRegenerating, setIsRegenerating] = useState(false);
+                                const currentEditState = toolEditState[toolCall.id] || { editedParams: {}, isRegenerating: false };
+                                const editedParams = currentEditState.editedParams;
+                                const isRegenerating = currentEditState.isRegenerating;
 
                                 const handleParamChange = (key: string, value: string) => {
-                                  setEditedParams(prev => ({ ...prev, [key]: value }));
+                                  setToolEditState(prev => ({
+                                    ...prev,
+                                    [toolCall.id]: {
+                                      ...prev[toolCall.id],
+                                      editedParams: { ...(prev[toolCall.id]?.editedParams || {}), [key]: value }
+                                    }
+                                  }));
                                 };
 
                                 const hasChanges = Object.entries(editedParams).some(
@@ -844,7 +852,10 @@ export default function NewChatPage() {
 
                                 const handleRegenerate = async () => {
                                   if (!hasChanges || isRegenerating) return;
-                                  setIsRegenerating(true);
+                                  setToolEditState(prev => ({
+                                    ...prev,
+                                    [toolCall.id]: { ...prev[toolCall.id], isRegenerating: true }
+                                  }));
                                   try {
                                     const newToolCall: ToolCall = {
                                       id: toolCall.id,
@@ -862,11 +873,17 @@ export default function NewChatPage() {
                                         ? { ...m, toolResult: newToolResult }
                                         : m
                                     ));
-                                    setEditedParams({});
+                                    setToolEditState(prev => ({
+                                      ...prev,
+                                      [toolCall.id]: { editedParams: {}, isRegenerating: false }
+                                    }));
                                   } catch (err) {
                                     console.error('Regenerate error:', err);
                                   } finally {
-                                    setIsRegenerating(false);
+                                    setToolEditState(prev => ({
+                                      ...prev,
+                                      [toolCall.id]: { ...prev[toolCall.id], isRegenerating: false }
+                                    }));
                                   }
                                 };
 

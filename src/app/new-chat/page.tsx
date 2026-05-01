@@ -25,6 +25,7 @@ interface ToolResult {
     imageUrl?: string;
     error?: string;
   };
+  isVideo?: boolean;
 }
 
 interface Message {
@@ -37,7 +38,7 @@ interface Message {
   citations?: string[];
   isComplete?: boolean;
   toolCalls?: ToolCall[];
-  toolResults?: ToolResult[];
+  toolResult?: ToolResult;
 }
 
 interface Model {
@@ -246,101 +247,6 @@ const generateVideo = async (params: {
   }
 };
 
-// 工具调用结果展示组件
-const ToolResultDisplay = ({ 
-  toolResult, 
-  isVideo = false 
-}: { 
-  toolResult: ToolResult; 
-  isVideo?: boolean;
-}) => {
-  const [showFullImage, setShowFullImage] = useState(false);
-  
-  if (!toolResult.result.success) {
-    return (
-      <div className="mt-3 p-3 bg-red-900/20 border border-red-800 rounded-lg">
-        <div className="text-sm text-red-400">
-          ❌ 生成失败: {toolResult.result.error}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-3 space-y-3">
-      {(toolResult.result.imageUrl || toolResult.result.imageData) && (
-        <div className="flex justify-center">
-          <div
-            className="cursor-pointer"
-            onClick={() => setShowFullImage(true)}
-          >
-            {isVideo ? (
-              <video
-                src={toolResult.result.imageUrl || toolResult.result.imageData || ''}
-                controls
-                className="max-w-full h-auto rounded-lg shadow-md"
-                style={{ maxHeight: '300px' }}
-                autoPlay={false}
-              >
-                您的浏览器不支持视频播放。
-              </video>
-            ) : (
-              <img
-                src={toolResult.result.imageUrl || toolResult.result.imageData || ''}
-                alt="AI生成的内容"
-                className="max-w-full h-auto rounded-lg shadow-md"
-                style={{ maxHeight: '300px' }}
-              />
-            )}
-          </div>
-        </div>
-      )}
-
-      {toolResult.result.imageUrl && (
-        <div className="flex justify-center gap-2">
-          <button
-            onClick={() => {
-              navigator.clipboard.writeText(toolResult.result.imageUrl!)
-                .then(() => alert((isVideo ? '视频' : '图片') + '链接已复制到剪贴板'))
-                .catch(() => {});
-            }}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm"
-          >
-            复制链接
-          </button>
-        </div>
-      )}
-
-      {showFullImage && (toolResult.result.imageData || toolResult.result.imageUrl) && (
-        <div 
-          className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
-          onClick={() => setShowFullImage(false)}
-        >
-          <div className="max-w-4xl max-h-full">
-            {isVideo ? (
-              <video
-                src={toolResult.result.imageUrl || toolResult.result.imageData || ''}
-                controls
-                className="max-w-full max-h-[90vh] rounded-lg"
-                autoPlay={false}
-              >
-                您的浏览器不支持视频播放。
-              </video>
-            ) : (
-              <img
-                src={toolResult.result.imageUrl || toolResult.result.imageData || ''}
-                alt="全屏预览"
-                className="max-w-full max-h-[90vh] rounded-lg"
-                onClick={(e) => e.stopPropagation()}
-              />
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
 export default function NewChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -351,7 +257,8 @@ export default function NewChatPage() {
   const [isModelMenuOpen, setIsModelMenuOpen] = useState(false);
   const [showThinking, setShowThinking] = useState(false);
   const [expandedMessages, setExpandedMessages] = useState<Record<string, boolean>>({});
-  const [toolResults, setToolResults] = useState<Map<string, ToolResult>>(new Map());
+  const [expandedToolParams, setExpandedToolParams] = useState<Record<string, boolean>>({});
+  const [expandedToolResult, setExpandedToolResult] = useState<Record<string, boolean>>({});
 
   const toggleThinking = (messageId: string) => {
     setExpandedMessages(prev => ({
@@ -492,7 +399,7 @@ export default function NewChatPage() {
           model: currentModel,
           citations: [],
         };
-        
+
         setMessages(prev => [...prev, assistantMessage]);
 
         const result = await processChat(newMessages, assistantMessageId);
@@ -503,28 +410,29 @@ export default function NewChatPage() {
           break;
         }
 
-        // 执行工具调用
+        // 执行工具调用，将结果直接存入assistant消息
         const toolCalls = result.toolCalls || [];
-        const newToolResults: Map<string, ToolResult> = new Map(toolResults);
-        
+        let updatedAssistantMessage = newMessages.find(m => m.id === assistantMessageId);
+
         for (const toolCall of toolCalls) {
+          const isVideo = toolCall.function.name === 'generate_video';
           const toolResult = await executeToolCall(toolCall);
           toolResult.toolCallId = toolCall.id;
-          newToolResults.set(toolCall.id, toolResult);
-          
-          // 添加工具结果消息
-          const toolMessage: Message = {
-            id: (Date.now() + Math.random()).toString(),
-            role: 'tool',
-            content: JSON.stringify(toolResult.result),
-            timestamp: new Date(),
-            model: currentModel,
-          };
-          newMessages = [...newMessages, toolMessage];
+          toolResult.isVideo = isVideo;
+
+          // 直接更新assistant消息中的toolResult
+          setMessages(prev => prev.map(m =>
+            m.id === assistantMessageId
+              ? { ...m, toolResult }
+              : m
+          ));
+          updatedAssistantMessage = { ...updatedAssistantMessage!, toolResult };
         }
-        
-        setToolResults(newToolResults);
-        setMessages(newMessages);
+        newMessages = newMessages.map(m =>
+          m.id === assistantMessageId
+            ? { ...m, toolResult: updatedAssistantMessage?.toolResult }
+            : m
+        );
       }
 
     } catch (err) {
@@ -912,13 +820,21 @@ export default function NewChatPage() {
 
                           {/* 工具调用展示 */}
                           {message.toolCalls && message.toolCalls.length > 0 && (
-                            <div className="mb-3">
+                            <div className="mb-3 space-y-2">
                               {message.toolCalls.map((toolCall, index) => {
-                                const toolResult = toolResults.get(toolCall.id);
+                                const toolResult = message.toolResult;
                                 const isVideo = toolCall.function.name === 'generate_video';
-                                
+                                const isParamsExpanded = expandedToolParams[toolCall.id] !== false;
+                                const isResultExpanded = expandedToolResult[toolCall.id] !== false;
+                                const params = JSON.parse(toolCall.function.arguments);
+
+                                const copyToClipboard = (text: string) => {
+                                  navigator.clipboard.writeText(text);
+                                };
+
                                 return (
                                   <div key={toolCall.id} className="border border-slate-600 rounded-lg overflow-hidden">
+                                    {/* 标题栏 */}
                                     <div className="bg-slate-700/50 border-b border-slate-600 px-3 py-2">
                                       <div className="text-xs text-slate-400 flex items-center gap-1">
                                         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -928,25 +844,204 @@ export default function NewChatPage() {
                                         {isVideo ? '🎬 生成视频' : '🖼️ 生成图片'}
                                       </div>
                                     </div>
-                                    <div className="p-3">
-                                      <div className="text-xs text-slate-400 mb-2">参数:</div>
-                                      <pre className="text-xs text-slate-300 bg-slate-900/50 p-2 rounded overflow-x-auto">
-                                        {toolCall.function.arguments}
-                                      </pre>
-                                      
-                                      {toolResult && (
-                                        <ToolResultDisplay 
-                                          toolResult={toolResult} 
-                                          isVideo={isVideo}
-                                        />
-                                      )}
-                                      
-                                      {!toolResult && message.isComplete && (
-                                        <div className="mt-3 text-sm text-slate-400">
-                                          ⏳ 正在执行...
+
+                                    {/* 参数表格 - 可折叠 */}
+                                    <div className="border-b border-slate-600">
+                                      <button
+                                        onClick={() => setExpandedToolParams(prev => ({ ...prev, [toolCall.id]: !isParamsExpanded }))}
+                                        className="w-full px-3 py-2 flex items-center justify-between bg-slate-800/30 hover:bg-slate-700/30 transition-colors"
+                                      >
+                                        <span className="text-xs text-slate-400">参数</span>
+                                        <span className="text-xs text-slate-400">{isParamsExpanded ? '▼' : '▶'}</span>
+                                      </button>
+                                      {isParamsExpanded && (
+                                        <div className="p-2">
+                                          <table className="w-full text-xs">
+                                            <tbody>
+                                              {Object.entries(params).map(([key, value]) => (
+                                                <tr key={key} className="border-b border-slate-700/50 last:border-b-0">
+                                                  <td className="px-3 py-2 text-slate-400 font-mono whitespace-nowrap">{key}</td>
+                                                  <td
+                                                    className="px-3 py-2 text-slate-200 font-mono cursor-pointer hover:bg-slate-700/50"
+                                                    onClick={() => copyToClipboard(String(value))}
+                                                    title="点击复制"
+                                                  >
+                                                    {String(value)}
+                                                  </td>
+                                                </tr>
+                                              ))}
+                                            </tbody>
+                                          </table>
                                         </div>
                                       )}
                                     </div>
+
+                                    {/* 工具执行结果 - 可折叠 */}
+                                    {toolResult && (
+                                      <div className="border-b border-slate-600">
+                                        <button
+                                          onClick={() => setExpandedToolResult(prev => ({ ...prev, [toolCall.id]: !isResultExpanded }))}
+                                          className="w-full px-3 py-2 flex items-center justify-between bg-slate-800/30 hover:bg-slate-700/30 transition-colors"
+                                        >
+                                          <span className="text-xs text-slate-400">执行结果</span>
+                                          <span className="text-xs text-slate-400">{isResultExpanded ? '▼' : '▶'}</span>
+                                        </button>
+                                        {isResultExpanded && (
+                                          <div className="p-2">
+                                            {toolResult.result.success ? (
+                                              <pre className="text-xs text-slate-300 bg-slate-900/50 p-2 rounded overflow-x-auto whitespace-pre-wrap">
+                                                {JSON.stringify(toolResult.result, null, 2)}
+                                              </pre>
+                                            ) : (
+                                                                      <div className="text-xs text-red-400 bg-red-900/20 p-2 rounded border border-red-800">
+                                                                        <div className="flex items-center gap-2 mb-1">
+                                                                          <span>❌</span>
+                                                                          <span>执行失败</span>
+                                                                        </div>
+                                                                        <div className="pl-6">{toolResult.result.error}</div>
+                                                                      </div>
+                                                                    )}
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+
+                                    {/* 加载中 */}
+                                    {!toolResult && message.isComplete && (
+                                      <div className="p-3 text-sm text-slate-400">
+                                        ⏳ 正在执行...
+                                      </div>
+                                    )}
+
+                                    {/* 图片/视频展示 */}
+                                    {toolResult && toolResult.result.success && (
+                                      <div className="p-3 space-y-4">
+                                        {toolResult.result.imageUrl && (
+                                          <div className="space-y-2">
+                                            <div className="text-xs text-slate-400">imageUrl 结果</div>
+                                            <div className="flex justify-center">
+                                              <div
+                                                className="cursor-pointer"
+                                                onClick={() => window.open(toolResult.result.imageUrl, '_blank')}
+                                              >
+                                                {isVideo ? (
+                                                  <video
+                                                    src={toolResult.result.imageUrl}
+                                                    controls
+                                                    className="max-w-full h-auto rounded-lg shadow-md"
+                                                    style={{ maxHeight: '250px' }}
+                                                  >
+                                                    您的浏览器不支持视频播放。
+                                                  </video>
+                                                ) : (
+                                                  <img
+                                                    src={toolResult.result.imageUrl}
+                                                    alt="imageUrl结果"
+                                                    className="max-w-full h-auto rounded-lg shadow-md"
+                                                    style={{ maxHeight: '250px' }}
+                                                  />
+                                                )}
+                                              </div>
+                                            </div>
+                                            <div className="flex justify-center gap-2">
+                                              <button
+                                                onClick={() => {
+                                                  navigator.clipboard.writeText(toolResult.result.imageUrl!);
+                                                  alert('链接已复制');
+                                                }}
+                                                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs"
+                                              >
+                                                复制链接
+                                              </button>
+                                              <button
+                                                onClick={() => {
+                                                  const link = document.createElement('a');
+                                                  link.href = toolResult.result.imageUrl!;
+                                                  link.download = (isVideo ? 'video' : 'image') + '_url_' + Date.now() + (isVideo ? '.mp4' : '.jpg');
+                                                  link.click();
+                                                }}
+                                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs"
+                                              >
+                                                下载
+                                              </button>
+                                            </div>
+                                          </div>
+                                        )}
+
+                                        {toolResult.result.imageData && (
+                                          <div className="space-y-2">
+                                            <div className="text-xs text-slate-400">imageData 结果</div>
+                                            <div className="flex justify-center">
+                                              <div
+                                                className="cursor-pointer"
+                                                onClick={() => {
+                                                  const win = window.open('', '_blank');
+                                                  if (win) {
+                                                    win.document.write(`<img src="${toolResult.result.imageData}" />`);
+                                                  }
+                                                }}
+                                              >
+                                                {isVideo ? (
+                                                  <video
+                                                    src={toolResult.result.imageData}
+                                                    controls
+                                                    className="max-w-full h-auto rounded-lg shadow-md"
+                                                    style={{ maxHeight: '250px' }}
+                                                  >
+                                                    您的浏览器不支持视频播放。
+                                                  </video>
+                                                ) : (
+                                                  <img
+                                                    src={toolResult.result.imageData}
+                                                    alt="imageData结果"
+                                                    className="max-w-full h-auto rounded-lg shadow-md"
+                                                    style={{ maxHeight: '250px' }}
+                                                  />
+                                                )}
+                                              </div>
+                                            </div>
+                                            <div className="flex justify-center">
+                                              <button
+                                                onClick={() => {
+                                                  const link = document.createElement('a');
+                                                  link.href = toolResult.result.imageData!;
+                                                  link.download = (isVideo ? 'video' : 'image') + '_data_' + Date.now() + (isVideo ? '.mp4' : '.jpg');
+                                                  link.click();
+                                                }}
+                                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs"
+                                              >
+                                                下载
+                                              </button>
+                                            </div>
+                                          </div>
+                                        )}
+
+                                        {/* 失败重试按钮 */}
+                                        {!toolResult.result.success && (
+                                          <div className="flex justify-center">
+                                            <button
+                                              onClick={() => {
+                                                // 重试逻辑 - 重新执行工具调用
+                                                const retry = async () => {
+                                                  const newToolResult = await executeToolCall(toolCall);
+                                                  newToolResult.toolCallId = toolCall.id;
+                                                  newToolResult.isVideo = isVideo;
+                                                  setMessages(prev => prev.map(m =>
+                                                    m.id === message.id
+                                                      ? { ...m, toolResult: newToolResult }
+                                                      : m
+                                                  ));
+                                                };
+                                                retry();
+                                              }}
+                                              className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors text-xs"
+                                            >
+                                              重新请求
+                                            </button>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
                                   </div>
                                 );
                               })}

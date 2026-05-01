@@ -76,8 +76,9 @@ export default function NewChatPage() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // 初始化mermaid
+  // 初始化mermaid和页面保护
   useEffect(() => {
+    // 1. 初始化mermaid
     if (!mermaidInitialized.current) {
       mermaid.initialize({
         startOnLoad: false,
@@ -86,6 +87,37 @@ export default function NewChatPage() {
       });
       mermaidInitialized.current = true;
     }
+
+    // 2. MutationObserver实时监控并清理body中的mermaid元素
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof HTMLElement) {
+            const shouldRemove = 
+              (node.id && node.id.startsWith('mermaid')) ||
+              (node.className && 
+               typeof node.className === 'string' && 
+               (node.className.includes('mermaid') ||
+                node.className.includes('foreignObject')));
+            
+            if (shouldRemove) {
+              if (node.parentNode) {
+                node.parentNode.removeChild(node);
+              }
+            }
+          }
+        });
+      });
+    });
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+
+    return () => {
+      observer.disconnect();
+    };
   }, []);
 
   // 自动滚动到底部
@@ -214,8 +246,7 @@ export default function NewChatPage() {
                   ));
                 }
 
-                if (delta?.content) {
-                  fullContent += delta.content;
+                if (delta?.content) {                  fullContent += delta.content;
                   setMessages(prev => prev.map(m => 
                     m.id === assistantMessageId
                       ? { ...m, content: fullContent }
@@ -473,7 +504,7 @@ export default function NewChatPage() {
                 <div className="w-24 h-24 mx-auto mb-8 bg-gradient-to-br from-blue-500/20 to-purple-600/20 rounded-3xl flex items-center justify-center">
                   <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-xl">
                     <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-4l-4 4" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012-2v8a2 2 0 01-2 2h-4l-4 4" />
                     </svg>
                   </div>
                 </div>
@@ -646,8 +677,7 @@ export default function NewChatPage() {
                                     return (
                                       <div className="my-3 rounded-lg overflow-hidden bg-slate-900/80 border border-slate-700">
                                         <div className="flex items-center justify-between px-4 py-2 bg-slate-800/80 border-b border-slate-700">
-                                          <span className="text-xs text-slate-400 font-mono">mermaid</span>
-                                          <button
+                                          <span className="text-xs text-slate-400 font-mono">mermaid</span>                                          <button
                                             onClick={() => navigator.clipboard.writeText(codeContent)}
                                             className="text-xs text-slate-400 hover:text-white"
                                           >

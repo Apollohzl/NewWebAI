@@ -722,14 +722,6 @@ export default function NewChatPage() {
                         <div className="text-white whitespace-pre-wrap">{message.content}</div>
                       )}
 
-                      {/* 工具消息 */}
-                      {message.role === 'tool' && (
-                        <div className="text-slate-300 text-sm">
-                          <div className="text-xs text-slate-400 mb-2">🔧 工具执行结果</div>
-                          <pre className="whitespace-pre-wrap text-xs">{message.content}</pre>
-                        </div>
-                      )}
-
                       {/* AI消息 */}
                       {message.role === 'assistant' && (
                         <div>

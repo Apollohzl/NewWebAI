@@ -339,13 +339,108 @@ export default function NewChatPage() {
     }
   };
 
-  // Mermaid图表组件 - 由于mermaid渲染存在DOM访问问题，暂时只显示代码
-  const MermaidChart = ({ code }: { code: string }) => {
-    return (
-      <div className="my-4 p-4 bg-slate-800 border border-slate-600 rounded-md overflow-x-auto">
-        <pre className="text-xs text-slate-300 whitespace-pre-wrap">{code}</pre>
-      </div>
-    );
+  // Mermaid图表组件 - 参考原ai-chat页面实现
+  const Mermaid = ({ value }: { value: string }) => {
+    const ref = useRef<HTMLDivElement>(null);
+    const [hasError, setHasError] = useState(false);
+    const [errorMsg, setErrorMsg] = useState('');
+    const [isComplete, setIsComplete] = useState(false);
+    
+    useEffect(() => {
+      // 延迟执行，确保是完整的代码
+      const timer = setTimeout(() => {
+        setIsComplete(true);
+      }, 500);
+      
+      return () => clearTimeout(timer);
+    }, [value]);
+    
+    useEffect(() => {
+      const renderMermaid = async () => {
+        if (ref.current && value && isComplete) {
+          try {
+            // 重置错误状态
+            setHasError(false);
+            setErrorMsg('');
+            
+            // 清除之前的内容
+            if (ref.current) {
+              ref.current.innerHTML = '';
+            }
+            
+            mermaid.initialize({ 
+              startOnLoad: false,
+              securityLevel: 'loose',
+              theme: 'dark'
+            });
+            
+            // 直接渲染，Mermaid 会在内部进行语法校验
+            const result = await mermaid.render(`mermaid-${Date.now()}`, value);
+            
+            // 检查返回的SVG是否包含错误信息
+            if (result.svg.includes('error-icon') || result.svg.includes('Syntax error')) {
+              // 提取错误信息
+              const errorMatch = result.svg.match(/<text[^>]*class="error-text"[^>]*>([^<]*)<\/text>/g);
+              let errorText = '语法错误';
+              if (errorMatch && errorMatch.length > 0) {
+                // 提取所有错误文本
+                const errorTexts = errorMatch.map(match => {
+                  const textMatch = match.match(/<text[^>]*class="error-text"[^>]*>([^<]*)<\/text>/);
+                  return textMatch ? textMatch[1] : '';
+                }).filter(text => text.trim());
+                if (errorTexts.length > 0) {
+                  errorText = errorTexts.join(' - ');
+                }
+              }
+              setErrorMsg(errorText);
+              throw new Error('Mermaid渲染错误: ' + errorText);
+            }
+            
+            // 只有在没有错误时才设置innerHTML
+            if (ref.current) {
+              ref.current.innerHTML = result.svg;
+            }
+          } catch (error) {
+            console.error('Mermaid渲染失败:', error);
+            setHasError(true);
+            if (error instanceof Error) {
+              setErrorMsg(error.message);
+            }
+            // 确保清除错误的SVG内容
+            if (ref.current) {
+              ref.current.innerHTML = '';
+            }
+          }
+        }
+      };
+      
+      if (isComplete) {
+        renderMermaid();
+      }
+    }, [value, isComplete]);
+    
+    // 渲染失败时显示源码
+    if (hasError) {
+      return (
+        <div className="my-4">
+          <div className="p-4 bg-red-900/20 border border-red-800 rounded-md mb-2">
+            <p className="text-sm text-red-400">{errorMsg}</p>
+          </div>
+          <pre className="p-4 bg-slate-800 border border-slate-600 rounded-md overflow-x-auto text-xs text-slate-300 whitespace-pre-wrap">{value}</pre>
+        </div>
+      );
+    }
+    
+    // 未完成时显示代码
+    if (!isComplete) {
+      return (
+        <div className="my-4 p-4 bg-slate-800 border border-slate-600 rounded-md overflow-x-auto">
+          <pre className="text-xs text-slate-300 whitespace-pre-wrap">{value}</pre>
+        </div>
+      );
+    }
+    
+    return <div ref={ref} className="mermaid my-4" />;
   };
 
   return (
@@ -582,7 +677,7 @@ export default function NewChatPage() {
                                           return (
                                             <div className="my-3 rounded-lg overflow-hidden bg-slate-900/80 border border-slate-700">
                                               <div className="p-4 bg-white dark:bg-slate-800">
-                                                <MermaidChart code={codeContent} />
+                                                <Mermaid value={codeContent} />
                                               </div>
                                             </div>
                                           );
@@ -640,7 +735,7 @@ export default function NewChatPage() {
                                           </button>
                                         </div>
                                         <div className="p-4 bg-white dark:bg-slate-800">
-                                          <MermaidChart code={codeContent} />
+                                          <Mermaid value={codeContent} />
                                         </div>
                                       </div>
                                     );

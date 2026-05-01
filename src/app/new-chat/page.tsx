@@ -339,113 +339,11 @@ export default function NewChatPage() {
     }
   };
 
-  // Mermaid图表组件
+  // Mermaid图表组件 - 由于mermaid渲染存在DOM访问问题，暂时只显示代码
   const MermaidChart = ({ code }: { code: string }) => {
-    const chartRef = useRef<HTMLDivElement>(null);
-    const [hasError, setHasError] = useState(false);
-    const [errorMsg, setErrorMsg] = useState('');
-    const [isComplete, setIsComplete] = useState(false);
-    const [renderAttempted, setRenderAttempted] = useState(false);
-    const chartIdRef = useRef<string>(`mermaid-chart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
-    
-    useEffect(() => {
-      const timer = setTimeout(() => {
-        setIsComplete(true);
-      }, 500);
-      
-      return () => clearTimeout(timer);
-    }, [code]);
-    
-    useEffect(() => {
-      const renderMermaid = async () => {
-        if (chartRef.current && code && isComplete && !renderAttempted) {
-          setRenderAttempted(true);
-          
-          try {
-            setHasError(false);
-            setErrorMsg('');
-            
-            if (chartRef.current) {
-              chartRef.current.innerHTML = '';
-            }
-            
-            mermaid.initialize({ 
-              startOnLoad: false,
-              theme: 'dark',
-              securityLevel: 'loose'
-            });
-            
-            // 创建一个临时元素用于渲染
-            const tempDiv = document.createElement('div');
-            tempDiv.id = chartIdRef.current;
-            tempDiv.style.display = 'none';
-            document.body.appendChild(tempDiv);
-            
-            try {
-              const result = await mermaid.render(chartIdRef.current, code);
-              
-              if (result.svg.includes('error-icon') || result.svg.includes('Syntax error')) {
-                const errorMatch = result.svg.match(/<text[^>]*class="error-text"[^>]*>([^<]*)<\/text>/g);
-                let errorText = '语法错误';
-                if (errorMatch && errorMatch.length > 0) {
-                  const errorTexts = errorMatch.map(match => {
-                    const textMatch = match.match(/<text[^>]*class="error-text"[^>]*>([^<]*)<\/text>/);
-                    return textMatch ? textMatch[1] : '';
-                  }).filter(text => text.trim());
-                  if (errorTexts.length > 0) {
-                    errorText = errorTexts.join(' - ');
-                  }
-                }
-                setErrorMsg(errorText);
-                throw new Error('Mermaid渲染错误: ' + errorText);
-              }
-              
-              if (chartRef.current) {
-                chartRef.current.innerHTML = result.svg;
-              }
-            } finally {
-              // 清理临时元素
-              if (tempDiv && tempDiv.parentNode) {
-                tempDiv.parentNode.removeChild(tempDiv);
-              }
-            }
-          } catch (error) {
-            console.error('Mermaid渲染失败:', error);
-            setHasError(true);
-            if (error instanceof Error) {
-              setErrorMsg(error.message);
-            }
-          }
-        }
-      };
-      
-      if (isComplete && !renderAttempted) {
-        renderMermaid();
-      }
-    }, [code, isComplete, renderAttempted]);
-    
-    if (hasError) {
-      return (
-        <div className="my-4 mermaid-error-container">
-          <div className="p-4 bg-red-900/20 border border-red-800 rounded-md mb-2">
-            <p className="text-sm text-red-400">{errorMsg}</p>
-          </div>
-          <pre className="p-4 bg-slate-800 border border-slate-600 rounded-md overflow-x-auto text-xs text-slate-300 whitespace-pre-wrap">{code}</pre>
-        </div>
-      );
-    }
-    
-    if (!isComplete) {
-      return (
-        <div className="my-4 p-4 bg-slate-800 border border-slate-600 rounded-md overflow-x-auto">
-          <pre className="text-xs text-slate-400 whitespace-pre-wrap">{code}</pre>
-        </div>
-      );
-    }
-    
     return (
-      <div className="mermaid-wrapper">
-        <div ref={chartRef} id={chartIdRef.current} className="mermaid-chart overflow-auto" />
+      <div className="my-4 p-4 bg-slate-800 border border-slate-600 rounded-md overflow-x-auto">
+        <pre className="text-xs text-slate-300 whitespace-pre-wrap">{code}</pre>
       </div>
     );
   };

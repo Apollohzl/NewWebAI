@@ -84,6 +84,9 @@ export default function NewChatPage() {
         theme: 'dark',
         securityLevel: 'loose',
         fontFamily: 'system-ui, sans-serif',
+        suppressErrors: true,
+        errorBackgroundColor: 'transparent',
+        errorTextColor: 'transparent'
       });
       mermaidInitialized.current = true;
     }
@@ -373,7 +376,10 @@ export default function NewChatPage() {
             mermaid.initialize({ 
               startOnLoad: false,
               theme: 'dark',
-              securityLevel: 'loose'
+              securityLevel: 'loose',
+              suppressErrors: true,
+              errorBackgroundColor: 'transparent',
+              errorTextColor: 'transparent'
             });
             
             const result = await mermaid.render(chartIdRef.current, code);

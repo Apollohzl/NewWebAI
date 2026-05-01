@@ -15,6 +15,7 @@ interface Message {
   model?: string;
   thinking?: string;
   citations?: string[];
+  isComplete?: boolean;
 }
 
 const processContentWithCitations = (content: string, citations?: string[]): string => {
@@ -269,6 +270,13 @@ export default function NewChatPage() {
           }
         }
       }
+      
+      // 流式传输完成，标记消息为完成
+      setMessages(prev => prev.map(m => 
+        m.id === assistantMessageId
+          ? { ...m, isComplete: true }
+          : m
+      ));
     } catch (err) {
       console.error('Error:', err);
       setMessages(prev => prev.map(m => 
@@ -291,24 +299,15 @@ export default function NewChatPage() {
   ];
 
   // Mermaid图表组件 - 参考原ai-chat页面实现
-  const Mermaid = ({ value }: { value: string }) => {
+  const Mermaid = ({ value, isMessageComplete }: { value: string, isMessageComplete?: boolean }) => {
     const ref = useRef<HTMLDivElement>(null);
     const [hasError, setHasError] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
-    const [isComplete, setIsComplete] = useState(false);
-    
-    useEffect(() => {
-      // 延迟执行，确保是完整的代码
-      const timer = setTimeout(() => {
-        setIsComplete(true);
-      }, 500);
-      
-      return () => clearTimeout(timer);
-    }, [value]);
     
     useEffect(() => {
       const renderMermaid = async () => {
-        if (ref.current && value && isComplete) {
+        // 只有当消息完全完成时才渲染
+        if (ref.current && value && isMessageComplete) {
           try {
             // 重置错误状态
             setHasError(false);
@@ -365,10 +364,10 @@ export default function NewChatPage() {
         }
       };
       
-      if (isComplete) {
+      if (isMessageComplete) {
         renderMermaid();
       }
-    }, [value, isComplete]);
+    }, [value, isMessageComplete]);
     
     // 渲染失败时显示源码
     if (hasError) {
@@ -383,7 +382,7 @@ export default function NewChatPage() {
     }
     
     // 未完成时显示代码
-    if (!isComplete) {
+    if (!isMessageComplete) {
       return (
         <div className="my-4 p-4 bg-slate-800 border border-slate-600 rounded-md overflow-x-auto">
           <pre className="text-xs text-slate-300 whitespace-pre-wrap">{value}</pre>
@@ -628,7 +627,7 @@ export default function NewChatPage() {
                                           return (
                                             <div className="my-3 rounded-lg overflow-hidden bg-slate-900/80 border border-slate-700">
                                               <div className="p-4 bg-white dark:bg-slate-800">
-                                                <Mermaid value={codeContent} />
+                                                <Mermaid value={codeContent} isMessageComplete={message.isComplete} />
                                               </div>
                                             </div>
                                           );
@@ -685,7 +684,7 @@ export default function NewChatPage() {
                                           </button>
                                         </div>
                                         <div className="p-4 bg-white dark:bg-slate-800">
-                                          <Mermaid value={codeContent} />
+                                          <Mermaid value={codeContent} isMessageComplete={message.isComplete} />
                                         </div>
                                       </div>
                                     );

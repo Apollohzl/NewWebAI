@@ -259,6 +259,7 @@ export default function NewChatPage() {
   const [expandedMessages, setExpandedMessages] = useState<Record<string, boolean>>({});
   const [expandedToolParams, setExpandedToolParams] = useState<Record<string, boolean>>({});
   const [expandedToolResult, setExpandedToolResult] = useState<Record<string, boolean>>({});
+  const [pendingToolResponses, setPendingToolResponses] = useState<Message[]>([]);
 
   const toggleThinking = (messageId: string) => {
     setExpandedMessages(prev => ({
@@ -404,10 +405,11 @@ export default function NewChatPage() {
       const result = await processChat(newMessages, assistantMessageId);
       newMessages = result.messages;
 
-      // 如果有工具调用，直接执行并结束，不需要再循环
+      // 如果有工具调用，直接执行并保存响应
       if (result.hasToolCalls) {
         const toolCalls = result.toolCalls || [];
         let updatedAssistantMessage = newMessages.find(m => m.id === assistantMessageId);
+        const toolResponseMessages: Message[] = [];
 
         for (const toolCall of toolCalls) {
           const isVideo = toolCall.function.name === 'generate_video';
@@ -422,7 +424,23 @@ export default function NewChatPage() {
               : m
           ));
           updatedAssistantMessage = { ...updatedAssistantMessage!, toolResult };
+
+          // 创建tool响应消息（用于下次API请求，不在UI显示）
+          const toolResponseMessage: Message = {
+            id: toolCall.id,
+            role: 'tool',
+            content: JSON.stringify(toolResult.result),
+            timestamp: new Date(),
+            model: currentModel,
+          };
+          toolResponseMessages.push(toolResponseMessage);
         }
+
+        // 保存tool响应消息，用于下次请求
+        setPendingToolResponses(toolResponseMessages);
+      } else {
+        // 没有工具调用时，清空待处理的tool响应
+        setPendingToolResponses([]);
       }
 
     } catch (err) {
@@ -450,8 +468,10 @@ export default function NewChatPage() {
     hasToolCalls: boolean;
     toolCalls?: ToolCall[];
   }> => {
-    // 转换消息格式
-    const apiMessages = chatMessages.map(m => {
+    // 转换消息格式，将pendingToolResponses加入其中
+    const allMessages = [...pendingToolResponses, ...chatMessages];
+    
+    const apiMessages = allMessages.map(m => {
       if (m.role === 'tool') {
         return {
           role: 'tool' as const,

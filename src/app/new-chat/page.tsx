@@ -935,23 +935,22 @@ export default function NewChatPage() {
                                   }));
                                 };
 
-                                const hasChanges = Object.entries(editedParams).some(
-                                  ([key, value]) => value !== String(params[key])
-                                );
+                                const hasOriginalParams = JSON.stringify(editedParams) !== JSON.stringify(params);
 
                                 const handleRegenerate = async () => {
-                                  if (!hasChanges || isRegenerating) return;
+                                  if (isRegenerating) return;
                                   setToolEditState(prev => ({
                                     ...prev,
                                     [toolCall.id]: { ...prev[toolCall.id], isRegenerating: true }
                                   }));
                                   try {
+                                    const currentParams = editedParams;
                                     const newToolCall: ToolCall = {
                                       id: toolCall.id,
                                       type: 'function',
                                       function: {
                                         name: toolCall.function.name,
-                                        arguments: JSON.stringify(editedParams)
+                                        arguments: JSON.stringify(currentParams)
                                       }
                                     };
                                     const newToolResult = await executeToolCall(newToolCall);
@@ -974,7 +973,7 @@ export default function NewChatPage() {
                                     setPendingToolResponses([toolResponseMessage]);
                                     setToolEditState(prev => ({
                                       ...prev,
-                                      [toolCall.id]: { editedParams: {}, isRegenerating: false }
+                                      [toolCall.id]: { editedParams: currentParams, isRegenerating: false }
                                     }));
                                   } catch (err) {
                                     console.error('Regenerate error:', err);
@@ -984,6 +983,13 @@ export default function NewChatPage() {
                                       [toolCall.id]: { ...prev[toolCall.id], isRegenerating: false }
                                     }));
                                   }
+                                };
+
+                                const handleResetParams = () => {
+                                  setToolEditState(prev => ({
+                                    ...prev,
+                                    [toolCall.id]: { editedParams: { ...params }, isRegenerating: false }
+                                  }));
                                 };
 
                                 const copyToClipboard = (text: string) => {
@@ -1011,13 +1017,26 @@ export default function NewChatPage() {
 
                                     {/* 参数表格 - 可折叠 */}
                                     <div className="border-b border-slate-600">
-                                      <button
-                                        onClick={() => setExpandedToolParams(prev => ({ ...prev, [toolCall.id]: !isParamsExpanded }))}
-                                        className="w-full px-3 py-2 flex items-center justify-between bg-slate-800/30 hover:bg-slate-700/30 transition-colors"
-                                      >
-                                        <span className="text-xs text-slate-400">参数</span>
-                                        <span className="text-xs text-slate-400">{isParamsExpanded ? '▼' : '▶'}</span>
-                                      </button>
+                                      <div className="flex items-center justify-between">
+                                        <button
+                                          onClick={() => setExpandedToolParams(prev => ({ ...prev, [toolCall.id]: !isParamsExpanded }))}
+                                          className="flex-1 px-3 py-2 flex items-center justify-between bg-slate-800/30 hover:bg-slate-700/30 transition-colors"
+                                        >
+                                          <span className="text-xs text-slate-400">参数</span>
+                                          <span className="text-xs text-slate-400">{isParamsExpanded ? '▼' : '▶'}</span>
+                                        </button>
+                                        {isParamsExpanded && hasOriginalParams && (
+                                          <button
+                                            onClick={handleResetParams}
+                                            className="px-3 py-2 bg-slate-800/30 hover:bg-slate-700/30 transition-colors border-l border-slate-600"
+                                            title="恢复原始参数"
+                                          >
+                                            <svg className="w-4 h-4 text-slate-400 hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                            </svg>
+                                          </button>
+                                        )}
+                                      </div>
                                       {isParamsExpanded && (
                                         <div className="p-2">
                                           <table className="w-full text-xs">
@@ -1037,17 +1056,15 @@ export default function NewChatPage() {
                                               ))}
                                             </tbody>
                                           </table>
-                                          {hasChanges && (
-                                            <div className="mt-3 pt-3 border-t border-slate-700/50 flex justify-center">
-                                              <button
-                                                onClick={handleRegenerate}
-                                                disabled={isRegenerating}
-                                                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs disabled:opacity-50"
-                                              >
-                                                {isRegenerating ? '重新生成中...' : '重新生成'}
-                                              </button>
-                                            </div>
-                                          )}
+                                          <div className="mt-3 pt-3 border-t border-slate-700/50 flex justify-center">
+                                            <button
+                                              onClick={handleRegenerate}
+                                              disabled={isRegenerating}
+                                              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs disabled:opacity-50"
+                                            >
+                                              {isRegenerating ? '重新生成中...' : '重新生成'}
+                                            </button>
+                                          </div>
                                         </div>
                                       )}
                                     </div>

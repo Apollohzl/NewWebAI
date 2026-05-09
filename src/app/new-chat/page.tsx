@@ -1272,11 +1272,11 @@ export default function NewChatPage() {
                                               <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
                                                 <div className="text-xs text-slate-400 mb-3">📊 气象数据</div>
                                                 <div className="grid grid-cols-4 gap-3">
-                                                  {toolResult.result.weatherData.uv_index !== undefined && (
+                                                  {(toolResult.result.weatherData.uv_index !== undefined || toolResult.result.weatherData.uv !== undefined) && (
                                                     <div className="bg-slate-900/50 rounded-lg p-3 text-center">
                                                       <div className="text-yellow-400 text-lg mb-1">☀️</div>
                                                       <div className="text-slate-400 text-xs">紫外线</div>
-                                                      <div className="text-white font-bold">{toolResult.result.weatherData.uv_index}</div>
+                                                      <div className="text-white font-bold">{toolResult.result.weatherData.uv_index || toolResult.result.weatherData.uv}</div>
                                                     </div>
                                                   )}
                                                   {toolResult.result.weatherData.visibility !== undefined && (
@@ -1290,14 +1290,14 @@ export default function NewChatPage() {
                                                     <div className="bg-slate-900/50 rounded-lg p-3 text-center">
                                                       <div className="text-purple-400 text-lg mb-1">⬇️</div>
                                                       <div className="text-slate-400 text-xs">气压</div>
-                                                      <div className="text-white font-bold">{toolResult.result.weatherData.pressure}</div>
+                                                      <div className="text-white font-bold">{toolResult.result.weatherData.pressure}hPa</div>
                                                     </div>
                                                   )}
-                                                  {toolResult.result.weatherData.cloud_cover !== undefined && (
+                                                  {(toolResult.result.weatherData.cloud_cover !== undefined || toolResult.result.weatherData.cloud !== undefined) && (
                                                     <div className="bg-slate-900/50 rounded-lg p-3 text-center">
                                                       <div className="text-slate-300 text-lg mb-1">☁️</div>
                                                       <div className="text-slate-400 text-xs">云量</div>
-                                                      <div className="text-white font-bold">{toolResult.result.weatherData.cloud_cover}%</div>
+                                                      <div className="text-white font-bold">{toolResult.result.weatherData.cloud_cover || toolResult.result.weatherData.cloud}%</div>
                                                     </div>
                                                   )}
                                                 </div>
@@ -1305,53 +1305,55 @@ export default function NewChatPage() {
                                             )}
 
                                             {/* 空气质量 */}
-                                            {toolResult.result.weatherData.aqi !== undefined && (
-                                              <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
-                                                <div className="flex items-center justify-between mb-3">
-                                                  <div className="text-xs text-slate-400">🌫️ 空气质量</div>
-                                                  <div className={`px-3 py-1 rounded-full text-xs font-bold ${
-                                                    toolResult.result.weatherData.aqi <= 50 ? 'bg-green-500/20 text-green-400' :
-                                                    toolResult.result.weatherData.aqi <= 100 ? 'bg-yellow-500/20 text-yellow-400' :
-                                                    toolResult.result.weatherData.aqi <= 150 ? 'bg-orange-500/20 text-orange-400' :
-                                                    'bg-red-500/20 text-red-400'
-                                                  }`}>
-                                                    AQI {toolResult.result.weatherData.aqi}
+                                              {toolResult.result.weatherData.aqi !== undefined && (
+                                                <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                                                  <div className="flex items-center justify-between mb-3">
+                                                    <div className="text-xs text-slate-400">🌫️ 空气质量</div>
+                                                    <div className={`px-3 py-1 rounded-full text-xs font-bold ${
+                                                      toolResult.result.weatherData.aqi <= 50 ? 'bg-green-500/20 text-green-400' :
+                                                      toolResult.result.weatherData.aqi <= 100 ? 'bg-yellow-500/20 text-yellow-400' :
+                                                      toolResult.result.weatherData.aqi <= 150 ? 'bg-orange-500/20 text-orange-400' :
+                                                      'bg-red-500/20 text-red-400'
+                                                    }`}>
+                                                      AQI {toolResult.result.weatherData.aqi} ({toolResult.result.weatherData.aqi_category || ''})
+                                                    </div>
                                                   </div>
+                                                  {(toolResult.result.weatherData.air_pollutants || toolResult.result.weatherData.pm2_5 !== undefined) && (
+                                                    <div className="grid grid-cols-5 gap-2">
+                                                      {(toolResult.result.weatherData.air_pollutants?.pm25 || toolResult.result.weatherData.pm2_5) !== undefined && (
+                                                        <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                                                          <div className="text-slate-500 text-[10px]">PM2.5</div>
+                                                          <div className="text-white text-sm font-bold">{toolResult.result.weatherData.air_pollutants?.pm25 || toolResult.result.weatherData.pm2_5}</div>
+                                                        </div>
+                                                      )}
+                                                      {(toolResult.result.weatherData.air_pollutants?.pm10 || toolResult.result.weatherData.pm10) !== undefined && (
+                                                        <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                                                          <div className="text-slate-500 text-[10px]">PM10</div>
+                                                          <div className="text-white text-sm font-bold">{toolResult.result.weatherData.air_pollutants?.pm10 || toolResult.result.weatherData.pm10}</div>
+                                                        </div>
+                                                      )}
+                                                      {(toolResult.result.weatherData.air_pollutants?.so2 || toolResult.result.weatherData.so2) !== undefined && (
+                                                        <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                                                          <div className="text-slate-500 text-[10px]">SO₂</div>
+                                                          <div className="text-white text-sm font-bold">{toolResult.result.weatherData.air_pollutants?.so2 || toolResult.result.weatherData.so2}</div>
+                                                        </div>
+                                                      )}
+                                                      {(toolResult.result.weatherData.air_pollutants?.no2 || toolResult.result.weatherData.no2) !== undefined && (
+                                                        <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                                                          <div className="text-slate-500 text-[10px]">NO₂</div>
+                                                          <div className="text-white text-sm font-bold">{toolResult.result.weatherData.air_pollutants?.no2 || toolResult.result.weatherData.no2}</div>
+                                                        </div>
+                                                      )}
+                                                      {(toolResult.result.weatherData.air_pollutants?.co || toolResult.result.weatherData.co) !== undefined && (
+                                                        <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                                                          <div className="text-slate-500 text-[10px]">CO</div>
+                                                          <div className="text-white text-sm font-bold">{toolResult.result.weatherData.air_pollutants?.co || toolResult.result.weatherData.co}</div>
+                                                        </div>
+                                                      )}
+                                                    </div>
+                                                  )}
                                                 </div>
-                                                <div className="grid grid-cols-5 gap-2">
-                                                  {toolResult.result.weatherData.pm2_5 !== undefined && (
-                                                    <div className="bg-slate-900/50 rounded-lg p-2 text-center">
-                                                      <div className="text-slate-500 text-[10px]">PM2.5</div>
-                                                      <div className="text-white text-sm font-bold">{toolResult.result.weatherData.pm2_5}</div>
-                                                    </div>
-                                                  )}
-                                                  {toolResult.result.weatherData.pm10 !== undefined && (
-                                                    <div className="bg-slate-900/50 rounded-lg p-2 text-center">
-                                                      <div className="text-slate-500 text-[10px]">PM10</div>
-                                                      <div className="text-white text-sm font-bold">{toolResult.result.weatherData.pm10}</div>
-                                                    </div>
-                                                  )}
-                                                  {toolResult.result.weatherData.so2 !== undefined && (
-                                                    <div className="bg-slate-900/50 rounded-lg p-2 text-center">
-                                                      <div className="text-slate-500 text-[10px]">SO₂</div>
-                                                      <div className="text-white text-sm font-bold">{toolResult.result.weatherData.so2}</div>
-                                                    </div>
-                                                  )}
-                                                  {toolResult.result.weatherData.no2 !== undefined && (
-                                                    <div className="bg-slate-900/50 rounded-lg p-2 text-center">
-                                                      <div className="text-slate-500 text-[10px]">NO₂</div>
-                                                      <div className="text-white text-sm font-bold">{toolResult.result.weatherData.no2}</div>
-                                                    </div>
-                                                  )}
-                                                  {toolResult.result.weatherData.co !== undefined && (
-                                                    <div className="bg-slate-900/50 rounded-lg p-2 text-center">
-                                                      <div className="text-slate-500 text-[10px]">CO</div>
-                                                      <div className="text-white text-sm font-bold">{toolResult.result.weatherData.co}</div>
-                                                    </div>
-                                                  )}
-                                                </div>
-                                              </div>
-                                            )}
+                                              )}
 
                                             {/* 多日预报 */}
                                             {toolResult.result.weatherData.forecast && toolResult.result.weatherData.forecast.length > 0 && (
@@ -1413,11 +1415,12 @@ export default function NewChatPage() {
                                               </div>
                                             )}
                                               {/* 逐小时预报 */}
-                                              {toolResult.result.weatherData.hourly && toolResult.result.weatherData.hourly.length > 0 && (
+                                              {(toolResult.result.weatherData.hourly_forecast || toolResult.result.weatherData.hourly) && 
+                                               (toolResult.result.weatherData.hourly_forecast?.length || toolResult.result.weatherData.hourly?.length) > 0 && (
                                                 <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
                                                   <div className="text-xs text-slate-400 mb-3">⏰ 24小时逐时预报</div>
                                                   <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin">
-                                                    {toolResult.result.weatherData.hourly.slice(0, 24).map((hour: any, index: number) => {
+                                                    {(toolResult.result.weatherData.hourly_forecast || toolResult.result.weatherData.hourly).slice(0, 24).map((hour: any, index: number) => {
                                                       const hourTime = new Date(hour.time);
                                                       const isNow = index === 0;
                                                       return (
@@ -1427,14 +1430,14 @@ export default function NewChatPage() {
                                                           </div>
                                                           <div className="text-2xl my-2">🌤️</div>
                                                           <div className={`font-bold ${isNow ? 'text-blue-400' : 'text-white'}`}>
-                                                            {hour.temp}°
+                                                            {hour.temperature || hour.temp}°
                                                           </div>
                                                           <div className="text-slate-500 text-xs">{hour.weather}</div>
                                                           {hour.pop > 0 && (
                                                             <div className="text-blue-400 text-xs mt-1">💧 {hour.pop}%</div>
                                                           )}
                                                           <div className="text-slate-500 text-xs mt-1">
-                                                            💨 {hour.wind_dir_day} {hour.wind_scale_day}
+                                                            💨 {hour.wind_direction || hour.wind_dir_day} {hour.wind_scale || hour.wind_scale_day}
                                                           </div>
                                                         </div>
                                                       );

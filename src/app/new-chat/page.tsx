@@ -1195,165 +1195,230 @@ export default function NewChatPage() {
 
                                         {/* 天气数据展示 */}
                                         {toolResult.result.weatherData && (
-                                          <div className="space-y-3">
+                                          <div className="space-y-4">
+                                            {/* 标题 */}
                                             <div className="text-xs text-slate-400">🌤️ 天气信息</div>
-                                            <div className="bg-slate-900/50 rounded-lg p-4">
-                                              {/* 头部信息 */}
-                                              <div className="flex items-center justify-between mb-3">
+
+                                            {/* 当前天气主卡片 */}
+                                            <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-5 border border-slate-700">
+                                              <div className="flex items-start justify-between mb-4">
                                                 <div>
-                                                  <div className="text-lg font-semibold text-white">
+                                                  <div className="text-2xl font-bold text-white">
                                                     {toolResult.result.weatherData.city}
                                                   </div>
-                                                  <div className="text-xs text-slate-400">
+                                                  <div className="text-sm text-slate-400">
                                                     {toolResult.result.weatherData.province} {toolResult.result.weatherData.district || ''}
+                                                  </div>
+                                                  <div className="text-sm text-slate-500 mt-1">
+                                                    {toolResult.result.weatherData.report_time}
                                                   </div>
                                                 </div>
                                                 <div className="text-right">
-                                                  <div className="text-3xl font-bold text-white">
-                                                    {toolResult.result.weatherData.temperature}°C
+                                                  <div className="text-5xl font-bold text-white">
+                                                    {toolResult.result.weatherData.temperature}°
                                                   </div>
-                                                  <div className="text-sm text-slate-300">
+                                                  <div className="text-lg text-slate-300">
                                                     {toolResult.result.weatherData.weather}
                                                   </div>
                                                   {toolResult.result.weatherData.temp_max && toolResult.result.weatherData.temp_min && (
-                                                    <div className="text-xs text-slate-400">
-                                                      {toolResult.result.weatherData.temp_min}° / {toolResult.result.weatherData.temp_max}°
+                                                    <div className="text-sm text-slate-400 mt-1">
+                                                      <span className="text-blue-400">{toolResult.result.weatherData.temp_min}°</span>
+                                                      <span className="mx-2">/</span>
+                                                      <span className="text-red-400">{toolResult.result.weatherData.temp_max}°</span>
                                                     </div>
                                                   )}
                                                 </div>
                                               </div>
-                                              {/* 基本信息 */}
-                                              <div className="grid grid-cols-4 gap-2 text-xs mb-3">
-                                                <div className="bg-slate-800 rounded p-2 text-center">
-                                                  <div className="text-slate-400">风向</div>
-                                                  <div className="text-slate-200">{toolResult.result.weatherData.wind_direction}</div>
-                                                  <div className="text-slate-400">{toolResult.result.weatherData.wind_power}</div>
+
+                                              {/* 详细信息网格 */}
+                                              <div className="grid grid-cols-3 gap-3">
+                                                <div className="bg-slate-800/50 rounded-lg p-3 text-center">
+                                                  <div className="text-slate-500 text-xs mb-1">🌬️ 风向风力</div>
+                                                  <div className="text-white text-sm font-medium">{toolResult.result.weatherData.wind_direction}</div>
+                                                  <div className="text-slate-400 text-xs">{toolResult.result.weatherData.wind_power}</div>
                                                 </div>
-                                                <div className="bg-slate-800 rounded p-2 text-center">
-                                                  <div className="text-slate-400">湿度</div>
-                                                  <div className="text-slate-200">{toolResult.result.weatherData.humidity}%</div>
+                                                <div className="bg-slate-800/50 rounded-lg p-3 text-center">
+                                                  <div className="text-slate-500 text-xs mb-1">💧 湿度</div>
+                                                  <div className="text-white text-sm font-medium">{toolResult.result.weatherData.humidity}%</div>
                                                 </div>
                                                 {toolResult.result.weatherData.feels_like !== undefined && (
-                                                  <div className="bg-slate-800 rounded p-2 text-center">
-                                                    <div className="text-slate-400">体感</div>
-                                                    <div className="text-slate-200">{toolResult.result.weatherData.feels_like}°C</div>
-                                                  </div>
-                                                )}
-                                                {toolResult.result.weatherData.uv_index !== undefined && (
-                                                  <div className="bg-slate-800 rounded p-2 text-center">
-                                                    <div className="text-slate-400">紫外线</div>
-                                                    <div className="text-slate-200">{toolResult.result.weatherData.uv_index}</div>
+                                                  <div className="bg-slate-800/50 rounded-lg p-3 text-center">
+                                                    <div className="text-slate-500 text-xs mb-1">🌡️ 体感温度</div>
+                                                    <div className="text-white text-sm font-medium">{toolResult.result.weatherData.feels_like}°C</div>
                                                   </div>
                                                 )}
                                               </div>
-                                              {/* 扩展信息 */}
-                                              {toolResult.result.weatherData.visibility !== undefined && (
-                                                <div className="grid grid-cols-4 gap-2 text-xs mb-3">
+                                            </div>
+
+                                            {/* 扩展数据 */}
+                                            {toolResult.result.weatherData.visibility !== undefined && (
+                                              <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                                                <div className="text-xs text-slate-400 mb-3">📊 气象数据</div>
+                                                <div className="grid grid-cols-4 gap-3">
+                                                  {toolResult.result.weatherData.uv_index !== undefined && (
+                                                    <div className="bg-slate-900/50 rounded-lg p-3 text-center">
+                                                      <div className="text-yellow-400 text-lg mb-1">☀️</div>
+                                                      <div className="text-slate-400 text-xs">紫外线</div>
+                                                      <div className="text-white font-bold">{toolResult.result.weatherData.uv_index}</div>
+                                                    </div>
+                                                  )}
                                                   {toolResult.result.weatherData.visibility !== undefined && (
-                                                    <div className="bg-slate-800 rounded p-2 text-center">
-                                                      <div className="text-slate-400">能见度</div>
-                                                      <div className="text-slate-200">{toolResult.result.weatherData.visibility}km</div>
+                                                    <div className="bg-slate-900/50 rounded-lg p-3 text-center">
+                                                      <div className="text-blue-400 text-lg mb-1">👁️</div>
+                                                      <div className="text-slate-400 text-xs">能见度</div>
+                                                      <div className="text-white font-bold">{toolResult.result.weatherData.visibility}km</div>
                                                     </div>
                                                   )}
                                                   {toolResult.result.weatherData.pressure !== undefined && (
-                                                    <div className="bg-slate-800 rounded p-2 text-center">
-                                                      <div className="text-slate-400">气压</div>
-                                                      <div className="text-slate-200">{toolResult.result.weatherData.pressure}hPa</div>
-                                                    </div>
-                                                  )}
-                                                  {toolResult.result.weatherData.precip !== undefined && (
-                                                    <div className="bg-slate-800 rounded p-2 text-center">
-                                                      <div className="text-slate-400">降水量</div>
-                                                      <div className="text-slate-200">{toolResult.result.weatherData.precip}mm</div>
+                                                    <div className="bg-slate-900/50 rounded-lg p-3 text-center">
+                                                      <div className="text-purple-400 text-lg mb-1">⬇️</div>
+                                                      <div className="text-slate-400 text-xs">气压</div>
+                                                      <div className="text-white font-bold">{toolResult.result.weatherData.pressure}</div>
                                                     </div>
                                                   )}
                                                   {toolResult.result.weatherData.cloud_cover !== undefined && (
-                                                    <div className="bg-slate-800 rounded p-2 text-center">
-                                                      <div className="text-slate-400">云量</div>
-                                                      <div className="text-slate-200">{toolResult.result.weatherData.cloud_cover}%</div>
+                                                    <div className="bg-slate-900/50 rounded-lg p-3 text-center">
+                                                      <div className="text-slate-300 text-lg mb-1">☁️</div>
+                                                      <div className="text-slate-400 text-xs">云量</div>
+                                                      <div className="text-white font-bold">{toolResult.result.weatherData.cloud_cover}%</div>
                                                     </div>
                                                   )}
                                                 </div>
-                                              )}
-                                              {/* 空气质量 */}
-                                              {toolResult.result.weatherData.aqi !== undefined && (
-                                                <div className="bg-slate-800 rounded p-2 mb-3">
-                                                  <div className="text-xs text-slate-400 mb-1">空气质量指数 (AQI: {toolResult.result.weatherData.aqi})</div>
-                                                  <div className="grid grid-cols-5 gap-2 text-xs">
-                                                    {toolResult.result.weatherData.pm2_5 !== undefined && (
-                                                      <div className="text-center">
-                                                        <div className="text-slate-400">PM2.5</div>
-                                                        <div className="text-slate-200">{toolResult.result.weatherData.pm2_5}</div>
-                                                      </div>
-                                                    )}
-                                                    {toolResult.result.weatherData.pm10 !== undefined && (
-                                                      <div className="text-center">
-                                                        <div className="text-slate-400">PM10</div>
-                                                        <div className="text-slate-200">{toolResult.result.weatherData.pm10}</div>
-                                                      </div>
-                                                    )}
-                                                    {toolResult.result.weatherData.so2 !== undefined && (
-                                                      <div className="text-center">
-                                                        <div className="text-slate-400">SO₂</div>
-                                                        <div className="text-slate-200">{toolResult.result.weatherData.so2}</div>
-                                                      </div>
-                                                    )}
-                                                    {toolResult.result.weatherData.no2 !== undefined && (
-                                                      <div className="text-center">
-                                                        <div className="text-slate-400">NO₂</div>
-                                                        <div className="text-slate-200">{toolResult.result.weatherData.no2}</div>
-                                                      </div>
-                                                    )}
-                                                    {toolResult.result.weatherData.co !== undefined && (
-                                                      <div className="text-center">
-                                                        <div className="text-slate-400">CO</div>
-                                                        <div className="text-slate-200">{toolResult.result.weatherData.co}</div>
-                                                      </div>
-                                                    )}
+                                              </div>
+                                            )}
+
+                                            {/* 空气质量 */}
+                                            {toolResult.result.weatherData.aqi !== undefined && (
+                                              <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                                                <div className="flex items-center justify-between mb-3">
+                                                  <div className="text-xs text-slate-400">🌫️ 空气质量</div>
+                                                  <div className={`px-3 py-1 rounded-full text-xs font-bold ${
+                                                    toolResult.result.weatherData.aqi <= 50 ? 'bg-green-500/20 text-green-400' :
+                                                    toolResult.result.weatherData.aqi <= 100 ? 'bg-yellow-500/20 text-yellow-400' :
+                                                    toolResult.result.weatherData.aqi <= 150 ? 'bg-orange-500/20 text-orange-400' :
+                                                    'bg-red-500/20 text-red-400'
+                                                  }`}>
+                                                    AQI {toolResult.result.weatherData.aqi}
                                                   </div>
                                                 </div>
-                                              )}
-                                              {/* 多日预报 */}
-                                              {toolResult.result.weatherData.forecast && toolResult.result.weatherData.forecast.length > 0 && (
-                                                <div className="mt-3 pt-3 border-t border-slate-700">
-                                                  <div className="text-xs text-slate-400 mb-2">📅 多日预报</div>
-                                                  <div className="space-y-2">
-                                                    {toolResult.result.weatherData.forecast.map((day: any, index: number) => (
-                                                      <div key={index} className="bg-slate-800 rounded p-2 flex items-center justify-between text-xs">
-                                                        <div className="w-16">
-                                                          <div className="text-slate-200">{day.week}</div>
-                                                          <div className="text-slate-500">{day.date}</div>
+                                                <div className="grid grid-cols-5 gap-2">
+                                                  {toolResult.result.weatherData.pm2_5 !== undefined && (
+                                                    <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                                                      <div className="text-slate-500 text-[10px]">PM2.5</div>
+                                                      <div className="text-white text-sm font-bold">{toolResult.result.weatherData.pm2_5}</div>
+                                                    </div>
+                                                  )}
+                                                  {toolResult.result.weatherData.pm10 !== undefined && (
+                                                    <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                                                      <div className="text-slate-500 text-[10px]">PM10</div>
+                                                      <div className="text-white text-sm font-bold">{toolResult.result.weatherData.pm10}</div>
+                                                    </div>
+                                                  )}
+                                                  {toolResult.result.weatherData.so2 !== undefined && (
+                                                    <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                                                      <div className="text-slate-500 text-[10px]">SO₂</div>
+                                                      <div className="text-white text-sm font-bold">{toolResult.result.weatherData.so2}</div>
+                                                    </div>
+                                                  )}
+                                                  {toolResult.result.weatherData.no2 !== undefined && (
+                                                    <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                                                      <div className="text-slate-500 text-[10px]">NO₂</div>
+                                                      <div className="text-white text-sm font-bold">{toolResult.result.weatherData.no2}</div>
+                                                    </div>
+                                                  )}
+                                                  {toolResult.result.weatherData.co !== undefined && (
+                                                    <div className="bg-slate-900/50 rounded-lg p-2 text-center">
+                                                      <div className="text-slate-500 text-[10px]">CO</div>
+                                                      <div className="text-white text-sm font-bold">{toolResult.result.weatherData.co}</div>
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              </div>
+                                            )}
+
+                                            {/* 多日预报 */}
+                                            {toolResult.result.weatherData.forecast && toolResult.result.weatherData.forecast.length > 0 && (
+                                              <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                                                <div className="text-xs text-slate-400 mb-3">📅 未来天气预报</div>
+                                                <div className="space-y-3">
+                                                  {toolResult.result.weatherData.forecast.map((day: any, index: number) => (
+                                                    <div key={index} className="bg-slate-900/50 rounded-xl p-4">
+                                                      {/* 日期和星期 */}
+                                                      <div className="flex items-center justify-between mb-3">
+                                                        <div>
+                                                          <span className="text-white font-bold">{day.week}</span>
+                                                          <span className="text-slate-500 text-sm ml-2">{day.date}</span>
                                                         </div>
-                                                        <div className="text-center flex-1">
-                                                          <div className="text-slate-200">{day.weather_day}</div>
-                                                          <div className="text-slate-500 text-[10px]">{day.weather_night}</div>
+                                                        {index === 0 && (
+                                                          <span className="px-2 py-0.5 bg-blue-500/20 text-blue-400 text-xs rounded">今天</span>
+                                                        )}
+                                                      </div>
+
+                                                      {/* 天气概况 */}
+                                                      <div className="flex items-center justify-between mb-3">
+                                                        <div className="flex items-center gap-3">
+                                                          <div className="text-4xl">🌤️</div>
+                                                          <div>
+                                                            <div className="text-white font-bold text-lg">{day.weather_day}</div>
+                                                            <div className="text-slate-500 text-sm">夜间: {day.weather_night}</div>
+                                                          </div>
                                                         </div>
-                                                        <div className="text-center">
-                                                          <div className="text-slate-200">{day.temp_min}° / {day.temp_max}°</div>
-                                                          <div className="text-slate-500 text-[10px]">降水{day.precip}mm</div>
-                                                        </div>
-                                                        <div className="text-right w-16">
-                                                          <div className="text-slate-200">{day.wind_dir_day} {day.wind_scale_day}</div>
-                                                          <div className="text-slate-500 text-[10px]">紫外线{day.uv_index}</div>
+                                                        <div className="text-right">
+                                                          <div className="text-2xl font-bold text-white">{day.temp_min}° / {day.temp_max}°</div>
                                                         </div>
                                                       </div>
-                                                    ))}
-                                                  </div>
+
+                                                      {/* 详细信息网格 */}
+                                                      <div className="grid grid-cols-4 gap-2 text-xs">
+                                                        <div className="bg-slate-800 rounded-lg p-2 text-center">
+                                                          <div className="text-slate-500">🌬️ 风向</div>
+                                                          <div className="text-slate-300">{day.wind_dir_day}</div>
+                                                          <div className="text-slate-500">{day.wind_scale_day}</div>
+                                                        </div>
+                                                        <div className="bg-slate-800 rounded-lg p-2 text-center">
+                                                          <div className="text-slate-500">💧 降水</div>
+                                                          <div className="text-slate-300">{day.precip}mm</div>
+                                                          <div className="text-slate-500">概率 {day.pop}%</div>
+                                                        </div>
+                                                        <div className="bg-slate-800 rounded-lg p-2 text-center">
+                                                          <div className="text-slate-500">☀️ 紫外线</div>
+                                                          <div className="text-slate-300">{day.uv_index}</div>
+                                                        </div>
+                                                        <div className="bg-slate-800 rounded-lg p-2 text-center">
+                                                          <div className="text-slate-500">🌅 日出/日落</div>
+                                                          <div className="text-slate-300">{day.sunrise}</div>
+                                                          <div className="text-slate-500">{day.sunset}</div>
+                                                        </div>
+                                                      </div>
+                                                    </div>
+                                                  ))}
                                                 </div>
-                                              )}
+                                              </div>
+                                            )}
                                               {/* 逐小时预报 */}
                                               {toolResult.result.weatherData.hourly && toolResult.result.weatherData.hourly.length > 0 && (
-                                                <div className="mt-3 pt-3 border-t border-slate-700">
-                                                  <div className="text-xs text-slate-400 mb-2">⏰ 逐小时预报</div>
-                                                  <div className="flex overflow-x-auto gap-2 pb-1">
-                                                    {toolResult.result.weatherData.hourly.slice(0, 12).map((hour: any, index: number) => {
+                                                <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                                                  <div className="text-xs text-slate-400 mb-3">⏰ 24小时逐时预报</div>
+                                                  <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin">
+                                                    {toolResult.result.weatherData.hourly.slice(0, 24).map((hour: any, index: number) => {
                                                       const hourTime = new Date(hour.time);
+                                                      const isNow = index === 0;
                                                       return (
-                                                        <div key={index} className="flex-shrink-0 bg-slate-800 rounded p-2 text-center w-16">
-                                                          <div className="text-xs text-slate-400">{hourTime.getHours()}:00</div>
-                                                          <div className="text-slate-200 font-bold">{hour.temp}°</div>
-                                                          <div className="text-slate-500 text-[10px]">{hour.weather}</div>
-                                                          {hour.pop > 0 && <div className="text-blue-400 text-[10px]">💧{hour.pop}%</div>}
+                                                        <div key={index} className={`flex-shrink-0 rounded-xl p-3 text-center w-20 ${isNow ? 'bg-blue-500/20 border border-blue-500/50' : 'bg-slate-900/50'}`}>
+                                                          <div className={`text-xs ${isNow ? 'text-blue-400 font-bold' : 'text-slate-400'}`}>
+                                                            {isNow ? '现在' : `${hourTime.getHours()}:00`}
+                                                          </div>
+                                                          <div className="text-2xl my-2">🌤️</div>
+                                                          <div className={`font-bold ${isNow ? 'text-blue-400' : 'text-white'}`}>
+                                                            {hour.temp}°
+                                                          </div>
+                                                          <div className="text-slate-500 text-xs">{hour.weather}</div>
+                                                          {hour.pop > 0 && (
+                                                            <div className="text-blue-400 text-xs mt-1">💧 {hour.pop}%</div>
+                                                          )}
+                                                          <div className="text-slate-500 text-xs mt-1">
+                                                            💨 {hour.wind_dir_day} {hour.wind_scale_day}
+                                                          </div>
                                                         </div>
                                                       );
                                                     })}
@@ -1362,87 +1427,105 @@ export default function NewChatPage() {
                                               )}
                                               {/* 分钟级降水 */}
                                               {toolResult.result.weatherData.minutely && toolResult.result.weatherData.minutely.length > 0 && (
-                                                <div className="mt-3 pt-3 border-t border-slate-700">
-                                                  <div className="text-xs text-slate-400 mb-2">🌧️ 分钟级降水预报</div>
-                                                  <div className="bg-slate-800 rounded p-2 text-xs">
-                                                    <div className="text-slate-400 mb-1">接下来2小时降水概率：</div>
-                                                    <div className="flex items-center gap-2">
-                                                      <div className="flex-1 h-4 bg-slate-700 rounded overflow-hidden">
-                                                        <div
-                                                          className="h-full bg-blue-500"
-                                                          style={{ width: `${Math.min(100, toolResult.result.weatherData.minutely.slice(0, 30).filter((m: any) => m.precip > 0).length / 30 * 100)}%` }}
-                                                        />
+                                                <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                                                  <div className="text-xs text-slate-400 mb-3">🌧️ 分钟级降水预报</div>
+                                                  <div className="bg-slate-900/50 rounded-xl p-4">
+                                                    <div className="flex items-center justify-between mb-3">
+                                                      <div className="text-slate-400 text-sm">接下来2小时降水趋势</div>
+                                                      <div className={`px-3 py-1 rounded-full text-xs font-bold ${
+                                                        toolResult.result.weatherData.minutely.slice(0, 30).filter((m: any) => m.precip > 0).length > 10
+                                                          ? 'bg-blue-500/20 text-blue-400'
+                                                          : 'bg-green-500/20 text-green-400'
+                                                      }`}>
+                                                        {toolResult.result.weatherData.minutely.slice(0, 30).filter((m: any) => m.precip > 0).length > 10 ? '🌧️ 有雨' : '☀️ 无雨'}
                                                       </div>
-                                                      <span className="text-slate-200">
-                                                        {toolResult.result.weatherData.minutely.slice(0, 30).filter((m: any) => m.precip > 0).length > 10 ? '有雨' : '无雨'}
-                                                      </span>
+                                                    </div>
+                                                    <div className="flex items-end gap-1 h-12">
+                                                      {toolResult.result.weatherData.minutely.slice(0, 60).map((m: any, i: number) => (
+                                                        <div
+                                                          key={i}
+                                                          className={`flex-1 rounded-t ${m.precip > 0 ? 'bg-blue-500' : 'bg-slate-700'}`}
+                                                          style={{ height: `${m.precip > 0 ? Math.min(100, m.precip * 10 + 20) : 10}%` }}
+                                                        />
+                                                      ))}
+                                                    </div>
+                                                    <div className="flex justify-between text-xs text-slate-500 mt-2">
+                                                      <span>现在</span>
+                                                      <span>30分钟后</span>
+                                                      <span>60分钟后</span>
                                                     </div>
                                                   </div>
                                                 </div>
                                               )}
                                               {/* 生活指数 */}
                                               {toolResult.result.weatherData.life_indices && (
-                                                <div className="mt-3 pt-3 border-t border-slate-700">
-                                                  <div className="text-xs text-slate-400 mb-2">📊 生活指数</div>
-                                                  <div className="grid grid-cols-3 gap-2">
+                                                <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                                                  <div className="text-xs text-slate-400 mb-3">📊 生活指数</div>
+                                                  <div className="grid grid-cols-2 gap-3">
                                                     {toolResult.result.weatherData.life_indices.clothing && (
-                                                      <div className="bg-slate-800 rounded p-2">
-                                                        <div className="text-xs text-green-400">👕 穿衣</div>
-                                                        <div className="text-xs text-slate-300">{toolResult.result.weatherData.life_indices.clothing.brief}</div>
-                                                        <div className="text-[10px] text-slate-500 mt-1">{toolResult.result.weatherData.life_indices.clothing.advice}</div>
+                                                      <div className="bg-gradient-to-br from-green-900/30 to-green-800/10 rounded-xl p-3 border border-green-800/30">
+                                                        <div className="flex items-center gap-2 mb-2">
+                                                          <span className="text-xl">👕</span>
+                                                          <span className="text-green-400 text-sm font-bold">穿衣指数</span>
+                                                        </div>
+                                                        <div className="text-white font-bold">{toolResult.result.weatherData.life_indices.clothing.level}</div>
+                                                        <div className="text-slate-400 text-xs mt-1">{toolResult.result.weatherData.life_indices.clothing.brief}</div>
+                                                        <div className="text-slate-500 text-xs mt-2">{toolResult.result.weatherData.life_indices.clothing.advice}</div>
                                                       </div>
                                                     )}
                                                     {toolResult.result.weatherData.life_indices.uv && (
-                                                      <div className="bg-slate-800 rounded p-2">
-                                                        <div className="text-xs text-yellow-400">☀️ 紫外线</div>
-                                                        <div className="text-xs text-slate-300">{toolResult.result.weatherData.life_indices.uv.brief}</div>
-                                                        <div className="text-[10px] text-slate-500 mt-1">{toolResult.result.weatherData.life_indices.uv.advice}</div>
+                                                      <div className="bg-gradient-to-br from-yellow-900/30 to-yellow-800/10 rounded-xl p-3 border border-yellow-800/30">
+                                                        <div className="flex items-center gap-2 mb-2">
+                                                          <span className="text-xl">☀️</span>
+                                                          <span className="text-yellow-400 text-sm font-bold">紫外线</span>
+                                                        </div>
+                                                        <div className="text-white font-bold">{toolResult.result.weatherData.life_indices.uv.level}</div>
+                                                        <div className="text-slate-400 text-xs mt-1">{toolResult.result.weatherData.life_indices.uv.brief}</div>
+                                                        <div className="text-slate-500 text-xs mt-2">{toolResult.result.weatherData.life_indices.uv.advice}</div>
                                                       </div>
                                                     )}
                                                     {toolResult.result.weatherData.life_indices.car_wash && (
-                                                      <div className="bg-slate-800 rounded p-2">
-                                                        <div className="text-xs text-cyan-400">🚗 洗车</div>
-                                                        <div className="text-xs text-slate-300">{toolResult.result.weatherData.life_indices.car_wash.brief}</div>
-                                                        <div className="text-[10px] text-slate-500 mt-1">{toolResult.result.weatherData.life_indices.car_wash.advice}</div>
+                                                      <div className="bg-gradient-to-br from-cyan-900/30 to-cyan-800/10 rounded-xl p-3 border border-cyan-800/30">
+                                                        <div className="flex items-center gap-2 mb-2">
+                                                          <span className="text-xl">🚗</span>
+                                                          <span className="text-cyan-400 text-sm font-bold">洗车指数</span>
+                                                        </div>
+                                                        <div className="text-white font-bold">{toolResult.result.weatherData.life_indices.car_wash.level}</div>
+                                                        <div className="text-slate-400 text-xs mt-1">{toolResult.result.weatherData.life_indices.car_wash.brief}</div>
+                                                        <div className="text-slate-500 text-xs mt-2">{toolResult.result.weatherData.life_indices.car_wash.advice}</div>
                                                       </div>
                                                     )}
                                                     {toolResult.result.weatherData.life_indices.exercise && (
-                                                      <div className="bg-slate-800 rounded p-2">
-                                                        <div className="text-xs text-blue-400">🏃 运动</div>
-                                                        <div className="text-xs text-slate-300">{toolResult.result.weatherData.life_indices.exercise.brief}</div>
-                                                        <div className="text-[10px] text-slate-500 mt-1">{toolResult.result.weatherData.life_indices.exercise.advice}</div>
+                                                      <div className="bg-gradient-to-br from-blue-900/30 to-blue-800/10 rounded-xl p-3 border border-blue-800/30">
+                                                        <div className="flex items-center gap-2 mb-2">
+                                                          <span className="text-xl">🏃</span>
+                                                          <span className="text-blue-400 text-sm font-bold">运动指数</span>
+                                                        </div>
+                                                        <div className="text-white font-bold">{toolResult.result.weatherData.life_indices.exercise.level}</div>
+                                                        <div className="text-slate-400 text-xs mt-1">{toolResult.result.weatherData.life_indices.exercise.brief}</div>
+                                                        <div className="text-slate-500 text-xs mt-2">{toolResult.result.weatherData.life_indices.exercise.advice}</div>
                                                       </div>
                                                     )}
                                                     {toolResult.result.weatherData.life_indices.travel && (
-                                                      <div className="bg-slate-800 rounded p-2">
-                                                        <div className="text-xs text-purple-400">✈️ 出行</div>
-                                                        <div className="text-xs text-slate-300">{toolResult.result.weatherData.life_indices.travel.brief}</div>
-                                                        <div className="text-[10px] text-slate-500 mt-1">{toolResult.result.weatherData.life_indices.travel.advice}</div>
+                                                      <div className="bg-gradient-to-br from-purple-900/30 to-purple-800/10 rounded-xl p-3 border border-purple-800/30">
+                                                        <div className="flex items-center gap-2 mb-2">
+                                                          <span className="text-xl">✈️</span>
+                                                          <span className="text-purple-400 text-sm font-bold">出行指数</span>
+                                                        </div>
+                                                        <div className="text-white font-bold">{toolResult.result.weatherData.life_indices.travel.level}</div>
+                                                        <div className="text-slate-400 text-xs mt-1">{toolResult.result.weatherData.life_indices.travel.brief}</div>
+                                                        <div className="text-slate-500 text-xs mt-2">{toolResult.result.weatherData.life_indices.travel.advice}</div>
                                                       </div>
                                                     )}
                                                     {toolResult.result.weatherData.life_indices.cold_risk && (
-                                                      <div className="bg-slate-800 rounded p-2">
-                                                        <div className="text-xs text-red-400">🤧 感冒</div>
-                                                        <div className="text-xs text-slate-300">{toolResult.result.weatherData.life_indices.cold_risk.brief}</div>
-                                                        <div className="text-[10px] text-slate-500 mt-1">{toolResult.result.weatherData.life_indices.cold_risk.advice}</div>
-                                                      </div>
-                                                    )}
-                                                    {toolResult.result.weatherData.life_indices.air_conditioner && (
-                                                      <div className="bg-slate-800 rounded p-2">
-                                                        <div className="text-xs text-orange-400">❄️ 空调</div>
-                                                        <div className="text-xs text-slate-300">{toolResult.result.weatherData.life_indices.air_conditioner.brief}</div>
-                                                      </div>
-                                                    )}
-                                                    {toolResult.result.weatherData.life_indices.drying && (
-                                                      <div className="bg-slate-800 rounded p-2">
-                                                        <div className="text-xs text-amber-400">👔 晾晒</div>
-                                                        <div className="text-xs text-slate-300">{toolResult.result.weatherData.life_indices.drying.brief}</div>
-                                                      </div>
-                                                    )}
-                                                    {toolResult.result.weatherData.life_indices.umbrella && (
-                                                      <div className="bg-slate-800 rounded p-2">
-                                                        <div className="text-xs text-indigo-400">☂️ 雨伞</div>
-                                                        <div className="text-xs text-slate-300">{toolResult.result.weatherData.life_indices.umbrella.brief}</div>
+                                                      <div className="bg-gradient-to-br from-red-900/30 to-red-800/10 rounded-xl p-3 border border-red-800/30">
+                                                        <div className="flex items-center gap-2 mb-2">
+                                                          <span className="text-xl">🤧</span>
+                                                          <span className="text-red-400 text-sm font-bold">感冒指数</span>
+                                                        </div>
+                                                        <div className="text-white font-bold">{toolResult.result.weatherData.life_indices.cold_risk.level}</div>
+                                                        <div className="text-slate-400 text-xs mt-1">{toolResult.result.weatherData.life_indices.cold_risk.brief}</div>
+                                                        <div className="text-slate-500 text-xs mt-2">{toolResult.result.weatherData.life_indices.cold_risk.advice}</div>
                                                       </div>
                                                     )}
                                                   </div>

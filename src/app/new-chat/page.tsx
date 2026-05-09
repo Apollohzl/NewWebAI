@@ -23,6 +23,7 @@ interface ToolResult {
     success: boolean;
     imageData?: string;
     imageUrl?: string;
+    weatherData?: any;
     error?: string;
   };
   isVideo?: boolean;
@@ -115,6 +116,48 @@ const tools = [
         required: ['prompt']
       }
     }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_weather',
+      description: '查询天气预报信息',
+      parameters: {
+        type: 'object',
+        properties: {
+          city: {
+            type: 'string',
+            description: '城市名称，支持中文（如北京）或英文（如Tokyo）'
+          },
+          adcode: {
+            type: 'string',
+            description: '城市行政区划代码（如110000），优先级高于city'
+          },
+          lang: {
+            type: 'string',
+            description: '返回语言，zh为中文（默认），en为英文',
+            default: 'zh'
+          },
+          extended: {
+            type: 'boolean',
+            description: '返回扩展气象字段（体感温度、能见度、气压、紫外线等）'
+          },
+          forecast: {
+            type: 'boolean',
+            description: '返回多天预报数据（最多7天）'
+          },
+          hourly: {
+            type: 'boolean',
+            description: '返回逐小时预报（24小时）'
+          },
+          indices: {
+            type: 'boolean',
+            description: '返回18项生活指数（穿衣、紫外线、洗车等）',
+            default: 'true'
+          }
+        }
+      }
+    }
   }
 ];
 
@@ -134,13 +177,15 @@ const processContentWithCitations = (content: string, citations?: string[]): str
 // 工具调用执行函数
 const executeToolCall = async (toolCall: ToolCall): Promise<ToolResult> => {
   const args = JSON.parse(toolCall.function.arguments);
-  
+
   if (toolCall.function.name === 'generate_image') {
     return await generateImage(args);
   } else if (toolCall.function.name === 'generate_video') {
     return await generateVideo(args);
+  } else if (toolCall.function.name === 'get_weather') {
+    return await getWeather(args);
   }
-  
+
   return {
     toolCallId: toolCall.id,
     result: {
@@ -236,6 +281,64 @@ const generateVideo = async (params: {
         }
       };
     }
+  } catch (err) {
+    return {
+      toolCallId: '',
+      result: {
+        success: false,
+        error: (err as Error).message || 'Network error'
+      }
+    };
+  }
+};
+
+// 天气查询函数
+const getWeather = async (params: {
+  city?: string;
+  adcode?: string;
+  lang?: string;
+  extended?: boolean;
+  forecast?: boolean;
+  hourly?: boolean;
+  indices?: boolean;
+}): Promise<ToolResult> => {
+  try {
+    let adcode = params.adcode;
+
+    // 如果没有提供adcode，先尝试通过IP获取
+    if (!adcode) {
+      try {
+        const ipResponse = await fetch('https://uapis.cn/api/v1/network/myip?source=commercial');
+        const ipData = await ipResponse.json();
+        if (ipData.zip_code) {
+          adcode = ipData.zip_code;
+        }
+      } catch (err) {
+        console.error('Failed to get IP location:', err);
+      }
+    }
+
+    // 构建天气查询参数
+    const weatherParams = new URLSearchParams();
+    if (adcode) weatherParams.append('adcode', adcode);
+    else if (params.city) weatherParams.append('city', params.city);
+    if (params.lang) weatherParams.append('lang', params.lang);
+    else weatherParams.append('lang', 'zh');
+    if (params.extended) weatherParams.append('extended', 'true');
+    if (params.forecast) weatherParams.append('forecast', 'true');
+    if (params.hourly) weatherParams.append('hourly', 'true');
+    if (params.indices !== false) weatherParams.append('indices', 'true');
+
+    const response = await fetch(`https://uapis.cn/api/v1/misc/weather?${weatherParams.toString()}`);
+    const data = await response.json();
+
+    return {
+      toolCallId: '',
+      result: {
+        success: true,
+        weatherData: data
+      }
+    };
   } catch (err) {
     return {
       toolCallId: '',

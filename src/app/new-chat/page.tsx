@@ -493,9 +493,8 @@ export default function NewChatPage() {
 
       setMessages(prev => [...prev, assistantMessage]);
 
-      // 附加pendingToolResponses（之前的工具调用响应）
-      const messagesWithToolResponses = [...pendingToolResponses, ...newMessages];
-      const result = await processChat(messagesWithToolResponses, assistantMessageId);
+      // 直接使用包含完整对话历史的newMessages（包括之前的tool响应）
+      const result = await processChat(newMessages, assistantMessageId);
       newMessages = result.messages;
 
       // 如果有工具调用，直接执行并保存响应
@@ -531,6 +530,8 @@ export default function NewChatPage() {
 
         // 保存tool响应消息，用于下次请求（不在UI显示）
         setPendingToolResponses(toolResponseMessages);
+        // 同时也加到messages数组里，保持对话历史完整
+        setMessages(prev => [...prev, ...toolResponseMessages]);
       } else {
         // 没有工具调用时，清空待处理的tool响应
         setPendingToolResponses([]);
@@ -958,11 +959,19 @@ export default function NewChatPage() {
                                     newToolResult.toolCallId = toolCall.id;
                                     newToolResult.isVideo = isVideo;
                                     // 更新消息显示
-                                    setMessages(prev => prev.map(m =>
-                                      m.id === message.id
-                                        ? { ...m, toolResult: newToolResult }
-                                        : m
-                                    ));
+                                    setMessages(prev => {
+                                      const updated = prev.map(m =>
+                                        m.id === message.id
+                                          ? { ...m, toolResult: newToolResult }
+                                          : m
+                                      );
+                                      // 同时也更新messages里旧的tool消息
+                                      return updated.map(m =>
+                                        m.id === toolCall.id
+                                          ? { ...m, content: JSON.stringify(newToolResult.result) }
+                                          : m
+                                      );
+                                    });
                                     // 同时更新pendingToolResponses，让下一次API请求能拿到正确的tool消息
                                     const toolResponseMessage: Message = {
                                       id: toolCall.id,

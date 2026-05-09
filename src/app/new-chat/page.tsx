@@ -1552,7 +1552,6 @@ export default function NewChatPage() {
                                                 </div>
                                               )}
                                             </div>
-                                          </div>
                                         )}
 
                                         {/* 失败重试按钮 */}

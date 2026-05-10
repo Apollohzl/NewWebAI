@@ -1010,7 +1010,7 @@ export default function NewChatPage() {
                                 </button>
                               </div>
                               {expandedMessages[message.id] !== false && (
-                                <div className="p-3">
+                                <div className="p-3 text-white">
                                   <ReactMarkdown
                                     remarkPlugins={[remarkGfm]}
                                     rehypePlugins={[rehypeRaw]}

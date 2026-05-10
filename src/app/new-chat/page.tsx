@@ -1907,41 +1907,62 @@ export default function NewChatPage() {
 
         {/* 输入区域 */}
         <footer className="bg-slate-800/80 backdrop-blur border-t border-slate-700 px-4 py-4 sticky bottom-0 z-30">
-          <div className="max-w-5xl mx-auto">
-            <div className="flex gap-4">
-              <div className="flex-1 relative">
-                <textarea
-                  ref={textareaRef}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      sendMessage();
-                    }
-                  }}
-                  placeholder="输入消息..."
-                  disabled={isLoading}
-                  className="w-full bg-slate-700/50 border border-slate-600 rounded-xl px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 resize-none disabled:opacity-50 disabled:cursor-not-allowed"
-                  rows={1}
-                />
-              </div>
+          <div className="max-w-5xl mx-auto relative">
+            <div className="relative pr-14">
+              <textarea
+                ref={textareaRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey) {
+                    e.preventDefault();
+                    sendMessage();
+                  }
+                  if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    const textarea = e.target as HTMLTextAreaElement;
+                    const start = textarea.selectionStart;
+                    const end = textarea.selectionEnd;
+                    const newValue = input.substring(0, start) + '\n' + input.substring(end);
+                    setInput(newValue);
+                    setTimeout(() => {
+                      textarea.selectionStart = textarea.selectionEnd = start + 1;
+                    }, 0);
+                  }
+                }}
+                placeholder="输入消息..."
+                disabled={isLoading}
+                className="w-full bg-slate-700/50 border border-slate-600 rounded-2xl px-4 py-3 pr-14 text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 resize-none disabled:opacity-50 disabled:cursor-not-allowed"
+                rows={1}
+                style={{
+                  maxHeight: '200px',
+                  overflowY: 'auto',
+                  scrollbarWidth: 'none',
+                  msOverflowStyle: 'none'
+                }}
+              />
+              {/* 隐藏滚动条 */}
+              <style jsx>{`
+                textarea::-webkit-scrollbar {
+                  display: none;
+                }
+              `}</style>
+              {/* 发送按钮 - 蓝色圆形 */}
               <button
                 onClick={sendMessage}
                 disabled={isLoading || !input.trim()}
-                className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 disabled:from-slate-600 disabled:to-slate-600 text-white rounded-xl transition-all disabled:cursor-not-allowed flex items-center gap-2"
+                className="absolute right-2 bottom-2 w-10 h-10 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-600 disabled:cursor-not-allowed rounded-full flex items-center justify-center transition-all shadow-lg shadow-blue-600/30"
               >
                 {isLoading ? (
-                  <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <svg className="w-5 h-5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
                 ) : (
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l14-7m0 0l-14 7m14-7v14" transform="rotate(90 12 12)" />
                   </svg>
                 )}
-                <span>发送</span>
               </button>
             </div>
           </div>

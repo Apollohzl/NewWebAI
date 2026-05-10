@@ -43,10 +43,10 @@ export async function POST(request: NextRequest) {
       });
     }
     
-    // 记录清理任务开始
+    // 记录清理任务开始 - 标记为服务器自动执行
     await logOperation(
       'cleanup',
-      `Started cleanup of ${expiredRecords.length} expired files`,
+      `[Server Auto] 开始清理过期文件，共 ${expiredRecords.length} 个文件需要处理`,
       'success'
     );
     
@@ -64,9 +64,10 @@ export async function POST(request: NextRequest) {
         
         successCount++;
         
+        // 记录成功清理 - 标记为服务器自动执行
         await logOperation(
           'cleanup',
-          `Successfully cleaned up expired file: ${record.file_name}`,
+          `[Server Auto] 成功自动删除过期文件: ${record.file_name} (ID: ${record.id})`,
           'success',
           undefined,
           record.id
@@ -75,9 +76,10 @@ export async function POST(request: NextRequest) {
       } catch (error: any) {
         failedCount++;
         console.error(`Failed to cleanup file ${record.id}:`, error);
+        // 记录清理失败 - 标记为服务器自动执行
         await logOperation(
           'cleanup',
-          `Failed to cleanup file: ${record.file_name}`,
+          `[Server Auto] 自动删除过期文件失败: ${record.file_name} (ID: ${record.id})`,
           'failed',
           error.message,
           record.id
@@ -85,10 +87,10 @@ export async function POST(request: NextRequest) {
       }
     }
     
-    // 记录清理任务完成
+    // 记录清理任务完成 - 标记为服务器自动执行
     await logOperation(
       'cleanup',
-      `Cleanup completed. Success: ${successCount}, Failed: ${failedCount}`,
+      `[Server Auto] 清理任务完成。成功: ${successCount}, 失败: ${failedCount}`,
       'success'
     );
     
@@ -103,9 +105,10 @@ export async function POST(request: NextRequest) {
     
   } catch (error: any) {
     console.error('Cleanup error:', error);
+    // 记录服务器错误 - 标记为服务器自动执行
     await logOperation(
       'cleanup',
-      'Server error during cleanup',
+      `[Server Auto] 清理任务执行失败: ${error.message}`,
       'failed',
       error.message
     );

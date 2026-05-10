@@ -757,36 +757,36 @@ export default function NewChatPage() {
       {/* 主内容区 */}
       <div className="flex flex-col h-full">
         {/* 顶部导航栏 */}
-        <header className="bg-slate-800/80 backdrop-blur border-b border-slate-700 px-4 py-3 sticky top-0 z-30">
+        <header className="bg-slate-800/80 backdrop-blur border-b border-slate-700 px-3 sm:px-4 py-2 sm:py-3 sticky top-0 z-30">
           <div className="flex items-center justify-between max-w-5xl mx-auto">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-                  <img src="/logo.png" alt="Logo" className="w-6 h-6" />
+                <div className="w-7 h-7 sm:w-8 sm:h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                  <img src="/logo.png" alt="Logo" className="w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
-                <span className="text-white font-semibold">AI Chat</span>
+                <span className="text-white font-semibold text-sm sm:text-base">AI Chat</span>
               </Link>
 
               {/* 模型选择器 */}
-              <div className="relative" ref={modelMenuRef}>
+              <div className="relative hidden sm:block" ref={modelMenuRef}>
                 <button
                   onClick={() => setIsModelMenuOpen(!isModelMenuOpen)}
-                  className="flex items-center gap-2 px-4 py-2 bg-slate-700/50 hover:bg-slate-700 text-white rounded-xl border border-slate-600 transition-all"
+                  className="flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-slate-700/50 hover:bg-slate-700 text-white rounded-lg sm:rounded-xl border border-slate-600 transition-all"
                 >
                   <div className="text-left">
-                    <div className="text-sm font-medium truncate max-w-[150px]">
+                    <div className="text-xs sm:text-sm font-medium truncate max-w-[120px] sm:max-w-[150px]">
                       {currentModel.length > 6 ? currentModel.slice(0, 6) + '...' : currentModel}
                     </div>
-                    <div className="text-xs text-slate-400">选择模型</div>
+                    <div className="text-[10px] sm:text-xs text-slate-400">选择模型</div>
                   </div>
-                  <svg className={`w-4 h-4 text-slate-400 transition-transform ${isModelMenuOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className={`w-3 h-3 sm:w-4 sm:h-4 text-slate-400 transition-transform ${isModelMenuOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </button>
 
                 {isModelMenuOpen && (
-                  <div className="absolute top-full left-0 mt-2 w-72 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl overflow-hidden z-50">
-                    <div className="p-2 max-h-80 overflow-y-auto">
+                  <div className="absolute top-full left-0 mt-2 w-64 sm:w-72 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl overflow-hidden z-50">
+                    <div className="p-2 max-h-72 sm:max-h-80 overflow-y-auto">
                       {models.map((model) => (
                         <button
                           key={model.name}
@@ -802,12 +802,12 @@ export default function NewChatPage() {
                         >
                           <div className="flex items-center justify-between">
                             <div>
-                              <div className="text-sm font-medium text-white">{model.name}</div>
-                              <div className="text-xs text-slate-400 mt-0.5">{model.description}</div>
+                              <div className="text-xs sm:text-sm font-medium text-white">{model.name}</div>
+                              <div className="text-[10px] sm:text-xs text-slate-400 mt-0.5">{model.description}</div>
                             </div>
                             {currentModel === model.name && (
-                              <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                                <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <div className="w-4 h-4 sm:w-5 sm:h-5 bg-blue-500 rounded-full flex items-center justify-center">
+                                <svg className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                                 </svg>
                               </div>
@@ -821,18 +821,18 @@ export default function NewChatPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-700/30 rounded-lg">
-                <span className="text-xs text-slate-400">思考</span>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 bg-slate-700/30 rounded-lg">
+                <span className="text-[10px] sm:text-xs text-slate-400">思考</span>
                 <button
                   onClick={() => setShowThinking(!showThinking)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  className={`relative inline-flex h-5 w-10 sm:h-6 sm:w-11 items-center rounded-full transition-colors ${
                     showThinking ? 'bg-blue-600' : 'bg-slate-600'
                   }`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      showThinking ? 'translate-x-6' : 'translate-x-1'
+                    className={`inline-block h-3 w-3 sm:h-4 sm:w-4 transform rounded-full bg-white transition-transform ${
+                      showThinking ? 'translate-x-5 sm:translate-x-6' : 'translate-x-1'
                     }`}
                   />
                 </button>
@@ -843,9 +843,9 @@ export default function NewChatPage() {
               </div>
               <Link
                 href="/"
-                className="flex items-center gap-2 px-4 py-2 bg-slate-700/50 hover:bg-slate-700 text-white rounded-lg text-sm transition-all"
+                className="hidden sm:flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-slate-700/50 hover:bg-slate-700 text-white rounded-lg text-xs sm:text-sm transition-all"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
                 返回首页
@@ -856,59 +856,59 @@ export default function NewChatPage() {
 
         {/* 消息区域 */}
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-5xl mx-auto px-4 py-6">
+          <div className="max-w-5xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
             {messages.length === 0 ? (
-              <div className="text-center py-16">
-                <div className="w-24 h-24 mx-auto mb-8 bg-gradient-to-br from-blue-500/20 to-purple-600/20 rounded-3xl flex items-center justify-center">
-                  <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-xl">
-                    <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="text-center py-12 sm:py-16">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-6 sm:mb-8 bg-gradient-to-br from-blue-500/20 to-purple-600/20 rounded-3xl flex items-center justify-center">
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-xl">
+                    <svg className="w-8 h-8 sm:w-10 sm:h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012-2v8a2 2 0 01-2 2h-4l-4 4" />
                     </svg>
                   </div>
                 </div>
-                <h1 className="text-3xl font-bold text-white mb-4">欢迎使用 AI Chat</h1>
-                <p className="text-slate-400 mb-8 max-w-md mx-auto">
+                <h1 className="text-2xl sm:text-3xl font-bold text-white mb-3 sm:mb-4">欢迎使用 AI Chat</h1>
+                <p className="text-slate-400 mb-6 sm:mb-8 max-w-md mx-auto text-sm sm:text-base px-4">
                   使用最新的 API v1 接口，体验智能 AI 对话服务，支持工具调用生成图片和视频
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto mb-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto mb-6 sm:mb-8 px-4">
                   {quickPrompts.map((prompt, idx) => (
                     <button
                       key={idx}
                       onClick={() => setInput(prompt)}
-                      className="px-4 py-3 bg-slate-800/50 hover:bg-slate-700/50 border border-slate-700 text-white rounded-xl text-left transition-all hover:border-slate-600"
+                      className="px-3 sm:px-4 py-3 bg-slate-800/50 hover:bg-slate-700/50 border border-slate-700 text-white rounded-xl text-left transition-all hover:border-slate-600"
                     >
-                      <div className="text-sm">{prompt}</div>
+                      <div className="text-xs sm:text-sm">{prompt}</div>
                     </button>
                   ))}
                 </div>
 
                 {/* API特性卡片 */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 max-w-3xl mx-auto">
-                  <div className="p-4 bg-gradient-to-br from-blue-600/10 to-blue-700/10 border border-blue-500/20 rounded-xl">
-                    <div className="text-2xl mb-2">⚡</div>
-                    <h3 className="text-white font-medium mb-1">快速响应</h3>
-                    <p className="text-xs text-slate-400">完整响应一次返回</p>
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto px-4">
+                  <div className="p-3 bg-gradient-to-br from-blue-600/10 to-blue-700/10 border border-blue-500/20 rounded-xl">
+                    <div className="text-xl sm:text-2xl mb-1 sm:mb-2">⚡</div>
+                    <h3 className="text-white font-medium text-xs sm:text-sm mb-1">快速响应</h3>
+                    <p className="text-[10px] sm:text-xs text-slate-400">完整响应一次返回</p>
                   </div>
-                  <div className="p-4 bg-gradient-to-br from-purple-600/10 to-purple-700/10 border border-purple-500/20 rounded-xl">
-                    <div className="text-2xl mb-2">🧠</div>
-                    <h3 className="text-white font-medium mb-1">推理模式</h3>
-                    <p className="text-xs text-slate-400">查看 AI 的思考过程</p>
+                  <div className="p-3 bg-gradient-to-br from-purple-600/10 to-purple-700/10 border border-purple-500/20 rounded-xl">
+                    <div className="text-xl sm:text-2xl mb-1 sm:mb-2">🧠</div>
+                    <h3 className="text-white font-medium text-xs sm:text-sm mb-1">推理模式</h3>
+                    <p className="text-[10px] sm:text-xs text-slate-400">查看 AI 的思考过程</p>
                   </div>
-                  <div className="p-4 bg-gradient-to-br from-green-600/10 to-green-700/10 border border-green-500/20 rounded-xl">
-                    <div className="text-2xl mb-2">📊</div>
-                    <h3 className="text-white font-medium mb-1">多模型支持</h3>
-                    <p className="text-xs text-slate-400">多种模型供您选择</p>
+                  <div className="p-3 bg-gradient-to-br from-green-600/10 to-green-700/10 border border-green-500/20 rounded-xl">
+                    <div className="text-xl sm:text-2xl mb-1 sm:mb-2">📊</div>
+                    <h3 className="text-white font-medium text-xs sm:text-sm mb-1">多模型支持</h3>
+                    <p className="text-[10px] sm:text-xs text-slate-400">多种模型供您选择</p>
                   </div>
-                  <div className="p-4 bg-gradient-to-br from-orange-600/10 to-orange-700/10 border border-orange-500/20 rounded-xl">
-                    <div className="text-2xl mb-2">🛠️</div>
-                    <h3 className="text-white font-medium mb-1">工具调用</h3>
-                    <p className="text-xs text-slate-400">支持生成图片和视频</p>
+                  <div className="p-3 bg-gradient-to-br from-orange-600/10 to-orange-700/10 border border-orange-500/20 rounded-xl">
+                    <div className="text-xl sm:text-2xl mb-1 sm:mb-2">🛠️</div>
+                    <h3 className="text-white font-medium text-xs sm:text-sm mb-1">工具调用</h3>
+                    <p className="text-[10px] sm:text-xs text-slate-400">支持生成图片和视频</p>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="space-y-6">
+              <div className="space-y-4 sm:space-y-6">
                 {messages.map((message) => {
                   // 跳过tool消息的显示（但保留在消息历史中用于API请求）
                   if (message.role === 'tool') return null;
@@ -916,14 +916,14 @@ export default function NewChatPage() {
                   return (
                     <div
                       key={message.id}
-                      className={`flex gap-4 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                      className={`flex gap-3 sm:gap-4 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
-                        className={`w-[85%] ${
+                        className={`w-full sm:w-[85%] max-w-[90%] ${
                           message.role === 'user'
                             ? 'bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl rounded-tr-sm'
                             : 'bg-slate-800/80 border border-slate-700 rounded-2xl rounded-tl-sm'
-                        } p-4 shadow-lg`}
+                        } p-3 sm:p-4 shadow-lg`}
                       >
                         {/* 用户消息 */}
                         {message.role === 'user' && (
@@ -1906,9 +1906,9 @@ export default function NewChatPage() {
         </main>
 
         {/* 输入区域 */}
-        <footer className="bg-slate-800/80 backdrop-blur border-t border-slate-700 px-4 py-4 sticky bottom-0 z-30">
-          <div className="max-w-5xl mx-auto relative">
-            <div className="relative pr-14">
+        <footer className="bg-slate-800/80 backdrop-blur border-t border-slate-700 px-3 sm:px-4 py-3 sm:py-4 sticky bottom-0 z-30">
+          <div className="max-w-5xl mx-auto">
+            <div className="relative">
               <textarea
                 ref={textareaRef}
                 value={input}
@@ -1932,13 +1932,14 @@ export default function NewChatPage() {
                 }}
                 placeholder="输入消息..."
                 disabled={isLoading}
-                className="w-full bg-slate-700/50 border border-slate-600 rounded-2xl px-4 py-3 pr-14 text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 resize-none disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-slate-700/50 border border-slate-600 rounded-xl sm:rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 pr-12 sm:pr-14 text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 resize-none disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                 rows={1}
                 style={{
-                  maxHeight: '200px',
+                  maxHeight: '150px',
                   overflowY: 'auto',
                   scrollbarWidth: 'none',
-                  msOverflowStyle: 'none'
+                  msOverflowStyle: 'none',
+                  position: 'relative'
                 }}
               />
               {/* 隐藏滚动条 */}
@@ -1947,21 +1948,19 @@ export default function NewChatPage() {
                   display: none;
                 }
               `}</style>
-              {/* 发送按钮 - 蓝色圆形 */}
+              {/* 发送按钮 - 蓝色圆形，位于输入框内部右下角 */}
               <button
                 onClick={sendMessage}
                 disabled={isLoading || !input.trim()}
-                className="absolute right-2 bottom-2 w-10 h-10 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-600 disabled:cursor-not-allowed rounded-full flex items-center justify-center transition-all shadow-lg shadow-blue-600/30"
+                className="absolute right-2 sm:right-3 bottom-2 sm:bottom-3 w-9 h-9 sm:w-10 sm:h-10 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-600 disabled:cursor-not-allowed rounded-full flex items-center justify-center transition-all shadow-lg shadow-blue-600/30 text-sm sm:text-lg font-bold"
               >
                 {isLoading ? (
-                  <svg className="w-5 h-5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 sm:w-5 sm:h-5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
                 ) : (
-                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l14-7m0 0l-14 7m14-7v14" transform="rotate(90 12 12)" />
-                  </svg>
+                  <span className="text-white">↑</span>
                 )}
               </button>
             </div>

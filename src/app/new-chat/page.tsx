@@ -936,45 +936,61 @@ export default function NewChatPage() {
                                 };
 
                                 const handleRegenerate = async () => {
-                                                  if (isRegenerating) return;
-                                                  setToolEditState(prev => ({
-                                                    ...prev,
-                                                    [toolCall.id]: { ...prev[toolCall.id], isRegenerating: true }
-                                                  }));
-                                                  try {
-                                                    // 使用当前编辑的参数，如果没有编辑则使用原始参数
-                                                    const currentParams = Object.keys(editedParams).length > 0 ? editedParams : { ...params };
-                                                    const newToolCall: ToolCall = {
-                                                      id: toolCall.id,
-                                                      type: 'function',
-                                                      function: {
-                                                        name: toolCall.function.name,
-                                                        arguments: JSON.stringify(currentParams)
-                                                      }
-                                                    };
-                                                    const newToolResult = await executeToolCall(newToolCall);
-                                                    newToolResult.toolCallId = toolCall.id;
-                                                    newToolResult.isVideo = isVideo;
-                                                    // 更新消息显示（只更新assistant消息的toolResult）
-                                                    setMessages(prev => prev.map(m =>
-                                                      m.id === message.id
-                                                        ? { ...m, toolResult: newToolResult }
-                                                        : m
-                                                    ));
-                                                    // 注意：不更新pendingToolResponses，保持原始的tool响应，确保历史会话正确
-                                                    setToolEditState(prev => ({
-                                                      ...prev,
-                                                      [toolCall.id]: { editedParams: currentParams, isRegenerating: false }
-                                                    }));
-                                                  } catch (err) {
-                                                    console.error('Regenerate error:', err);
-                                                  } finally {
-                                                    setToolEditState(prev => ({
-                                                      ...prev,
-                                                      [toolCall.id]: { ...prev[toolCall.id], isRegenerating: false }
-                                                    }));
-                                                  }
-                                                };
+                                  if (isRegenerating) return;
+                                  setToolEditState(prev => ({
+                                    ...prev,
+                                    [toolCall.id]: { ...prev[toolCall.id], isRegenerating: true }
+                                  }));
+                                  try {
+                                    // 始终使用原始参数作为基础，然后用编辑后的参数覆盖
+                                    // 这样可以保证所有参数都被包含
+                                    const currentParams: Record<string, any> = {};
+                                    Object.keys(params).forEach(key => {
+                                      const editedValue = editedParams[key];
+                                      if (editedValue !== undefined) {
+                                        // 如果是布尔值字符串，转换为实际的布尔值
+                                        if (editedValue === 'true') {
+                                          currentParams[key] = true;
+                                        } else if (editedValue === 'false') {
+                                          currentParams[key] = false;
+                                        } else {
+                                          currentParams[key] = editedValue;
+                                        }
+                                      } else {
+                                        currentParams[key] = params[key];
+                                      }
+                                    });
+                                    const newToolCall: ToolCall = {
+                                      id: toolCall.id,
+                                      type: 'function',
+                                      function: {
+                                        name: toolCall.function.name,
+                                        arguments: JSON.stringify(currentParams)
+                                      }
+                                    };
+                                    const newToolResult = await executeToolCall(newToolCall);
+                                    newToolResult.toolCallId = toolCall.id;
+                                    newToolResult.isVideo = isVideo;
+                                    // 更新消息显示（只更新assistant消息的toolResult）
+                                    setMessages(prev => prev.map(m =>
+                                      m.id === message.id
+                                        ? { ...m, toolResult: newToolResult }
+                                        : m
+                                    ));
+                                    // 注意：不更新pendingToolResponses，保持原始的tool响应，确保历史会话正确
+                                    setToolEditState(prev => ({
+                                      ...prev,
+                                      [toolCall.id]: { editedParams: currentParams, isRegenerating: false }
+                                    }));
+                                  } catch (err) {
+                                    console.error('Regenerate error:', err);
+                                  } finally {
+                                    setToolEditState(prev => ({
+                                      ...prev,
+                                      [toolCall.id]: { ...prev[toolCall.id], isRegenerating: false }
+                                    }));
+                                  }
+                                };
 
                                                 const handleResetParams = () => {
                                                   setToolEditState(prev => ({

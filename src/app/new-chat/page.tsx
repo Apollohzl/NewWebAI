@@ -51,6 +51,8 @@ interface Model {
   context_length?: number;
   input_modalities?: string[];
   output_modalities?: string[];
+  reasoning?: boolean;
+  paid_only?: boolean;
 }
 
 // 工具定义
@@ -768,16 +770,13 @@ export default function NewChatPage() {
               </Link>
 
               {/* 模型选择器 */}
-              <div className="relative hidden sm:block" ref={modelMenuRef}>
+              <div className="relative" ref={modelMenuRef}>
                 <button
                   onClick={() => setIsModelMenuOpen(!isModelMenuOpen)}
                   className="flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-slate-700/50 hover:bg-slate-700 text-white rounded-lg sm:rounded-xl border border-slate-600 transition-all"
                 >
-                  <div className="text-left">
-                    <div className="text-xs sm:text-sm font-medium truncate max-w-[120px] sm:max-w-[150px]">
-                      {currentModel.length > 6 ? currentModel.slice(0, 6) + '...' : currentModel}
-                    </div>
-                    <div className="text-[10px] sm:text-xs text-slate-400">选择模型</div>
+                  <div className="text-xs sm:text-sm font-medium truncate max-w-[120px] sm:max-w-[150px]">
+                    {currentModel}
                   </div>
                   <svg className={`w-3 h-3 sm:w-4 sm:h-4 text-slate-400 transition-transform ${isModelMenuOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -785,36 +784,51 @@ export default function NewChatPage() {
                 </button>
 
                 {isModelMenuOpen && (
-                  <div className="absolute top-full left-0 mt-2 w-64 sm:w-72 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl overflow-hidden z-50">
+                  <div className="absolute top-full left-0 mt-2 w-72 sm:w-80 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl overflow-hidden z-50">
                     <div className="p-2 max-h-72 sm:max-h-80 overflow-y-auto">
-                      {models.map((model) => (
-                        <button
-                          key={model.name}
-                          onClick={() => {
-                            setCurrentModel(model.name);
-                            setIsModelMenuOpen(false);
-                          }}
-                          className={`w-full px-3 py-2 text-left rounded-lg transition-all ${
-                            currentModel === model.name
-                              ? 'bg-gradient-to-r from-blue-600/20 to-purple-600/20 border border-blue-500/30'
-                              : 'hover:bg-slate-700/50'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <div className="text-xs sm:text-sm font-medium text-white">{model.name}</div>
-                              <div className="text-[10px] sm:text-xs text-slate-400 mt-0.5">{model.description}</div>
-                            </div>
-                            {currentModel === model.name && (
-                              <div className="w-4 h-4 sm:w-5 sm:h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                                <svg className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                                </svg>
+                      {models.map((model) => {
+                        const modalityIcons = [];
+                        if (model.input_modalities) {
+                          if (model.input_modalities.includes('text')) modalityIcons.push('💬');
+                          if (model.input_modalities.includes('image')) modalityIcons.push('👁️');
+                          if (model.input_modalities.includes('audio')) modalityIcons.push('🎬');
+                          if (model.input_modalities.includes('video')) modalityIcons.push('🎙️');
+                        }
+                        if (model.reasoning) modalityIcons.push('🧠');
+                        if (model.paid_only) modalityIcons.push('🔒');
+                        
+                        return (
+                          <button
+                            key={model.name}
+                            onClick={() => {
+                              setCurrentModel(model.name);
+                              setIsModelMenuOpen(false);
+                            }}
+                            className={`w-full px-3 py-2.5 sm:py-3 text-left rounded-lg transition-all ${
+                              currentModel === model.name
+                                ? 'bg-gradient-to-r from-blue-600/20 to-purple-600/20 border border-blue-500/30'
+                                : 'hover:bg-slate-700/50'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex-1 min-w-0">
+                                <div className="text-xs sm:text-sm font-medium text-white truncate">{model.name}</div>
+                                <div className="text-[10px] sm:text-xs text-slate-400 mt-0.5 line-clamp-1">{model.description}</div>
+                                {modalityIcons.length > 0 && (
+                                  <div className="text-xs mt-1">{modalityIcons.join(' ')}</div>
+                                )}
                               </div>
-                            )}
-                          </div>
-                        </button>
-                      ))}
+                              {currentModel === model.name && (
+                                <div className="w-4 h-4 sm:w-5 sm:h-5 bg-blue-500 rounded-full flex items-center justify-center ml-2 flex-shrink-0">
+                                  <svg className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                                  </svg>
+                                </div>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -837,9 +851,9 @@ export default function NewChatPage() {
                   />
                 </button>
               </div>
-              <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-slate-700/30 rounded-lg">
-                <span className="text-xs text-slate-400">余额:</span>
-                <span className="text-sm font-semibold text-green-400">{balance.toFixed(2)}</span>
+              <div className="flex items-center gap-2 px-2 sm:px-3 py-1 sm:py-1.5 bg-slate-700/30 rounded-lg">
+                <span className="text-[10px] sm:text-xs text-slate-400">余额:</span>
+                <span className="text-xs sm:text-sm font-semibold text-green-400">{balance.toFixed(2)}</span>
               </div>
               <Link
                 href="/"

@@ -24,6 +24,8 @@ interface ToolResult {
     imageData?: string;
     imageUrl?: string;
     weatherData?: any;
+    audioData?: string;
+    audioUrl?: string;
     error?: string;
   };
   isVideo?: boolean;
@@ -158,6 +160,38 @@ const tools = [
         required: ['city']
       }
     }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'generate_music',
+      description: '生成音乐，使用acestep模型',
+      parameters: {
+        type: 'object',
+        properties: {
+          prompt: {
+            type: 'string',
+            description: '音乐描述文本，描述你想要生成的音乐风格、节奏、乐器等'
+          },
+          duration: {
+            type: 'string',
+            description: '音乐时长（秒），默认30秒',
+            default: '30'
+          },
+          temperature: {
+            type: 'string',
+            description: '温度参数，控制音乐的随机性，范围0.0-2.0，默认0.7',
+            default: '0.7'
+          },
+          seed: {
+            type: 'string',
+            description: '随机种子，-1为随机，使用相同种子可获得相同结果',
+            default: '-1'
+          }
+        },
+        required: ['prompt']
+      }
+    }
   }
 ];
 
@@ -184,6 +218,8 @@ const executeToolCall = async (toolCall: ToolCall): Promise<ToolResult> => {
     return await generateVideo(args);
   } else if (toolCall.function.name === 'get_weather') {
     return await getWeather(args);
+  } else if (toolCall.function.name === 'generate_music') {
+    return await generateMusic(args);
   }
 
   return {
@@ -324,6 +360,57 @@ const getWeather = async (params: {
         weatherData: data
       }
     };
+  } catch (err) {
+    return {
+      toolCallId: '',
+      result: {
+        success: false,
+        error: (err as Error).message || 'Network error'
+      }
+    };
+  }
+};
+
+// 音乐生成函数（固定使用acestep模型）
+const generateMusic = async (params: {
+  prompt: string;
+  duration?: string;
+  temperature?: string;
+  seed?: string;
+}): Promise<ToolResult> => {
+  try {
+    const response = await fetch('/api/ai/audio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'acestep',
+        text: params.prompt,
+        duration: parseInt(params.duration || '30'),
+        temperature: parseFloat(params.temperature || '0.7'),
+        seed: parseInt(params.seed || '-1')
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.success && data.data) {
+      return {
+        toolCallId: '',
+        result: {
+          success: true,
+          audioData: data.data.audioData,
+          audioUrl: data.data.audioUrl
+        }
+      };
+    } else {
+      return {
+        toolCallId: '',
+        result: {
+          success: false,
+          error: data.error?.message || data.message || 'Unknown error'
+        }
+      };
+    }
   } catch (err) {
     return {
       toolCallId: '',
@@ -1018,6 +1105,7 @@ export default function NewChatPage() {
                                 const getToolTitle = () => {
                                   if (toolCall.function.name === 'generate_video') return '🎬 生成视频';
                                   if (toolCall.function.name === 'get_weather') return '🌤️ 天气查询';
+                                  if (toolCall.function.name === 'generate_music') return '🎵 生成音乐';
                                   return '🖼️ 生成图片';
                                 };
 
@@ -1225,6 +1313,45 @@ export default function NewChatPage() {
                                               >
                                                 下载
                                               </button>
+                                            </div>
+                                          </div>
+                                        )}
+
+                                        {/* 音乐生成结果展示 */}
+                                        {toolResult.result.audioData && (
+                                          <div className="space-y-3">
+                                            <div className="text-xs text-slate-400">🎵 音乐生成结果</div>
+                                            <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-4 border border-slate-700">
+                                              <audio
+                                                controls
+                                                className="w-full"
+                                                src={toolResult.result.audioData}
+                                                style={{ maxHeight: '60px' }}
+                                              >
+                                                您的浏览器不支持音频播放。
+                                              </audio>
+                                              <div className="flex justify-center gap-3 mt-3">
+                                                <button
+                                                  onClick={() => {
+                                                    const audio = new Audio(toolResult.result.audioData!);
+                                                    audio.play();
+                                                  }}
+                                                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs flex items-center gap-1"
+                                                >
+                                                  <span>▶</span> 播放
+                                                </button>
+                                                <button
+                                                  onClick={() => {
+                                                    const link = document.createElement('a');
+                                                    link.href = toolResult.result.audioData!;
+                                                    link.download = 'music_' + Date.now() + '.mp3';
+                                                    link.click();
+                                                  }}
+                                                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs flex items-center gap-1"
+                                                >
+                                                  <span>💾</span> 下载
+                                                </button>
+                                              </div>
                                             </div>
                                           </div>
                                         )}

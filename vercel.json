@@ -1,9 +1,0 @@
-{
-  "crons": [
-    {
-      "path": "/api/media/cleanup",
-      "schedule": "*/10 * * * *",
-      "description": "每10分钟清理一次过期文件"
-    }
-  ]
-}

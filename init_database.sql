@@ -134,45 +134,6 @@ CREATE TABLE IF NOT EXISTS products (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='产品表';
 
 -- =====================================================
--- 文件上传记录表 (media_uploads)
--- =====================================================
-CREATE TABLE IF NOT EXISTS media_uploads (
-  id VARCHAR(255) PRIMARY KEY COMMENT '记录ID',
-  file_hash VARCHAR(255) NOT NULL COMMENT '文件内容哈希',
-  file_url VARCHAR(1000) NOT NULL COMMENT '文件访问URL',
-  file_name VARCHAR(500) NOT NULL COMMENT '原始文件名',
-  file_type VARCHAR(100) NOT NULL COMMENT '文件MIME类型',
-  file_size BIGINT NOT NULL COMMENT '文件大小(字节)',
-  media_type VARCHAR(20) NOT NULL COMMENT '媒体类型: image/audio/video',
-  uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
-  delete_at DATETIME NOT NULL COMMENT '计划删除时间',
-  deleted_at DATETIME NULL COMMENT '实际删除时间',
-  is_deleted BOOLEAN DEFAULT FALSE COMMENT '是否已删除',
-  INDEX idx_file_hash (file_hash),
-  INDEX idx_media_type (media_type),
-  INDEX idx_delete_at (delete_at),
-  INDEX idx_is_deleted (is_deleted),
-  INDEX idx_uploaded_at (uploaded_at DESC)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文件上传记录表';
-
--- =====================================================
--- 操作日志表 (operation_logs)
--- =====================================================
-CREATE TABLE IF NOT EXISTS operation_logs (
-  id INT AUTO_INCREMENT PRIMARY KEY COMMENT '日志ID',
-  operation_type VARCHAR(50) NOT NULL COMMENT '操作类型: upload/delete/cleanup/error',
-  operation_detail TEXT COMMENT '操作详情',
-  status VARCHAR(20) NOT NULL COMMENT '状态: success/failed',
-  error_message TEXT COMMENT '错误信息(失败时)',
-  related_id VARCHAR(255) COMMENT '关联ID(如文件记录ID)',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  INDEX idx_operation_type (operation_type),
-  INDEX idx_status (status),
-  INDEX idx_created_at (created_at DESC),
-  INDEX idx_related_id (related_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='操作日志表';
-
--- =====================================================
 -- 验证表创建成功
 -- =====================================================
 SELECT '数据库初始化完成' as status, NOW() as current_time;
@@ -183,14 +144,12 @@ SHOW TABLES;
 -- =====================================================
 -- 表结构说明
 -- =====================================================
--- _User: 用户表，存储用户账户信息
--- BlogPosts: 博客文章表，存储文章内容
+-- users: 用户表，存储用户账户信息
+-- blog_posts: 博客文章表，存储文章内容
 -- blog_tags: 博客标签表，存储所有标签
 -- blog_post_tags: 文章-标签关联表，多对多关系
--- APIs: API配置表，存储API接口信息
--- Products: 产品表，存储产品信息
--- media_uploads: 文件上传记录表，存储上传的媒体文件信息
--- operation_logs: 操作日志表，记录所有数据库操作和错误
+-- apis: API配置表，存储API接口信息
+-- products: 产品表，存储产品信息
 
 -- =====================================================
 -- 注意事项

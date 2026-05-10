@@ -942,22 +942,19 @@ export default function NewChatPage() {
                                     [toolCall.id]: { ...prev[toolCall.id], isRegenerating: true }
                                   }));
                                   try {
-                                    // 始终使用原始参数作为基础，然后用编辑后的参数覆盖
-                                    // 这样可以保证所有参数都被包含
+                                    // 直接读取参数表中所有输入框的当前显示值
                                     const currentParams: Record<string, any> = {};
                                     Object.keys(params).forEach(key => {
-                                      const editedValue = editedParams[key];
-                                      if (editedValue !== undefined) {
-                                        // 如果是布尔值字符串，转换为实际的布尔值
-                                        if (editedValue === 'true') {
-                                          currentParams[key] = true;
-                                        } else if (editedValue === 'false') {
-                                          currentParams[key] = false;
-                                        } else {
-                                          currentParams[key] = editedValue;
-                                        }
+                                      // 获取输入框的当前值（优先使用编辑后的值，否则使用原始参数值）
+                                      const inputValue = editedParams[key] !== undefined ? editedParams[key] : String(params[key]);
+                                      
+                                      // 类型转换：布尔值字符串转换为实际布尔值
+                                      if (inputValue === 'true') {
+                                        currentParams[key] = true;
+                                      } else if (inputValue === 'false') {
+                                        currentParams[key] = false;
                                       } else {
-                                        currentParams[key] = params[key];
+                                        currentParams[key] = inputValue;
                                       }
                                     });
                                     const newToolCall: ToolCall = {

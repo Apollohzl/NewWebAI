@@ -935,62 +935,53 @@ export default function NewChatPage() {
                                   }));
                                 };
 
-                                const hasOriginalParams = JSON.stringify(editedParams) !== JSON.stringify(params);
-
                                 const handleRegenerate = async () => {
-                                  if (isRegenerating) return;
-                                  setToolEditState(prev => ({
-                                    ...prev,
-                                    [toolCall.id]: { ...prev[toolCall.id], isRegenerating: true }
-                                  }));
-                                  try {
-                                    const currentParams = editedParams;
-                                    const newToolCall: ToolCall = {
-                                      id: toolCall.id,
-                                      type: 'function',
-                                      function: {
-                                        name: toolCall.function.name,
-                                        arguments: JSON.stringify(currentParams)
-                                      }
-                                    };
-                                    const newToolResult = await executeToolCall(newToolCall);
-                                    newToolResult.toolCallId = toolCall.id;
-                                    newToolResult.isVideo = isVideo;
-                                    // 更新消息显示（只更新assistant消息的toolResult）
-                                    setMessages(prev => prev.map(m =>
-                                      m.id === message.id
-                                        ? { ...m, toolResult: newToolResult }
-                                        : m
-                                    ));
-                                    // 更新pendingToolResponses，让下一次API请求能拿到正确的tool消息
-                                    const toolResponseMessage: Message = {
-                                      id: toolCall.id,
-                                      role: 'tool',
-                                      content: JSON.stringify(newToolResult.result),
-                                      timestamp: new Date(),
-                                      model: currentModel,
-                                    };
-                                    setPendingToolResponses([toolResponseMessage]);
-                                    setToolEditState(prev => ({
-                                      ...prev,
-                                      [toolCall.id]: { editedParams: currentParams, isRegenerating: false }
-                                    }));
-                                  } catch (err) {
-                                    console.error('Regenerate error:', err);
-                                  } finally {
-                                    setToolEditState(prev => ({
-                                      ...prev,
-                                      [toolCall.id]: { ...prev[toolCall.id], isRegenerating: false }
-                                    }));
-                                  }
-                                };
+                                                  if (isRegenerating) return;
+                                                  setToolEditState(prev => ({
+                                                    ...prev,
+                                                    [toolCall.id]: { ...prev[toolCall.id], isRegenerating: true }
+                                                  }));
+                                                  try {
+                                                    // 使用当前编辑的参数，如果没有编辑则使用原始参数
+                                                    const currentParams = Object.keys(editedParams).length > 0 ? editedParams : { ...params };
+                                                    const newToolCall: ToolCall = {
+                                                      id: toolCall.id,
+                                                      type: 'function',
+                                                      function: {
+                                                        name: toolCall.function.name,
+                                                        arguments: JSON.stringify(currentParams)
+                                                      }
+                                                    };
+                                                    const newToolResult = await executeToolCall(newToolCall);
+                                                    newToolResult.toolCallId = toolCall.id;
+                                                    newToolResult.isVideo = isVideo;
+                                                    // 更新消息显示（只更新assistant消息的toolResult）
+                                                    setMessages(prev => prev.map(m =>
+                                                      m.id === message.id
+                                                        ? { ...m, toolResult: newToolResult }
+                                                        : m
+                                                    ));
+                                                    // 注意：不更新pendingToolResponses，保持原始的tool响应，确保历史会话正确
+                                                    setToolEditState(prev => ({
+                                                      ...prev,
+                                                      [toolCall.id]: { editedParams: currentParams, isRegenerating: false }
+                                                    }));
+                                                  } catch (err) {
+                                                    console.error('Regenerate error:', err);
+                                                  } finally {
+                                                    setToolEditState(prev => ({
+                                                      ...prev,
+                                                      [toolCall.id]: { ...prev[toolCall.id], isRegenerating: false }
+                                                    }));
+                                                  }
+                                                };
 
-                                const handleResetParams = () => {
-                                  setToolEditState(prev => ({
-                                    ...prev,
-                                    [toolCall.id]: { editedParams: { ...params }, isRegenerating: false }
-                                  }));
-                                };
+                                                const handleResetParams = () => {
+                                                  setToolEditState(prev => ({
+                                                    ...prev,
+                                                    [toolCall.id]: { editedParams: {}, isRegenerating: false }
+                                                  }));
+                                                };
 
                                 const copyToClipboard = (text: string) => {
                                   navigator.clipboard.writeText(text);
@@ -1025,7 +1016,7 @@ export default function NewChatPage() {
                                           <span className="text-xs text-slate-400">参数</span>
                                           <span className="text-xs text-slate-400">{isParamsExpanded ? '▼' : '▶'}</span>
                                         </button>
-                                        {isParamsExpanded && hasOriginalParams && (
+                                        {isParamsExpanded && (
                                           <button
                                             onClick={handleResetParams}
                                             className="px-3 py-2 bg-slate-800/30 hover:bg-slate-700/30 transition-colors border-l border-slate-600"
@@ -1047,7 +1038,7 @@ export default function NewChatPage() {
                                                   <td className="px-3 py-2">
                                                     <input
                                                       type="text"
-                                                      value={editedParams[key] || String(value)}
+                                                      value={editedParams[key] !== undefined ? editedParams[key] : String(value)}
                                                       onChange={(e) => handleParamChange(key, e.target.value)}
                                                       className="w-full bg-slate-800 text-slate-200 font-mono px-2 py-1 rounded border border-slate-600 focus:border-blue-500 focus:outline-none text-xs"
                                                     />
@@ -1446,37 +1437,59 @@ export default function NewChatPage() {
                                                 </div>
                                               )}
                                               {/* 分钟级降水 */}
-                                              {toolResult.result.weatherData.minutely && toolResult.result.weatherData.minutely.length > 0 && (
-                                                <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
-                                                  <div className="text-xs text-slate-400 mb-3">🌧️ 分钟级降水预报</div>
-                                                  <div className="bg-slate-900/50 rounded-xl p-4">
-                                                    <div className="flex items-center justify-between mb-3">
-                                                      <div className="text-slate-400 text-sm">接下来2小时降水趋势</div>
-                                                      <div className={`px-3 py-1 rounded-full text-xs font-bold ${
-                                                        toolResult.result.weatherData.minutely.slice(0, 30).filter((m: any) => m.precip > 0).length > 10
-                                                          ? 'bg-blue-500/20 text-blue-400'
-                                                          : 'bg-green-500/20 text-green-400'
-                                                      }`}>
-                                                        {toolResult.result.weatherData.minutely.slice(0, 30).filter((m: any) => m.precip > 0).length > 10 ? '🌧️ 有雨' : '☀️ 无雨'}
+                                              {(() => {
+                                                // 尝试获取分钟级数据，支持多种字段名
+                                                let minutelyData = null;
+                                                let minutelySummary = '接下来2小时降水趋势';
+                                                
+                                                if (toolResult.result.weatherData.minutely_forecast?.data?.length > 0) {
+                                                  minutelyData = toolResult.result.weatherData.minutely_forecast.data;
+                                                  if (toolResult.result.weatherData.minutely_forecast.summary) {
+                                                    minutelySummary = toolResult.result.weatherData.minutely_forecast.summary;
+                                                  }
+                                                } else if (toolResult.result.weatherData.minutely_precip?.data?.length > 0) {
+                                                  minutelyData = toolResult.result.weatherData.minutely_precip.data;
+                                                  if (toolResult.result.weatherData.minutely_precip.summary) {
+                                                    minutelySummary = toolResult.result.weatherData.minutely_precip.summary;
+                                                  }
+                                                } else if (Array.isArray(toolResult.result.weatherData.minutely) && toolResult.result.weatherData.minutely.length > 0) {
+                                                  minutelyData = toolResult.result.weatherData.minutely;
+                                                }
+                                                
+                                                if (!minutelyData) return null;
+                                                
+                                                const hasRain = minutelyData.slice(0, 30).filter((m: any) => m.precip > 0).length > 0;
+                                                
+                                                return (
+                                                  <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                                                    <div className="text-xs text-slate-400 mb-3">🌧️ 分钟级降水预报</div>
+                                                    <div className="bg-slate-900/50 rounded-xl p-4">
+                                                      <div className="flex items-center justify-between mb-3">
+                                                        <div className="text-slate-400 text-sm">{minutelySummary}</div>
+                                                        <div className={`px-3 py-1 rounded-full text-xs font-bold ${
+                                                          hasRain ? 'bg-blue-500/20 text-blue-400' : 'bg-green-500/20 text-green-400'
+                                                        }`}>
+                                                          {hasRain ? '🌧️ 有雨' : '☀️ 无雨'}
+                                                        </div>
+                                                      </div>
+                                                      <div className="flex items-end gap-1 h-12">
+                                                        {minutelyData.slice(0, 60).map((m: any, i: number) => (
+                                                          <div
+                                                            key={i}
+                                                            className={`flex-1 rounded-t ${m.precip > 0 ? 'bg-blue-500' : 'bg-slate-700'}`}
+                                                            style={{ height: `${m.precip > 0 ? Math.min(100, m.precip * 10 + 20) : 10}%` }}
+                                                          />
+                                                        ))}
+                                                      </div>
+                                                      <div className="flex justify-between text-xs text-slate-500 mt-2">
+                                                        <span>现在</span>
+                                                        <span>30分钟后</span>
+                                                        <span>60分钟后</span>
                                                       </div>
                                                     </div>
-                                                    <div className="flex items-end gap-1 h-12">
-                                                      {toolResult.result.weatherData.minutely.slice(0, 60).map((m: any, i: number) => (
-                                                        <div
-                                                          key={i}
-                                                          className={`flex-1 rounded-t ${m.precip > 0 ? 'bg-blue-500' : 'bg-slate-700'}`}
-                                                          style={{ height: `${m.precip > 0 ? Math.min(100, m.precip * 10 + 20) : 10}%` }}
-                                                        />
-                                                      ))}
-                                                    </div>
-                                                    <div className="flex justify-between text-xs text-slate-500 mt-2">
-                                                      <span>现在</span>
-                                                      <span>30分钟后</span>
-                                                      <span>60分钟后</span>
-                                                    </div>
                                                   </div>
-                                                </div>
-                                              )}
+                                                );
+                                              })()}
                                               {/* 生活指数 */}
                                               {toolResult.result.weatherData.life_indices && (
                                                 <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">

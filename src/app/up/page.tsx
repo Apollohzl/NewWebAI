@@ -27,6 +27,7 @@ export default function MediaUploadPage() {
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
   // 显示通知
   const showNotification = (type: 'success' | 'error', message: string) => {
@@ -42,6 +43,7 @@ export default function MediaUploadPage() {
       const data = await response.json();
       if (data.success) {
         setMediaFiles(data.data);
+        setLastRefresh(new Date());
       }
     } catch (error) {
       console.error('Failed to load files:', error);
@@ -51,9 +53,16 @@ export default function MediaUploadPage() {
     }
   };
 
-  // 初始化加载
+  // 初始化加载和自动刷新
   useEffect(() => {
     loadFiles();
+    
+    // 每60秒自动刷新
+    const interval = setInterval(() => {
+      loadFiles();
+    }, 60000);
+    
+    return () => clearInterval(interval);
   }, []);
 
   // 处理文件选择
@@ -376,12 +385,22 @@ export default function MediaUploadPage() {
 
           {/* 刷新按钮 */}
           <div className="mt-6 text-center">
-            <button
-              onClick={loadFiles}
-              className="px-6 py-2 bg-blue-100 text-blue-700 rounded hover:bg-blue-200"
-            >
-              🔄 刷新列表
-            </button>
+            <div className="mb-2 flex items-center justify-center gap-4">
+              <button
+                onClick={loadFiles}
+                className="px-6 py-2 bg-blue-100 text-blue-700 rounded hover:bg-blue-200"
+              >
+                🔄 刷新列表
+              </button>
+              {lastRefresh && (
+                <span className="text-sm text-gray-500">
+                  上次刷新: {new Date(lastRefresh).toLocaleTimeString('zh-CN')}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-gray-400">
+              ⚙️ 列表每60秒自动刷新
+            </p>
           </div>
         </div>
       </div>

@@ -1,0 +1,85 @@
+{
+    "choices": [
+        {
+            "content_filter_results": {},
+            "finish_reason": "tool_calls",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+                "annotations": [],
+                "content": null,
+                "refusal": null,
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "function": {
+                            "arguments": "{\"prompt\":\"一个可爱的小男孩在海边玩耍：阳光明媚，金色沙滩，海浪拍打岸边。男孩穿着蓝色短袖和红色短裤，戴着遮阳帽，手里拿着小铲子和一只小海螺，回头微笑。背景有远处海鸥和海平线，整体色彩明亮温暖。\",\"style\":\"cartoon\",\"width\":\"512\",\"height\":\"512\"}",
+                            "name": "generate_image"
+                        },
+                        "id": "call_oqRXbjqceoXqaCgsxNATKaqc",
+                        "type": "function"
+                    }
+                ]
+            }
+        }
+    ],
+    "created": 1777618000,
+    "id": "chatcmpl-Dabw04x0tPuyqFxYBHtcLeo3aRpcM",
+    "model": "gpt-5.4-nano-2026-03-17",
+    "object": "chat.completion",
+    "prompt_filter_results": [
+        {
+            "prompt_index": 0,
+            "content_filter_results": {
+                "hate": {
+                    "filtered": false,
+                    "severity": "safe"
+                },
+                "jailbreak": {
+                    "filtered": false,
+                    "detected": false
+                },
+                "self_harm": {
+                    "filtered": false,
+                    "severity": "safe"
+                },
+                "sexual": {
+                    "filtered": false,
+                    "severity": "safe"
+                },
+                "violence": {
+                    "filtered": false,
+                    "severity": "safe"
+                }
+            }
+        }
+    ],
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+        "completion_tokens": 124,
+        "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+            "engine_tbt_ms": 12,
+            "engine_ttft_ms": 46,
+            "engine_ttlt_ms": 1539,
+            "pre_inference_ms": 81,
+            "service_tbt_ms": 12,
+            "service_ttft_ms": 537,
+            "service_ttlt_ms": 2026,
+            "total_duration_ms": 1953,
+            "user_visible_ttft_ms": 456
+        },
+        "prompt_tokens": 272,
+        "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0
+        },
+        "total_tokens": 396
+    }
+}

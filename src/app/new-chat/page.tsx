@@ -475,7 +475,21 @@ export default function NewChatPage() {
       model: currentModel,
     };
 
-    let newMessages = [...messages, userMessage];
+    // 将pendingToolResponses（之前的工具响应）插入到消息历史中
+    // 消息顺序应该是: ... -> assistant(with tool_calls) -> tool -> user(新)
+    let newMessages = [...messages];
+    
+    // 如果有待处理的工具响应，先添加到消息历史末尾
+    if (pendingToolResponses.length > 0) {
+      newMessages = [...newMessages, ...pendingToolResponses];
+    }
+    
+    // 然后添加新的用户消息
+    newMessages = [...newMessages, userMessage];
+    
+    // 清空待处理的工具响应（因为已经添加到历史中了）
+    setPendingToolResponses([]);
+    
     setMessages(newMessages);
     setInput('');
     setIsLoading(true);
@@ -493,9 +507,8 @@ export default function NewChatPage() {
 
       setMessages(prev => [...prev, assistantMessage]);
 
-      // 附加pendingToolResponses（之前的工具调用响应），确保在user消息之前
-      const messagesWithToolResponses = [...pendingToolResponses, ...newMessages];
-      const result = await processChat(messagesWithToolResponses, assistantMessageId);
+      // 使用完整的消息历史（包含之前的工具响应）
+      const result = await processChat(newMessages, assistantMessageId);
       newMessages = result.messages;
 
       // 如果有工具调用，直接执行并保存响应
@@ -793,27 +806,29 @@ export default function NewChatPage() {
               </div>
             ) : (
               <div className="space-y-6">
-                {messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`flex gap-4 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
+                {messages.map((message) => {
+                  // 跳过tool消息的显示（但保留在消息历史中用于API请求）
+                  if (message.role === 'tool') return null;
+                  
+                  return (
                     <div
-                      className={`w-[85%] ${
-                        message.role === 'user'
-                          ? 'bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl rounded-tr-sm'
-                          : message.role === 'tool'
-                          ? 'bg-slate-700/80 border border-slate-600 rounded-2xl rounded-tl-sm'
-                          : 'bg-slate-800/80 border border-slate-700 rounded-2xl rounded-tl-sm'
-                      } p-4 shadow-lg`}
+                      key={message.id}
+                      className={`flex gap-4 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
-                      {/* 用户消息 */}
-                      {message.role === 'user' && (
-                        <div className="text-white whitespace-pre-wrap">{message.content}</div>
-                      )}
+                      <div
+                        className={`w-[85%] ${
+                          message.role === 'user'
+                            ? 'bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl rounded-tr-sm'
+                            : 'bg-slate-800/80 border border-slate-700 rounded-2xl rounded-tl-sm'
+                        } p-4 shadow-lg`}
+                      >
+                        {/* 用户消息 */}
+                        {message.role === 'user' && (
+                          <div className="text-white whitespace-pre-wrap">{message.content}</div>
+                        )}
 
-                      {/* AI消息 */}
-                      {message.role === 'assistant' && (
+                        {/* AI消息 */}
+                        {message.role === 'assistant' && (
                         <div>
                           {/* Citations 显示 */}
                           {message.citations && message.citations.length > 0 && (
@@ -1680,7 +1695,7 @@ export default function NewChatPage() {
                       )}
                     </div>
                   </div>
-                ))}
+                )})}
                 <div ref={messagesEndRef} />
 
                 {/* 图片预览模态框 */}

@@ -171,7 +171,7 @@ const tools = [
         properties: {
           prompt: {
             type: 'string',
-            description: '歌词文本，描述你想要生成的音乐歌词内容'
+            description: '歌词文本，描述你想要生成的音乐歌词内容，仅限输入歌词，禁止进行歌曲描述'
           },
           duration: {
             type: 'string',

@@ -775,8 +775,21 @@ export default function NewChatPage() {
                   onClick={() => setIsModelMenuOpen(!isModelMenuOpen)}
                   className="flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-slate-700/50 hover:bg-slate-700 text-white rounded-lg sm:rounded-xl border border-slate-600 transition-all"
                 >
-                  <div className="text-xs sm:text-sm font-medium truncate max-w-[120px] sm:max-w-[150px]">
-                    {currentModel}
+                  <div className="text-xs sm:text-sm font-medium truncate max-w-[150px] sm:max-w-[200px]">
+                    {(() => {
+                      const currentModelData = models.find(m => m.name === currentModel);
+                      if (!currentModelData) return currentModel;
+                      const icons = [];
+                      if (currentModelData.input_modalities) {
+                        if (currentModelData.input_modalities.includes('text')) icons.push('💬');
+                        if (currentModelData.input_modalities.includes('image')) icons.push('👁️');
+                        if (currentModelData.input_modalities.includes('audio')) icons.push('🎬');
+                        if (currentModelData.input_modalities.includes('video')) icons.push('🎙️');
+                      }
+                      if (currentModelData.reasoning) icons.push('🧠');
+                      if (currentModelData.paid_only) icons.push('🔒');
+                      return icons.length > 0 ? `${currentModel} - ${icons.join('')}` : currentModel;
+                    })()}
                   </div>
                   <svg className={`w-3 h-3 sm:w-4 sm:h-4 text-slate-400 transition-transform ${isModelMenuOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />

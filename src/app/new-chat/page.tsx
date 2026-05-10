@@ -171,7 +171,7 @@ const tools = [
         properties: {
           prompt: {
             type: 'string',
-            description: '音乐描述文本，描述你想要生成的音乐风格、节奏、乐器等'
+            description: '歌词文本，描述你想要生成的音乐歌词内容'
           },
           duration: {
             type: 'string',
@@ -187,6 +187,10 @@ const tools = [
             type: 'string',
             description: '随机种子，-1为随机，使用相同种子可获得相同结果',
             default: '-1'
+          },
+          style: {
+            type: 'string',
+            description: '音乐风格/流派标签（仅acestep模型支持），如 pop, rock, jazz, electronic 等'
           }
         },
         required: ['prompt']
@@ -377,18 +381,25 @@ const generateMusic = async (params: {
   duration?: string;
   temperature?: string;
   seed?: string;
+  style?: string;
 }): Promise<ToolResult> => {
   try {
+    const requestBody: any = {
+      model: 'acestep',
+      text: params.prompt,
+      duration: parseInt(params.duration || '30'),
+      temperature: parseFloat(params.temperature || '0.7'),
+      seed: parseInt(params.seed || '-1')
+    };
+    
+    if (params.style) {
+      requestBody.style = params.style;
+    }
+
     const response = await fetch('/api/ai/audio', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'acestep',
-        text: params.prompt,
-        duration: parseInt(params.duration || '30'),
-        temperature: parseFloat(params.temperature || '0.7'),
-        seed: parseInt(params.seed || '-1')
-      })
+      body: JSON.stringify(requestBody)
     });
 
     const data = await response.json();
@@ -1330,16 +1341,7 @@ export default function NewChatPage() {
                                               >
                                                 您的浏览器不支持音频播放。
                                               </audio>
-                                              <div className="flex justify-center gap-3 mt-3">
-                                                <button
-                                                  onClick={() => {
-                                                    const audio = new Audio(toolResult.result.audioData!);
-                                                    audio.play();
-                                                  }}
-                                                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs flex items-center gap-1"
-                                                >
-                                                  <span>▶</span> 播放
-                                                </button>
+                                              <div className="flex justify-center mt-3">
                                                 <button
                                                   onClick={() => {
                                                     const link = document.createElement('a');

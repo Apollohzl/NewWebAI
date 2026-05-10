@@ -268,6 +268,7 @@ export async function POST(request: NextRequest) {
       if (duration) audioUrl += `&duration=${duration}`;
       if (seed) audioUrl += `&seed=${seed}`;
       if (temperature) audioUrl += `&temperature=${temperature}`;
+      if (style) audioUrl += `&style=${encodeURIComponent(style)}`;
 
       // 调用 Pollinations AI 生成音乐
       const response = await fetch(audioUrl);
@@ -297,6 +298,7 @@ export async function POST(request: NextRequest) {
           duration: duration,
           seed: seed,
           temperature: temperature,
+          style: style,
           mimeType: mimeType
         },
         timestamp: new Date().toISOString(),

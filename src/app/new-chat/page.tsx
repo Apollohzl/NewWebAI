@@ -630,10 +630,15 @@ export default function NewChatPage() {
           updatedAssistantMessage = { ...updatedAssistantMessage!, toolResult };
 
           // 创建tool响应消息（用于下次API请求，不在UI显示）
+          // 过滤掉audioData和imageData，避免消息过大
+          const filteredResult = { ...toolResult.result };
+          delete filteredResult.audioData;
+          delete filteredResult.imageData;
+          
           const toolResponseMessage: Message = {
             id: toolCall.id,
             role: 'tool',
-            content: JSON.stringify(toolResult.result),
+            content: JSON.stringify(filteredResult),
             timestamp: new Date(),
             model: currentModel,
           };

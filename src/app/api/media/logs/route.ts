@@ -28,7 +28,11 @@ export async function GET(request: NextRequest) {
     }
     
     sql += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
-    params.push(limit, offset);
+    
+    // MySQL2需要字符串形式的数字参数
+    const limitStr = String(limit);
+    const offsetStr = String(offset);
+    params.push(limitStr, offsetStr);
     
     const results = await query(sql, params);
     

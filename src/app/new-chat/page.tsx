@@ -42,6 +42,7 @@ interface Message {
   isComplete?: boolean;
   toolCalls?: ToolCall[];
   toolResult?: ToolResult;
+  files?: string[];
 }
 
 interface Model {
@@ -453,12 +454,121 @@ export default function NewChatPage() {
   const [imageScale, setImageScale] = useState(1);
   const [isAttachmentOpen, setIsAttachmentOpen] = useState(false);
   const [selectedAttachment, setSelectedAttachment] = useState<{ file: File; type: 'image' | 'video' | 'audio' } | null>(null);
+  
+  // 上传文件状态
+  type UploadFileStatus = 'uploading' | 'success' | 'error';
+  interface UploadFile {
+    id: string;
+    file: File;
+    type: 'image' | 'video' | 'audio';
+    status: UploadFileStatus;
+    progress: number;
+    url?: string;
+    previewUrl?: string;
+  }
+  const [uploadedFiles, setUploadedFiles] = useState<UploadFile[]>([]);
 
   const toggleThinking = (messageId: string) => {
     setExpandedMessages(prev => ({
       ...prev,
       [messageId]: !prev[messageId]
     }));
+  };
+  
+  // 文件上传处理函数
+  const handleFileSelect = (file: File, type: 'image' | 'video' | 'audio') => {
+    // 检查文件大小 < 10MB
+    const maxSize = 10 * 1024 * 1024;
+    if (file.size > maxSize) {
+      alert('文件大小超过10MB限制');
+      return;
+    }
+    
+    // 创建预览URL
+    const previewUrl = URL.createObjectURL(file);
+    
+    // 添加到上传列表
+    const newUploadFile: UploadFile = {
+      id: Date.now().toString(),
+      file,
+      type,
+      status: 'uploading',
+      progress: 0,
+      previewUrl
+    };
+    
+    setUploadedFiles(prev => [...prev, newUploadFile]);
+    
+    // 开始上传
+    uploadFile(newUploadFile);
+  };
+  
+  // 上传文件到服务器
+  const uploadFile = async (uploadFile: UploadFile) => {
+    try {
+      const formData = new FormData();
+      formData.append('file', uploadFile.file);
+      
+      // 模拟进度更新
+      const progressInterval = setInterval(() => {
+        setUploadedFiles(prev => prev.map(f => {
+          if (f.id === uploadFile.id && f.status === 'uploading') {
+            return { ...f, progress: Math.min(f.progress + 10, 90) };
+          }
+          return f;
+        }));
+      }, 200);
+      
+      // 调用上传API
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData
+      });
+      
+      clearInterval(progressInterval);
+      
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success) {
+          // 上传成功
+          setUploadedFiles(prev => prev.map(f => {
+            if (f.id === uploadFile.id) {
+              return { 
+                ...f, 
+                status: 'success', 
+                progress: 100, 
+                url: result.data.url 
+              };
+            }
+            return f;
+          }));
+        } else {
+          throw new Error(result.error);
+        }
+      } else {
+        throw new Error('上传失败');
+      }
+    } catch (error) {
+      console.error('上传错误:', error);
+      // 上传失败
+      setUploadedFiles(prev => prev.map(f => {
+        if (f.id === uploadFile.id) {
+          return { ...f, status: 'error', progress: 0 };
+        }
+        return f;
+      }));
+    }
+  };
+  
+  // 删除上传文件
+  const removeUploadFile = (id: string) => {
+    setUploadedFiles(prev => {
+      const fileToRemove = prev.find(f => f.id === id);
+      if (fileToRemove?.previewUrl) {
+        URL.revokeObjectURL(fileToRemove.previewUrl);
+      }
+      return prev.filter(f => f.id !== id);
+    });
   };
   
   const modelMenuRef = useRef<HTMLDivElement>(null);
@@ -567,15 +677,59 @@ export default function NewChatPage() {
 
   // 发送消息主函数
   const sendMessage = async () => {
-    if (!input.trim() || isLoading) return;
-
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: input.trim(),
-      timestamp: new Date(),
-      model: currentModel,
-    };
+    // 检查是否有正在上传的文件
+    const hasUploadingFiles = uploadedFiles.some(f => f.status === 'uploading');
+    if (hasUploadingFiles) {
+      alert('请等待文件上传完成后再发送消息');
+      return;
+    }
+    
+    // 检查是否有输入内容或上传文件
+    if (!input.trim() && uploadedFiles.filter(f => f.status === 'success').length === 0) return;
+    
+    // 验证文件类型是否符合模型要求
+    const currentModelData = models.find(m => m.name === currentModel);
+    const input_modalities = currentModelData?.input_modalities || [];
+    
+    // 检查上传的成功文件
+    const successFiles = uploadedFiles.filter(f => f.status === 'success');
+    const invalidFiles = successFiles.filter(f => !input_modalities.includes(f.type));
+    
+    if (invalidFiles.length > 0) {
+      const fileTypeNames = { image: '图片', video: '视频', audio: '音频' };
+      const invalidFileTypes = [...new Set(invalidFiles.map(f => fileTypeNames[f.type]))];
+      alert(`当前模型不支持以下类型的文件：${invalidFileTypes.join('、')}`);
+      return;
+    }
+    
+    // 构建消息内容
+    let messageContent = input.trim();
+    const fileUrls = successFiles.map(f => f.url).filter(Boolean) as string[];
+    
+    // 构建用户消息
+    let userMessage: Message;
+    
+    // 如果有文件，需要构建特殊格式的消息
+    if (fileUrls.length > 0) {
+      // 在消息内容末尾添加文件链接标记
+      const fileLinks = fileUrls.map((url, idx) => `[附件${idx + 1}: ${url}]`).join('\n');
+      userMessage = {
+        id: Date.now().toString(),
+        role: 'user',
+        content: messageContent + (messageContent ? '\n\n' : '') + fileLinks,
+        timestamp: new Date(),
+        model: currentModel,
+        files: fileUrls,
+      };
+    } else {
+      userMessage = {
+        id: Date.now().toString(),
+        role: 'user',
+        content: messageContent,
+        timestamp: new Date(),
+        model: currentModel,
+      };
+    }
 
     // 将pendingToolResponses（之前的工具响应）插入到消息历史中
     // 消息顺序应该是: ... -> assistant(with tool_calls) -> tool -> user(新)
@@ -669,6 +823,8 @@ export default function NewChatPage() {
     } finally {
       setIsLoading(false);
       fetchBalance();
+      // 清空上传文件列表
+      setUploadedFiles([]);
     }
   };
 
@@ -941,7 +1097,56 @@ export default function NewChatPage() {
                       >
                         {/* 用户消息 */}
                         {message.role === 'user' && (
-                          <div className="text-white whitespace-pre-wrap">{message.content}</div>
+                          <div>
+                            {/* 显示文件预览 */}
+                            {message.files && message.files.length > 0 && (
+                              <div className="flex flex-wrap gap-2 mb-3">
+                                {message.files.map((url, idx) => {
+                                  const isImage = url.match(/\.(jpg|jpeg|png|gif|webp|svg)$/i);
+                                  const isVideo = url.match(/\.(mp4|webm|mov|avi)$/i);
+                                  const isAudio = url.match(/\.(mp3|wav|ogg|flac)$/i);
+                                  
+                                  return (
+                                    <div key={idx} className="relative">
+                                      {isImage ? (
+                                        <div className="w-20 h-20 rounded-lg overflow-hidden cursor-pointer border border-white/20">
+                                          <img 
+                                            src={url} 
+                                            alt={`附件${idx + 1}`} 
+                                            className="w-full h-full object-cover"
+                                            onClick={() => setImageModal({ url, type: 'image' })}
+                                          />
+                                        </div>
+                                      ) : isVideo ? (
+                                        <div className="w-20 h-20 rounded-lg overflow-hidden bg-slate-700 flex items-center justify-center cursor-pointer border border-white/20">
+                                          <div className="text-center">
+                                            <div className="text-2xl mb-1">🎬</div>
+                                            <div className="text-xs text-slate-300">视频</div>
+                                          </div>
+                                        </div>
+                                      ) : isAudio ? (
+                                        <div className="w-20 h-20 rounded-lg overflow-hidden bg-slate-700 flex items-center justify-center border border-white/20">
+                                          <div className="text-center">
+                                            <div className="text-2xl mb-1">🎵</div>
+                                            <div className="text-xs text-slate-300">音频</div>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <div className="w-20 h-20 rounded-lg overflow-hidden bg-slate-700 flex items-center justify-center border border-white/20">
+                                          <div className="text-center">
+                                            <div className="text-2xl mb-1">📄</div>
+                                            <div className="text-xs text-slate-300">文件</div>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                            {/* 显示文本内容 */}
+                            <div className="text-white whitespace-pre-wrap">{message.content}</div>
+                          </div>
                         )}
 
                         {/* AI消息 */}
@@ -1925,6 +2130,72 @@ export default function NewChatPage() {
             {/* 上部分：输入框+按钮 */}
             <div className="mx-3 sm:mx-0">
               <div className="bg-slate-700/50 rounded-2xl border-[5px] border-slate-600/50 overflow-hidden">
+                {/* 文件上传预览区 */}
+                {uploadedFiles.length > 0 && (
+                  <div className="p-3 sm:p-4 border-b border-slate-600/30">
+                    <div className="flex items-start gap-2 overflow-x-auto pb-2">
+                      {uploadedFiles.map((uploadFile) => (
+                        <div
+                          key={uploadFile.id}
+                          className={`relative flex-shrink-0 w-20 h-20 rounded-lg border-2 overflow-hidden ${
+                            uploadFile.status === 'success'
+                              ? 'border-green-500'
+                              : uploadFile.status === 'error'
+                              ? 'border-red-500'
+                              : 'border-white'
+                          }`}
+                        >
+                          {/* 文件内容显示 */}
+                          {uploadFile.type === 'image' && uploadFile.previewUrl ? (
+                            <img
+                              src={uploadFile.previewUrl}
+                              alt="上传的图片"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center p-1 bg-slate-800/50">
+                              <div className="text-xs text-white text-center break-all overflow-hidden">
+                                {uploadFile.file.name}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* 上传进度条 */}
+                          {uploadFile.status === 'uploading' && (
+                            <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                              <svg className="w-10 h-10 animate-spin text-blue-500" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                              </svg>
+                              <div className="absolute text-xs text-white font-bold">
+                                {uploadFile.progress}%
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* 错误状态 */}
+                          {uploadFile.status === 'error' && (
+                            <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                              <div className="text-red-400 text-center">
+                                <div className="text-2xl">✕</div>
+                                <div className="text-xs mt-1">上传失败</div>
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* 删除按钮 */}
+                          <button
+                            onClick={() => removeUploadFile(uploadFile.id)}
+                            className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center text-white text-xs font-bold transition-colors"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
                 {/* 上整行：输入框 */}
                 <div className="p-3 sm:p-4 overflow-hidden">
                   <textarea
@@ -2045,8 +2316,7 @@ export default function NewChatPage() {
                             const confirmMsg = `您选择了 ${file.name}\n文件类型：${fileTypeNames[fileType]}\n文件大小：${(file.size / 1024 / 1024).toFixed(2)} MB\n\n确认上传此文件？`;
                             
                             if (confirm(confirmMsg)) {
-                              setSelectedAttachment({ file, type: fileType });
-                              console.log('Selected attachment:', file.name, 'Type:', fileType);
+                              handleFileSelect(file, fileType);
                             }
                           }
                         };
@@ -2065,13 +2335,13 @@ export default function NewChatPage() {
                     {/* 发送按钮 */}
                     <button
                       onClick={sendMessage}
-                      disabled={isLoading || !input.trim()}
+                      disabled={isLoading || (!input.trim() && uploadedFiles.filter(f => f.status === 'success').length === 0)}
                       className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-                        isLoading || !input.trim()
+                        isLoading || (!input.trim() && uploadedFiles.filter(f => f.status === 'success').length === 0)
                           ? 'bg-blue-600/50 grayscale'
                           : 'bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-600/30'
                       } disabled:cursor-not-allowed`}
-                      title={isLoading ? '' : '请输入内容'}
+                      title={isLoading ? '' : (input.trim() ? '发送消息' : '请选择文件或输入内容')}
                     >
                       {isLoading ? (
                         <svg className="w-5 h-5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
@@ -2115,8 +2385,8 @@ export default function NewChatPage() {
                               input.onchange = (e) => {
                                 const file = (e.target as HTMLInputElement).files?.[0];
                                 if (file) {
-                                  console.log('Selected image:', file.name);
                                   setIsAttachmentOpen(false);
+                                  handleFileSelect(file, 'image');
                                 }
                               };
                               input.click();
@@ -2141,8 +2411,8 @@ export default function NewChatPage() {
                               input.onchange = (e) => {
                                 const file = (e.target as HTMLInputElement).files?.[0];
                                 if (file) {
-                                  console.log('Selected video:', file.name);
                                   setIsAttachmentOpen(false);
+                                  handleFileSelect(file, 'video');
                                 }
                               };
                               input.click();
@@ -2167,8 +2437,8 @@ export default function NewChatPage() {
                               input.onchange = (e) => {
                                 const file = (e.target as HTMLInputElement).files?.[0];
                                 if (file) {
-                                  console.log('Selected audio:', file.name);
                                   setIsAttachmentOpen(false);
+                                  handleFileSelect(file, 'audio');
                                 }
                               };
                               input.click();

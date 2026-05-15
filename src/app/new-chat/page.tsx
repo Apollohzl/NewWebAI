@@ -1922,102 +1922,6 @@ export default function NewChatPage() {
         {/* 输入区域 */}
         <footer className="bg-slate-800/80 backdrop-blur border-t border-slate-700 px-0 sm:px-4 py-3 sm:py-4 sticky bottom-0 z-30">
           <div className="max-w-5xl mx-auto">
-            {/* 下部分：功能按钮 */}
-            {isAttachmentOpen && (
-              <div className="px-3 sm:px-0 mb-3">
-                <div className="flex items-center justify-around gap-2">
-                  {(() => {
-                    const currentModelData = models.find(m => m.name === currentModel);
-                    const canSendImage = currentModelData?.input_modalities?.includes('image');
-                    const canSendVideo = currentModelData?.input_modalities?.includes('video');
-                    const canSendAudio = currentModelData?.input_modalities?.includes('audio');
-                    return (
-                      <>
-                        <button
-                          disabled={!canSendImage || isLoading}
-                          className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-all ${
-                            canSendImage && !isLoading
-                              ? 'bg-slate-600/50 hover:bg-slate-600 text-white'
-                              : 'bg-slate-700/30 text-slate-500 cursor-not-allowed'
-                          }`}
-                          onClick={() => {
-                            if (canSendImage) {
-                              const input = document.createElement('input');
-                              input.type = 'file';
-                              input.accept = 'image/*';
-                              input.onchange = (e) => {
-                                const file = (e.target as HTMLInputElement).files?.[0];
-                                if (file) {
-                                  console.log('Selected image:', file.name);
-                                  setIsAttachmentOpen(false);
-                                }
-                              };
-                              input.click();
-                            }
-                          }}
-                        >
-                          <span className="text-xl">🖼️</span>
-                          <span className="text-xs">图片</span>
-                        </button>
-                        <button
-                          disabled={!canSendVideo || isLoading}
-                          className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-all ${
-                            canSendVideo && !isLoading
-                              ? 'bg-slate-600/50 hover:bg-slate-600 text-white'
-                              : 'bg-slate-700/30 text-slate-500 cursor-not-allowed'
-                          }`}
-                          onClick={() => {
-                            if (canSendVideo) {
-                              const input = document.createElement('input');
-                              input.type = 'file';
-                              input.accept = 'video/*';
-                              input.onchange = (e) => {
-                                const file = (e.target as HTMLInputElement).files?.[0];
-                                if (file) {
-                                  console.log('Selected video:', file.name);
-                                  setIsAttachmentOpen(false);
-                                }
-                              };
-                              input.click();
-                            }
-                          }}
-                        >
-                          <span className="text-xl">🎬</span>
-                          <span className="text-xs">视频</span>
-                        </button>
-                        <button
-                          disabled={!canSendAudio || isLoading}
-                          className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-all ${
-                            canSendAudio && !isLoading
-                              ? 'bg-slate-600/50 hover:bg-slate-600 text-white'
-                              : 'bg-slate-700/30 text-slate-500 cursor-not-allowed'
-                          }`}
-                          onClick={() => {
-                            if (canSendAudio) {
-                              const input = document.createElement('input');
-                              input.type = 'file';
-                              input.accept = 'audio/*';
-                              input.onchange = (e) => {
-                                const file = (e.target as HTMLInputElement).files?.[0];
-                                if (file) {
-                                  console.log('Selected audio:', file.name);
-                                  setIsAttachmentOpen(false);
-                                }
-                              };
-                              input.click();
-                            }
-                          }}
-                        >
-                          <span className="text-xl">🎙️</span>
-                          <span className="text-xs">音频</span>
-                        </button>
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-            )}
-            
             {/* 上部分：输入框+按钮 */}
             <div className="mx-3 sm:mx-0">
               <div className="bg-slate-700/50 rounded-2xl border-[5px] border-slate-600/50 overflow-hidden">
@@ -2184,6 +2088,102 @@ export default function NewChatPage() {
                 </div>
               </div>
             </div>
+            
+            {/* 下部分：功能按钮 - 移动端显示在输入框下方 */}
+            {isAttachmentOpen && (
+              <div className="mt-3 px-0">
+                <div className="flex items-center justify-around gap-2">
+                  {(() => {
+                    const currentModelData = models.find(m => m.name === currentModel);
+                    const canSendImage = currentModelData?.input_modalities?.includes('image');
+                    const canSendVideo = currentModelData?.input_modalities?.includes('video');
+                    const canSendAudio = currentModelData?.input_modalities?.includes('audio');
+                    return (
+                      <>
+                        <button
+                          disabled={!canSendImage || isLoading}
+                          className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-all ${
+                            canSendImage && !isLoading
+                              ? 'bg-slate-600/50 hover:bg-slate-600 text-white'
+                              : 'bg-slate-700/30 text-slate-500 cursor-not-allowed'
+                          }`}
+                          onClick={() => {
+                            if (canSendImage) {
+                              const input = document.createElement('input');
+                              input.type = 'file';
+                              input.accept = 'image/*';
+                              input.onchange = (e) => {
+                                const file = (e.target as HTMLInputElement).files?.[0];
+                                if (file) {
+                                  console.log('Selected image:', file.name);
+                                  setIsAttachmentOpen(false);
+                                }
+                              };
+                              input.click();
+                            }
+                          }}
+                        >
+                          <span className="text-xl">🖼️</span>
+                          <span className="text-xs">图片</span>
+                        </button>
+                        <button
+                          disabled={!canSendVideo || isLoading}
+                          className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-all ${
+                            canSendVideo && !isLoading
+                              ? 'bg-slate-600/50 hover:bg-slate-600 text-white'
+                              : 'bg-slate-700/30 text-slate-500 cursor-not-allowed'
+                          }`}
+                          onClick={() => {
+                            if (canSendVideo) {
+                              const input = document.createElement('input');
+                              input.type = 'file';
+                              input.accept = 'video/*';
+                              input.onchange = (e) => {
+                                const file = (e.target as HTMLInputElement).files?.[0];
+                                if (file) {
+                                  console.log('Selected video:', file.name);
+                                  setIsAttachmentOpen(false);
+                                }
+                              };
+                              input.click();
+                            }
+                          }}
+                        >
+                          <span className="text-xl">🎬</span>
+                          <span className="text-xs">视频</span>
+                        </button>
+                        <button
+                          disabled={!canSendAudio || isLoading}
+                          className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-all ${
+                            canSendAudio && !isLoading
+                              ? 'bg-slate-600/50 hover:bg-slate-600 text-white'
+                              : 'bg-slate-700/30 text-slate-500 cursor-not-allowed'
+                          }`}
+                          onClick={() => {
+                            if (canSendAudio) {
+                              const input = document.createElement('input');
+                              input.type = 'file';
+                              input.accept = 'audio/*';
+                              input.onchange = (e) => {
+                                const file = (e.target as HTMLInputElement).files?.[0];
+                                if (file) {
+                                  console.log('Selected audio:', file.name);
+                                  setIsAttachmentOpen(false);
+                                }
+                              };
+                              input.click();
+                            }
+                          }}
+                        >
+                          <span className="text-xl">🎙️</span>
+                          <span className="text-xs">音频</span>
+                        </button>
+                      </>
+                    );
+                  })()}
+                </div>
+              </div>
+            )}
           </div>
         </footer>
       </div>

@@ -452,6 +452,7 @@ export default function NewChatPage() {
   const [imageModal, setImageModal] = useState<{ url: string; type: 'image' | 'video' } | null>(null);
   const [imageScale, setImageScale] = useState(1);
   const [isAttachmentOpen, setIsAttachmentOpen] = useState(false);
+  const [selectedAttachment, setSelectedAttachment] = useState<{ file: File; type: 'image' | 'video' | 'audio' } | null>(null);
 
   const toggleThinking = (messageId: string) => {
     setExpandedMessages(prev => ({
@@ -2102,9 +2103,51 @@ export default function NewChatPage() {
                   
                   {/* 右侧：圆形按钮 */}
                   <div className="flex items-center gap-2">
-                    {/* 附件按钮 */}
+                    {/* 附件按钮 - 电脑端：直接选择文件 */}
                     <button
-                      onClick={() => setIsAttachmentOpen(!isAttachmentOpen)}
+                      onClick={() => {
+                        const currentModelData = models.find(m => m.name === currentModel);
+                        const input_modalities = currentModelData?.input_modalities || [];
+                        
+                        // 根据模型支持的文件类型构建accept字符串
+                        const acceptTypes: string[] = [];
+                        if (input_modalities.includes('image')) acceptTypes.push('image/*');
+                        if (input_modalities.includes('video')) acceptTypes.push('video/*');
+                        if (input_modalities.includes('audio')) acceptTypes.push('audio/*');
+                        
+                        // 如果模型不支持任何文件类型，提示用户
+                        if (acceptTypes.length === 0) {
+                          alert('当前模型不支持图片、视频或音频文件');
+                          return;
+                        }
+                        
+                        // 创建文件输入框
+                        const input = document.createElement('input');
+                        input.type = 'file';
+                        input.accept = acceptTypes.join(',');
+                        input.onchange = (e) => {
+                          const file = (e.target as HTMLInputElement).files?.[0];
+                          if (file) {
+                            // 确定文件类型
+                            let fileType: 'image' | 'video' | 'audio' = 'image';
+                            if (file.type.startsWith('video/')) {
+                              fileType = 'video';
+                            } else if (file.type.startsWith('audio/')) {
+                              fileType = 'audio';
+                            }
+                            
+                            // 显示确认对话框
+                            const fileTypeNames = { image: '图片', video: '视频', audio: '音频' };
+                            const confirmMsg = `您选择了 ${file.name}\n文件类型：${fileTypeNames[fileType]}\n文件大小：${(file.size / 1024 / 1024).toFixed(2)} MB\n\n确认上传此文件？`;
+                            
+                            if (confirm(confirmMsg)) {
+                              setSelectedAttachment({ file, type: fileType });
+                              console.log('Selected attachment:', file.name, 'Type:', fileType);
+                            }
+                          }
+                        };
+                        input.click();
+                      }}
                       className="w-10 h-10 bg-slate-800 text-white rounded-full flex items-center justify-center transition-all border border-slate-600 flex-shrink-0"
                     >
                       {/* 移动端：+号 */}

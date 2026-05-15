@@ -2021,7 +2021,7 @@ export default function NewChatPage() {
             <div className="mx-3 sm:mx-0">
               <div className="bg-slate-700/50 rounded-2xl border-[5px] border-slate-600/50 overflow-hidden">
                 {/* 上整行：输入框 */}
-                <div className="p-3 sm:p-4">
+                <div className="p-3 sm:p-4 overflow-hidden">
                   <textarea
                     ref={textareaRef}
                     value={input}
@@ -2049,9 +2049,26 @@ export default function NewChatPage() {
                     rows={1}
                     style={{
                       maxHeight: '80px',
-                      overflowY: 'auto'
+                      overflowY: 'auto',
+                      scrollbarWidth: 'thin',
+                      scrollbarColor: '#3b82f6 transparent'
                     }}
                   />
+                  <style jsx>{`
+                    textarea::-webkit-scrollbar {
+                      width: 6px;
+                    }
+                    textarea::-webkit-scrollbar-track {
+                      background: transparent;
+                    }
+                    textarea::-webkit-scrollbar-thumb {
+                      background-color: #3b82f6;
+                      border-radius: 3px;
+                    }
+                    textarea::-webkit-scrollbar-thumb:hover {
+                      background-color: #2563eb;
+                    }
+                  `}</style>
                 </div>
                 
                 {/* 下一行：按钮 */}

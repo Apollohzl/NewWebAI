@@ -116,7 +116,7 @@ export default function ImageGenerationPage() {
         requestBody.style = style.trim();
       }
 
-      const response = await fetch('https://gen.pollinations.ai/v1/images/generations', {
+      const response = await fetch('/api/ai-image-generation', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

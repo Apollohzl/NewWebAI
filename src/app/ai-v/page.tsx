@@ -113,7 +113,17 @@ export default function VideoGenerationPage() {
       if (firstFrameImage) params.set('image[0]', firstFrameImage);
       if (lastFrameImage) params.set('image[1]', lastFrameImage);
 
-      const response = await fetch(`https://gen.pollinations.ai/video/${encodeURIComponent(prompt.trim())}?${params.toString()}`, {
+      const apiParams = new URLSearchParams();
+      apiParams.set('prompt', prompt.trim());
+      apiParams.set('model', selectedModel);
+      apiParams.set('duration', duration.toString());
+      apiParams.set('aspectRatio', aspectRatio);
+      if (seed !== -1) apiParams.set('seed', seed.toString());
+      if (enableAudio) apiParams.set('audio', 'true');
+      if (firstFrameImage) apiParams.set('image[0]', firstFrameImage);
+      if (lastFrameImage) apiParams.set('image[1]', lastFrameImage);
+
+      const response = await fetch(`/api/ai-video-generation?${apiParams.toString()}`, {
         method: 'GET',
       });
 

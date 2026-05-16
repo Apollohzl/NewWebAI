@@ -104,32 +104,29 @@ export default function VideoGenerationPage() {
         requestBody.audio = true;
       }
 
-      const response = await fetch('/api/ai-image', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody)
+      const params = new URLSearchParams();
+      params.set('model', selectedModel);
+      params.set('duration', duration.toString());
+      params.set('aspectRatio', aspectRatio);
+      if (seed !== -1) params.set('seed', seed.toString());
+      if (enableAudio) params.set('audio', 'true');
+      if (firstFrameImage) params.set('image[0]', firstFrameImage);
+      if (lastFrameImage) params.set('image[1]', lastFrameImage);
+
+      const response = await fetch(`https://gen.pollinations.ai/video/${encodeURIComponent(prompt.trim())}?${params.toString()}`, {
+        method: 'GET',
       });
 
-      const data = await response.json();
-
-      if (data.success && data.data && data.data.imageData) {
-        setGeneratedVideo(data.data.imageData);
+      if (response.ok) {
+        const blob = await response.blob();
+        const videoUrl = URL.createObjectURL(blob);
+        setGeneratedVideo(videoUrl);
       } else {
+        const data = await response.json();
         let errorMessage = '生成失败';
-        if (data && data.details) {
-          try {
-            const details = JSON.parse(data.details);
-            if (details.error && details.error.message) {
-              errorMessage = details.error.message;
-            } else {
-              errorMessage = JSON.stringify(details, null, 2);
-            }
-          } catch (parseError) {
-            errorMessage = data.details;
-          }
-        } else if (data && data.message) {
+        if (data.error && data.error.message) {
+          errorMessage = data.error.message;
+        } else if (data.message) {
           errorMessage = data.message;
         }
         throw new Error(errorMessage);

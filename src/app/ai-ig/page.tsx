@@ -116,7 +116,7 @@ export default function ImageGenerationPage() {
         requestBody.style = style.trim();
       }
 
-      const response = await fetch('https://gen.pollinations.ai/prompt', {
+      const response = await fetch('https://gen.pollinations.ai/v1/images/generations', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -126,8 +126,8 @@ export default function ImageGenerationPage() {
 
       const data = await response.json();
 
-      if (data.url) {
-        setGeneratedImage(data.url);
+      if (data.data && data.data[0]?.url) {
+        setGeneratedImage(data.data[0].url);
       } else if (data.error) {
         throw new Error(data.error.message || '生成失败');
       } else {

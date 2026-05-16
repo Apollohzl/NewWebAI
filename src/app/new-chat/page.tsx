@@ -862,6 +862,8 @@ export default function NewChatPage() {
     setMessages(newMessages);
     setInput('');
     setIsLoading(true);
+    // 立即清空上传的文件列表，不等待AI回复
+    setUploadedFiles([]);
 
     try {
       const assistantMessageId = (Date.now() + Math.random()).toString();
@@ -1287,6 +1289,26 @@ export default function NewChatPage() {
                                     .filter(c => c.type === 'text')
                                     .map((c, i) => c.text)
                                     .join('')}
+                            </div>
+                            {/* 复制按钮 */}
+                            <div className="flex justify-end mt-2">
+                              <button
+                                onClick={() => {
+                                  const text = typeof message.content === 'string' 
+                                    ? message.content 
+                                    : message.content
+                                        .filter(c => c.type === 'text')
+                                        .map((c, i) => c.text)
+                                        .join('');
+                                  navigator.clipboard.writeText(text);
+                                }}
+                                className="text-white/60 hover:text-white transition-colors p-1"
+                                title="复制内容"
+                              >
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                  <path d="M6.14929 4.02032C7.11197 4.02032 7.87983 4.02016 8.49597 4.07598C9.12128 4.13269 9.65792 4.25188 10.1415 4.53106C10.7202 4.8653 11.2008 5.3459 11.535 5.92462C11.8142 6.40818 11.9334 6.94481 11.9901 7.57012C12.0459 8.18625 12.0458 8.95419 12.0458 9.9168C12.0458 10.8795 12.0459 11.6473 11.9901 12.2635C11.9334 12.8888 11.8142 13.4254 11.535 13.909C11.2008 14.4877 10.7202 14.9683 10.1415 15.3025C9.65792 15.5817 9.12128 15.7009 8.49597 15.7576C7.87984 15.8134 7.11196 15.8133 6.14929 15.8133C5.18667 15.8133 4.41874 15.8134 3.80261 15.7576C3.1773 15.7009 2.64067 15.5817 2.1571 15.3025C1.5784 14.9683 1.09778 14.4877 0.76355 13.909C0.484366 13.4254 0.365184 12.8888 0.308472 12.2635C0.252649 11.6473 0.252808 10.8795 0.252808 9.9168C0.252808 8.95418 0.252664 8.18625 0.308472 7.57012C0.365184 6.94481 0.484366 6.40818 0.76355 5.92462C1.09777 5.34589 1.57839 4.86529 2.1571 4.53106C2.64067 4.25188 3.1773 4.13269 3.80261 4.07598C4.41874 4.02017 5.18666 4.02032 6.14929 4.02032ZM6.14929 5.37774C5.16181 5.37774 4.46634 5.37761 3.92566 5.42657C3.39434 5.47472 3.07859 5.56574 2.83582 5.70587C2.4632 5.92106 2.15354 6.2307 1.93835 6.60333C1.79823 6.8461 1.70721 7.16185 1.65906 7.69317C1.6101 8.23385 1.61023 8.92933 1.61023 9.9168C1.61023 10.9043 1.61009 11.5998 1.65906 12.1404C1.70721 12.6717 1.79823 12.9875 1.93835 13.2303C2.15356 13.6029 2.46321 13.9126 2.83582 14.1277C3.07859 14.2679 3.39434 14.3589 3.92566 14.407C4.46634 14.456 5.16182 14.4559 6.14929 14.4559C7.13682 14.4559 7.83224 14.456 8.37292 14.407C8.90425 14.3589 9.21999 14.2679 9.46277 14.1277C9.83535 13.9126 10.145 13.6029 10.3602 13.2303C10.5004 12.9875 10.5914 12.6717 10.6395 12.1404C10.6885 11.5998 10.6884 10.9043 10.6884 9.9168C10.6884 8.92934 10.6885 8.23384 10.6395 7.69317C10.5914 7.16185 10.5004 6.8461 10.3602 6.60333C10.1451 6.23071 9.83536 5.92107 9.46277 5.70587C9.21999 5.56574 8.90424 5.47472 8.37292 5.42657C7.83224 5.3776 7.13682 5.37774 6.14929 5.37774ZM9.80164 0.367975C10.7638 0.367975 11.5314 0.36788 12.1473 0.423639C12.7726 0.480307 13.3093 0.598759 13.7928 0.877741C14.3717 1.21192 14.8521 1.69355 15.1864 2.27227C15.4655 2.75574 15.5857 3.29164 15.6425 3.9168C15.6983 4.53301 15.6971 5.3016 15.6971 6.26446V7.82989C15.6971 8.29264 15.6989 8.58993 15.6649 8.84844C15.4668 10.3525 14.401 11.5738 12.9833 11.9988V10.5467C13.6973 10.1903 14.2105 9.49662 14.3192 8.67169C14.3387 8.52347 14.3407 8.3358 14.3407 7.82989V6.26446C14.3407 5.27706 14.3398 4.58149 14.2909 4.04083C14.2428 3.50968 14.1526 3.19372 14.0126 2.95098C13.7974 2.57849 13.4876 2.26869 13.1151 2.05352C12.8724 1.91347 12.5564 1.82237 12.0253 1.77423C11.4847 1.72528 10.7888 1.7254 9.80164 1.7254H7.71472C6.7562 1.72558 5.92665 2.27697 5.52332 3.07891H4.07019C4.54221 1.51132 5.9932 0.368186 7.71472 0.367975H9.80164Z" fill="currentColor"></path>
+                                </svg>
+                              </button>
                             </div>
                           </div>
                         )}
@@ -2267,11 +2289,23 @@ export default function NewChatPage() {
         </main>
 
         {/* 输入区域 */}
-        <footer className="bg-slate-800/80 backdrop-blur border-t border-slate-700 px-0 sm:px-4 py-3 sm:py-4 sticky bottom-0 z-30">
-          <div className="max-w-5xl mx-auto">
-            {/* 上部分：输入框+按钮 */}
-            <div className="mx-3 sm:mx-0">
-              <div className="bg-slate-700/50 rounded-2xl border-[5px] border-slate-600/50 overflow-hidden">
+        {(() => {
+          const currentModelData = models.find(m => m.name === currentModel);
+          const isPaidOnly = currentModelData?.paid_only === true;
+          
+          return (
+            <footer className="bg-slate-800/80 backdrop-blur border-t border-slate-700 px-0 sm:px-4 py-3 sm:py-4 sticky bottom-0 z-30">
+              {isPaidOnly && (
+                <div className="absolute inset-0 bg-gray-900/80 backdrop-blur-sm flex items-center justify-center z-40 rounded-2xl">
+                  <div className="text-white text-2xl font-bold text-center px-4">
+                    模型未开放
+                  </div>
+                </div>
+              )}
+              <div className="max-w-5xl mx-auto relative">
+                {/* 上部分：输入框+按钮 */}
+                <div className="mx-3 sm:mx-0">
+                  <div className="bg-slate-700/50 rounded-2xl border-[5px] border-slate-600/50 overflow-hidden">
                 {/* 文件上传预览区 */}
                 {uploadedFiles.length > 0 && (
                   <div className="p-3 sm:p-4 border-b border-slate-600/30">
@@ -2456,13 +2490,8 @@ export default function NewChatPage() {
                               }
                             }
                             
-                            // 显示确认对话框
-                            const fileTypeNames = { image: '图片', video: '视频', audio: '音频', file: '文件' };
-                            const confirmMsg = `您选择了 ${file.name}\n文件类型：${fileTypeNames[fileType]}\n文件大小：${(file.size / 1024 / 1024).toFixed(2)} MB\n\n确认上传此文件？`;
-                            
-                            if (confirm(confirmMsg)) {
-                              handleFileSelect(file, fileType);
-                            }
+                            // 直接上传，不显示确认对话框
+                            handleFileSelect(file, fileType);
                           }
                         };
                         input.click();
@@ -2646,8 +2675,10 @@ export default function NewChatPage() {
                 </div>
               </div>
             )}
-          </div>
-        </footer>
+              </div>
+            </footer>
+          );
+        })()}
       </div>
     </div>
   );

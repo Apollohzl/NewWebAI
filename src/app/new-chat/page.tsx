@@ -884,6 +884,7 @@ export default function NewChatPage() {
         model: currentModel,
         messages: apiMessages,
         thinking: showThinking ? { type: 'enabled'} : { type: 'disabled'},
+        safe: 0,
         tools: tools,
         tool_choice: 'auto'
       }),
@@ -1124,42 +1125,63 @@ export default function NewChatPage() {
                           <div>
                             {/* 显示文件预览 */}
                             {message.files && message.files.length > 0 && (
-                              <div className="flex flex-wrap gap-2 mb-3">
+                              <div className="space-y-2 mb-3">
                                 {message.files.map((url, idx) => {
                                   const isImage = url.match(/\.(jpg|jpeg|png|gif|webp|svg)$/i);
                                   const isVideo = url.match(/\.(mp4|webm|mov|avi)$/i);
                                   const isAudio = url.match(/\.(mp3|wav|ogg|flac)$/i);
                                   
                                   return (
-                                    <div key={idx} className="relative">
+                                    <div key={idx} className="relative w-full">
                                       {isImage ? (
-                                        <div className="w-20 h-20 rounded-lg overflow-hidden cursor-pointer border border-white/20">
+                                        <div className="w-full rounded-lg overflow-hidden cursor-pointer border border-white/20">
                                           <img 
                                             src={url} 
                                             alt={`附件${idx + 1}`} 
-                                            className="w-full h-full object-cover"
+                                            className="w-full h-auto max-h-80 object-contain bg-slate-900/50"
                                             onClick={() => setImageModal({ url, type: 'image' })}
                                           />
                                         </div>
                                       ) : isVideo ? (
-                                        <div className="w-20 h-20 rounded-lg overflow-hidden bg-slate-700 flex items-center justify-center cursor-pointer border border-white/20">
-                                          <div className="text-center">
-                                            <div className="text-2xl mb-1">🎬</div>
-                                            <div className="text-xs text-slate-300">视频</div>
-                                          </div>
+                                        <div className="w-full rounded-lg overflow-hidden cursor-pointer border border-white/20 bg-slate-900/50">
+                                          <video 
+                                            src={url}
+                                            controls
+                                            className="w-full h-auto max-h-80"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setImageModal({ url, type: 'video' });
+                                            }}
+                                          >
+                                            您的浏览器不支持视频播放
+                                          </video>
                                         </div>
                                       ) : isAudio ? (
-                                        <div className="w-20 h-20 rounded-lg overflow-hidden bg-slate-700 flex items-center justify-center border border-white/20">
-                                          <div className="text-center">
-                                            <div className="text-2xl mb-1">🎵</div>
-                                            <div className="text-xs text-slate-300">音频</div>
+                                        <div className="w-full rounded-lg overflow-hidden border border-white/20 bg-slate-900/50 p-3">
+                                          <div className="flex items-center gap-2 mb-2">
+                                            <span className="text-2xl">🎵</span>
+                                            <span className="text-sm text-white">音频文件</span>
                                           </div>
+                                          <audio 
+                                            src={url}
+                                            controls
+                                            className="w-full"
+                                          >
+                                            您的浏览器不支持音频播放
+                                          </audio>
                                         </div>
                                       ) : (
-                                        <div className="w-20 h-20 rounded-lg overflow-hidden bg-slate-700 flex items-center justify-center border border-white/20">
-                                          <div className="text-center">
-                                            <div className="text-2xl mb-1">📄</div>
-                                            <div className="text-xs text-slate-300">文件</div>
+                                        <div className="w-full rounded-lg overflow-hidden border border-white/20 bg-slate-900/50 p-3">
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-2xl">📄</span>
+                                            <a 
+                                              href={url} 
+                                              target="_blank" 
+                                              rel="noopener noreferrer"
+                                              className="text-sm text-blue-300 hover:text-blue-200 underline"
+                                            >
+                                              查看文件
+                                            </a>
                                           </div>
                                         </div>
                                       )}

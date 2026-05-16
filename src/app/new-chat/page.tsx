@@ -974,7 +974,12 @@ export default function NewChatPage() {
       body: JSON.stringify({
         model: currentModel,
         messages: apiMessages,
-        thinking: showThinking ? { type: 'enabled'} : { type: 'disabled'},
+        thinking: showThinking ? { 
+          type: 'enabled',
+          budget_tokens: 1000,
+          thinking_budget: 500
+        } : { type: 'disabled'},
+        reasoning_effort: 'medium',
         safe: false,
         tools: tools,
         tool_choice: 'auto'

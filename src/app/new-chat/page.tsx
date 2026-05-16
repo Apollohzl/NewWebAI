@@ -2361,7 +2361,6 @@ export default function NewChatPage() {
                             className="max-w-full max-h-[80vh] rounded-lg cursor-move"
                             style={{ transform: `scale(${imageScale})`, transformOrigin: 'center' }}
                             onWheel={(e) => {
-                              e.preventDefault();
                               const delta = e.deltaY > 0 ? -0.1 : 0.1;
                               setImageScale(prev => Math.min(3, Math.max(0.5, prev + delta)));
                             }}

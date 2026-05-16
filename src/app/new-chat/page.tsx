@@ -1002,7 +1002,10 @@ export default function NewChatPage() {
     let accumulatedContent = '';
     let accumulatedThinking = '';
     let citations: string[] = [];
-    let toolCalls: ToolCall[] = [];
+    // 累积工具调用
+    const toolCallsMap: Map<number, { id: string; name: string; arguments: string }> = new Map();
+    let currentToolCallIndex: number | null = null;
+    let currentToolCallArguments = '';
 
     while (true) {
       const { done, value } = await reader.read();
@@ -1019,11 +1022,39 @@ export default function NewChatPage() {
           
           try {
             const data = JSON.parse(dataStr);
-            const content = data.choices?.[0]?.delta?.content || '';
-            const reasoning = data.choices?.[0]?.delta?.reasoning || '';
+            const delta = data.choices?.[0]?.delta;
+            const content = delta?.content || '';
+            const reasoning = delta?.reasoning || '';
             
-            accumulatedContent += content;
-            accumulatedThinking += reasoning;
+            // 处理文本内容
+            if (content) {
+              accumulatedContent += content;
+            }
+            
+            // 处理思考内容
+            if (reasoning) {
+              accumulatedThinking += reasoning;
+            }
+
+            // 处理工具调用（流式）
+            if (delta?.tool_calls && delta.tool_calls.length > 0) {
+              for (const toolCall of delta.tool_calls) {
+                const index = toolCall.index;
+                
+                if (!toolCallsMap.has(index)) {
+                  toolCallsMap.set(index, {
+                    id: toolCall.id || '',
+                    name: toolCall.function?.name || '',
+                    arguments: ''
+                  });
+                }
+                
+                if (toolCall.function?.arguments) {
+                  const existing = toolCallsMap.get(index)!;
+                  existing.arguments += toolCall.function.arguments;
+                }
+              }
+            }
 
             // 更新消息
             setMessages(prev => prev.map(m => 
@@ -1043,7 +1074,17 @@ export default function NewChatPage() {
       }
     }
 
-    // 获取最终响应中的citations和toolCalls
+    // 将累积的工具调用转换为数组
+    const toolCalls: ToolCall[] = Array.from(toolCallsMap.values()).map((tc, index) => ({
+      id: tc.id || `toolcall_${Date.now()}_${index}`,
+      type: 'function' as const,
+      function: {
+        name: tc.name,
+        arguments: tc.arguments
+      }
+    }));
+
+    // 获取最终响应中的citations
     const updatedMessages = await new Promise<Message[]>((resolve) => {
       setMessages(prev => {
         resolve(prev);

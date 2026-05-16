@@ -961,11 +961,12 @@ export default function NewChatPage() {
           content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content)
         };
       }
-      return {
+      const messageWithToolCalls = {
         role: m.role as 'user' | 'assistant' | 'system',
         content: m.content,
-        ...(m.toolCalls && { tool_calls: m.toolCalls })
+        ...(m.toolCalls && m.toolCalls.length > 0 && { tool_calls: m.toolCalls })
       };
+      return messageWithToolCalls;
     });
 
     const response = await fetch('/api/v1/chat/completions', {
@@ -1084,11 +1085,20 @@ export default function NewChatPage() {
       }
     }));
 
-    // 获取最终响应中的citations
+    // 将工具调用更新到消息中并获取最终消息
     const updatedMessages = await new Promise<Message[]>((resolve) => {
       setMessages(prev => {
-        resolve(prev);
-        return prev;
+        const updated = prev.map(m => 
+          m.id === assistantMessageId
+            ? { 
+                ...m, 
+                toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+                isComplete: true
+              }
+            : m
+        );
+        resolve(updated);
+        return updated;
       });
     });
 

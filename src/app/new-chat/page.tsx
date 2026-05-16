@@ -1214,71 +1214,75 @@ export default function NewChatPage() {
                         {/* 用户消息 */}
                         {message.role === 'user' && (
                           <div>
-                            {/* 显示文件预览 */}
-                            {message.files && message.files.length > 0 && (
+                            {/* 显示文件预览 - 从content中获取文件类型 */}
+                            {Array.isArray(message.content) && message.content.length > 0 && (
                               <div className="space-y-2 mb-3">
-                                {message.files.map((url, idx) => {
-                                  const isImage = url.match(/\.(jpg|jpeg|png|gif|webp|svg)$/i);
-                                  const isVideo = url.match(/\.(mp4|webm|mov|avi)$/i);
-                                  const isAudio = url.match(/\.(mp3|wav|ogg|flac)$/i);
-                                  
-                                  return (
-                                    <div key={idx} className="relative w-full">
-                                      {isImage ? (
-                                        <div className="w-full rounded-lg overflow-hidden cursor-pointer border border-white/20">
-                                          <img 
-                                            src={url} 
-                                            alt={`附件${idx + 1}`} 
-                                            className="w-full h-auto max-h-80 object-contain bg-slate-900/50"
-                                            onClick={() => setImageModal({ url, type: 'image' })}
-                                          />
-                                        </div>
-                                      ) : isVideo ? (
-                                        <div className="w-full rounded-lg overflow-hidden cursor-pointer border border-white/20 bg-slate-900/50">
-                                          <video 
-                                            src={url}
-                                            controls
-                                            className="w-full h-auto max-h-80"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              setImageModal({ url, type: 'video' });
-                                            }}
-                                          >
-                                            您的浏览器不支持视频播放
-                                          </video>
-                                        </div>
-                                      ) : isAudio ? (
-                                        <div className="w-full rounded-lg overflow-hidden border border-white/20 bg-slate-900/50 p-3">
-                                          <div className="flex items-center gap-2 mb-2">
-                                            <span className="text-2xl">🎵</span>
-                                            <span className="text-sm text-white">音频文件</span>
+                                {message.content
+                                  .filter((c: any) => ['image_url', 'video_url', 'input_audio', 'file'].includes(c.type))
+                                  .map((contentItem: any, idx: number) => {
+                                    const url = contentItem.image_url?.url || contentItem.video_url?.url || contentItem.file?.file_url;
+                                    const fileName = contentItem.file?.file_name || `文件${idx + 1}`;
+                                    
+                                    return (
+                                      <div key={idx} className="relative w-full">
+                                        {contentItem.type === 'image_url' && url && (
+                                          <div className="w-full rounded-lg overflow-hidden cursor-pointer border border-white/20">
+                                            <img 
+                                              src={url} 
+                                              alt={`图片${idx + 1}`} 
+                                              className="w-full h-auto max-h-80 object-contain bg-slate-900/50"
+                                              onClick={() => setImageModal({ url, type: 'image' })}
+                                            />
                                           </div>
-                                          <audio 
-                                            src={url}
-                                            controls
-                                            className="w-full"
-                                          >
-                                            您的浏览器不支持音频播放
-                                          </audio>
-                                        </div>
-                                      ) : (
-                                        <div className="w-full rounded-lg overflow-hidden border border-white/20 bg-slate-900/50 p-3">
-                                          <div className="flex items-center gap-2">
-                                            <span className="text-2xl">📄</span>
-                                            <a 
-                                              href={url} 
-                                              target="_blank" 
-                                              rel="noopener noreferrer"
-                                              className="text-sm text-blue-300 hover:text-blue-200 underline"
+                                        )}
+                                        {contentItem.type === 'video_url' && url && (
+                                          <div className="w-full rounded-lg overflow-hidden cursor-pointer border border-white/20 bg-slate-900/50">
+                                            <video 
+                                              src={url}
+                                              controls
+                                              className="w-full h-auto max-h-80"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setImageModal({ url, type: 'video' });
+                                              }}
                                             >
-                                              查看文件
-                                            </a>
+                                              您的浏览器不支持视频播放
+                                            </video>
                                           </div>
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
+                                        )}
+                                        {contentItem.type === 'input_audio' && (
+                                          <div className="w-full rounded-lg overflow-hidden border border-white/20 bg-slate-900/50 p-3">
+                                            <div className="flex items-center gap-2 mb-2">
+                                              <span className="text-2xl">🎵</span>
+                                              <span className="text-sm text-white">音频文件</span>
+                                            </div>
+                                            <audio 
+                                              src={`data:audio/mp3;base64,${contentItem.input_audio.data}`}
+                                              controls
+                                              className="w-full"
+                                            >
+                                              您的浏览器不支持音频播放
+                                            </audio>
+                                          </div>
+                                        )}
+                                        {contentItem.type === 'file' && url && (
+                                          <div className="w-full rounded-lg overflow-hidden border border-white/20 bg-slate-900/50 p-3">
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-2xl">📄</span>
+                                              <a 
+                                                href={url} 
+                                                target="_blank" 
+                                                rel="noopener noreferrer"
+                                                className="text-sm text-blue-300 hover:text-blue-200 underline"
+                                              >
+                                                {fileName}
+                                              </a>
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
                               </div>
                             )}
                             {/* 显示文本内容 */}

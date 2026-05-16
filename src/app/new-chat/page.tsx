@@ -966,8 +966,8 @@ export default function NewChatPage() {
                       if (currentModelData.input_modalities) {
                         if (currentModelData.input_modalities.includes('text')) icons.push('💬');
                         if (currentModelData.input_modalities.includes('image')) icons.push('👁️');
-                        if (currentModelData.input_modalities.includes('audio')) icons.push('🎬');
-                        if (currentModelData.input_modalities.includes('video')) icons.push('🎙️');
+                        if (currentModelData.input_modalities.includes('audio')) icons.push('🎙️');
+                        if (currentModelData.input_modalities.includes('video')) icons.push('🎬');
                       }
                       if (currentModelData.reasoning) icons.push('🧠');
                       if (currentModelData.paid_only) icons.push('🔒');
@@ -987,8 +987,8 @@ export default function NewChatPage() {
                         if (model.input_modalities) {
                           if (model.input_modalities.includes('text')) modalityIcons.push('💬');
                           if (model.input_modalities.includes('image')) modalityIcons.push('👁️');
-                          if (model.input_modalities.includes('audio')) modalityIcons.push('🎬');
-                          if (model.input_modalities.includes('video')) modalityIcons.push('🎙️');
+                          if (model.input_modalities.includes('audio')) modalityIcons.push('🎙️');
+                          if (model.input_modalities.includes('video')) modalityIcons.push('🎬');
                         }
                         if (model.reasoning) modalityIcons.push('🧠');
                         if (model.paid_only) modalityIcons.push('🔒');

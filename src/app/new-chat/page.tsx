@@ -884,7 +884,7 @@ export default function NewChatPage() {
         model: currentModel,
         messages: apiMessages,
         thinking: showThinking ? { type: 'enabled'} : { type: 'disabled'},
-        safe: 0,
+        safe: false,
         tools: tools,
         tool_choice: 'auto'
       }),

@@ -992,7 +992,7 @@ export default function NewChatPage() {
 
     // 提取响应内容
     const fullContent = data.choices?.[0]?.message?.content || '';
-    const thinkingContent = data.choices?.[0]?.message?.reasoning_content || '';
+    const thinkingContent = data.choices?.[0]?.message?.reasoning || data.choices?.[0]?.message?.reasoning_content || '';
     const citations = data.citations || [];
     const toolCalls: ToolCall[] = data.choices?.[0]?.message?.tool_calls || [];
 

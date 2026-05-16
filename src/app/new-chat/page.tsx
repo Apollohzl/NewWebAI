@@ -487,6 +487,7 @@ export default function NewChatPage() {
     progress: number;
     url?: string;
     previewUrl?: string;
+    base64?: string; // 音频文件的base64编码数据
   }
   const [uploadedFiles, setUploadedFiles] = useState<UploadFile[]>([]);
 
@@ -521,16 +522,13 @@ export default function NewChatPage() {
     
     setUploadedFiles(prev => [...prev, newUploadFile]);
     
-    // 开始上传
-    uploadFile(newUploadFile);
+    // 开始处理文件
+    processFile(newUploadFile);
   };
   
-  // 上传文件到服务器
-  const uploadFile = async (uploadFile: UploadFile) => {
+  // 处理文件 - 音频直接转base64，其他文件上传到服务器
+  const processFile = async (uploadFile: UploadFile) => {
     try {
-      const formData = new FormData();
-      formData.append('file', uploadFile.file);
-      
       // 模拟进度更新
       const progressInterval = setInterval(() => {
         setUploadedFiles(prev => prev.map(f => {
@@ -541,7 +539,28 @@ export default function NewChatPage() {
         }));
       }, 200);
       
-      // 调用上传API
+      // 音频文件直接转换为base64，不上传到服务器
+      if (uploadFile.type === 'audio') {
+        const base64 = await fileToBase64(uploadFile.file);
+        clearInterval(progressInterval);
+        setUploadedFiles(prev => prev.map(f => {
+          if (f.id === uploadFile.id) {
+            return { 
+              ...f, 
+              status: 'success', 
+              progress: 100, 
+              base64 
+            };
+          }
+          return f;
+        }));
+        return;
+      }
+      
+      // 其他文件上传到服务器
+      const formData = new FormData();
+      formData.append('file', uploadFile.file);
+      
       const response = await fetch('/api/upload', {
         method: 'POST',
         body: formData
@@ -571,8 +590,8 @@ export default function NewChatPage() {
         throw new Error('上传失败');
       }
     } catch (error) {
-      console.error('上传错误:', error);
-      // 上传失败
+      console.error('处理文件错误:', error);
+      // 处理失败
       setUploadedFiles(prev => prev.map(f => {
         if (f.id === uploadFile.id) {
           return { ...f, status: 'error', progress: 0 };
@@ -580,6 +599,21 @@ export default function NewChatPage() {
         return f;
       }));
     }
+  };
+  
+  // 文件转base64
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = reader.result as string;
+        // 移除data URL前缀，只保留base64数据
+        const base64 = result.split(',')[1];
+        resolve(base64);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
   };
   
   // 删除上传文件
@@ -751,9 +785,7 @@ export default function NewChatPage() {
       
       // 添加文件内容 - 根据文件原始类型判断
       successFiles.forEach((uploadFile) => {
-        const { type, url, file } = uploadFile;
-        
-        if (!url) return;
+        const { type, url, base64, file } = uploadFile;
         
         const getAudioFormat = (filename: string): 'wav' | 'mp3' | 'flac' | 'opus' | 'pcm16' => {
           const ext = filename.split('.').pop()?.toLowerCase();
@@ -765,21 +797,24 @@ export default function NewChatPage() {
         
         switch (type) {
           case 'image':
+            if (!url) return;
             contentArray.push({
               type: 'image_url',
               image_url: { url, detail: 'auto' }
             });
             break;
           case 'video':
+            if (!url) return;
             contentArray.push({
               type: 'video_url',
               video_url: { url, mime_type: file.type }
             });
             break;
           case 'audio':
+            if (!base64) return;
             contentArray.push({
               type: 'input_audio',
-              input_audio: { data: url, format: getAudioFormat(file.name) }
+              input_audio: { data: base64, format: getAudioFormat(file.name) }
             });
             break;
           default:

@@ -26,6 +26,10 @@ export default function ImageGenerationPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
+  
+  // 上传状态
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const qualityOptions = [
     { value: 'draft', label: 'Draft - 草稿质量' },
@@ -160,6 +164,78 @@ export default function ImageGenerationPage() {
     document.body.removeChild(link);
   };
 
+  // 处理文件选择和上传
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // 检查文件类型
+    if (!file.type.startsWith('image/')) {
+      alert('请选择图片文件');
+      return;
+    }
+
+    // 检查文件大小 < 10MB
+    const maxSize = 10 * 1024 * 1024;
+    if (file.size > maxSize) {
+      alert('文件大小超过10MB限制');
+      return;
+    }
+
+    // 创建预览
+    const previewUrl = URL.createObjectURL(file);
+    setReferenceImagePreview(previewUrl);
+
+    // 开始上传
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+      // 模拟进度
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => Math.min(prev + 10, 90));
+      }, 200);
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData
+      });
+
+      clearInterval(progressInterval);
+
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success) {
+          setReferenceImage(result.data.url);
+          setUploadProgress(100);
+        } else {
+          throw new Error(result.error);
+        }
+      } else {
+        throw new Error('上传失败');
+      }
+    } catch (error) {
+      console.error('上传错误:', error);
+      alert('上传失败: ' + (error as Error).message);
+      setReferenceImagePreview(null);
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
+  // 清除参考图片
+  const clearReferenceImage = () => {
+    if (referenceImagePreview) {
+      URL.revokeObjectURL(referenceImagePreview);
+    }
+    setReferenceImage('');
+    setReferenceImagePreview(null);
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <header className="bg-white shadow-sm mb-8">
@@ -223,35 +299,56 @@ export default function ImageGenerationPage() {
               </label>
               {supportsReferenceImage ? (
                 <div className="space-y-4">
-                  <input
-                    type="text"
-                    value={referenceImage}
-                    onChange={(e) => {
-                      setReferenceImage(e.target.value);
-                      setReferenceImagePreview(e.target.value || null);
-                    }}
-                    placeholder="输入参考图片URL..."
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  {referenceImagePreview && (
-                    <div className="mt-2">
+                  {!referenceImagePreview ? (
+                    <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
+                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                        <svg className="w-8 h-8 mb-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <p className="mb-1 text-sm text-gray-500">
+                          {isUploading ? '上传中...' : '点击或拖拽上传图片'}
+                        </p>
+                        <p className="text-xs text-gray-400">PNG, JPG, GIF 最大 10MB</p>
+                      </div>
+                      <input
+                        type="file"
+                        className="hidden"
+                        accept="image/*"
+                        onChange={handleFileSelect}
+                        disabled={isUploading}
+                      />
+                    </label>
+                  ) : (
+                    <div className="relative">
                       <img
                         src={referenceImagePreview}
                         alt="Reference"
                         className="w-full max-h-48 object-contain border rounded"
-                        onError={() => setReferenceImagePreview(null)}
                       />
+                      <button
+                        onClick={clearReferenceImage}
+                        className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+                        disabled={isUploading}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                      {isUploading && (
+                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded">
+                          <div className="text-white text-center">
+                            <div className="w-16 bg-gray-200 rounded-full h-2 mb-2">
+                              <div
+                                className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                                style={{ width: `${uploadProgress}%` }}
+                              />
+                            </div>
+                            <span>上传中 {uploadProgress}%</span>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
-                  <button
-                    onClick={() => {
-                      setReferenceImage('');
-                      setReferenceImagePreview(null);
-                    }}
-                    className="text-xs text-gray-500 hover:text-gray-700"
-                  >
-                    清除参考图片
-                  </button>
                 </div>
               ) : (
                 <p className="text-sm text-gray-500">当前模型不支持参考图片</p>

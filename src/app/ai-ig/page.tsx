@@ -10,6 +10,14 @@ interface ImageModel {
   output_modalities?: string[];
 }
 
+interface ReferenceImage {
+  id: string;
+  file: File;
+  previewUrl: string;
+  url: string | null;
+  status: 'uploading' | 'success' | 'error';
+}
+
 export default function ImageGenerationPage() {
   const router = useRouter();
   const [prompt, setPrompt] = useState('');
@@ -21,15 +29,10 @@ export default function ImageGenerationPage() {
   const [seed, setSeed] = useState(-1);
   const [quality, setQuality] = useState('standard');
   const [style, setStyle] = useState('');
-  const [referenceImage, setReferenceImage] = useState('');
-  const [referenceImagePreview, setReferenceImagePreview] = useState<string | null>(null);
+  const [referenceImages, setReferenceImages] = useState<ReferenceImage[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
-  
-  // 上传状态
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
 
   const qualityOptions = [
     { value: 'draft', label: 'Draft - 草稿质量' },
@@ -100,6 +103,13 @@ export default function ImageGenerationPage() {
   const generateImage = async () => {
     if (!prompt.trim() || !selectedModel || isGenerating) return;
 
+    // 检查是否有正在上传的图片
+    const hasUploadingImages = referenceImages.some(img => img.status === 'uploading');
+    if (hasUploadingImages) {
+      alert('请等待所有图片上传完成');
+      return;
+    }
+
     setIsGenerating(true);
     setGeneratedImage(null);
 
@@ -124,8 +134,13 @@ export default function ImageGenerationPage() {
         requestBody.style = style.trim();
       }
 
-      if (supportsReferenceImage && referenceImage) {
-        requestBody.image = [referenceImage];
+      if (supportsReferenceImage && referenceImages.length > 0) {
+        // 筛选出成功上传的图片
+        const successImages = referenceImages.filter(img => img.status === 'success' && img.url);
+        if (successImages.length > 0) {
+          // 将多个URL用逗号连接
+          requestBody.image = successImages.map(img => img.url).join(',');
+        }
       }
 
       const response = await fetch('/api/ai-image-generation', {
@@ -166,74 +181,86 @@ export default function ImageGenerationPage() {
 
   // 处理文件选择和上传
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
-    // 检查文件类型
-    if (!file.type.startsWith('image/')) {
-      alert('请选择图片文件');
-      return;
-    }
-
-    // 检查文件大小 < 10MB
-    const maxSize = 10 * 1024 * 1024;
-    if (file.size > maxSize) {
-      alert('文件大小超过10MB限制');
-      return;
-    }
-
-    // 创建预览
-    const previewUrl = URL.createObjectURL(file);
-    setReferenceImagePreview(previewUrl);
-
-    // 开始上传
-    setIsUploading(true);
-    setUploadProgress(0);
-
-    try {
-      // 模拟进度
-      const progressInterval = setInterval(() => {
-        setUploadProgress(prev => Math.min(prev + 10, 90));
-      }, 200);
-
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const response = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData
-      });
-
-      clearInterval(progressInterval);
-
-      if (response.ok) {
-        const result = await response.json();
-        if (result.success) {
-          setReferenceImage(result.data.url);
-          setUploadProgress(100);
-        } else {
-          throw new Error(result.error);
-        }
-      } else {
-        throw new Error('上传失败');
+    for (const file of files) {
+      // 检查文件类型
+      if (!file.type.startsWith('image/')) {
+        alert('请选择图片文件');
+        continue;
       }
-    } catch (error) {
-      console.error('上传错误:', error);
-      alert('上传失败: ' + (error as Error).message);
-      setReferenceImagePreview(null);
-    } finally {
-      setIsUploading(false);
-      setUploadProgress(0);
+
+      // 检查文件大小 < 10MB
+      const maxSize = 10 * 1024 * 1024;
+      if (file.size > maxSize) {
+        alert(`${file.name} 超过10MB限制`);
+        continue;
+      }
+
+      // 创建预览
+      const previewUrl = URL.createObjectURL(file);
+      const id = Date.now() + Math.random().toString(36).substr(2, 9);
+      
+      // 添加到状态
+      setReferenceImages(prev => [...prev, {
+        id,
+        file,
+        previewUrl,
+        url: null,
+        status: 'uploading'
+      }]);
+
+      // 开始上传
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success) {
+            // 更新为成功状态
+            setReferenceImages(prev => prev.map(img => 
+              img.id === id 
+                ? { ...img, url: result.data.url, status: 'success' }
+                : img
+            ));
+          } else {
+            throw new Error(result.error);
+          }
+        } else {
+          throw new Error('上传失败');
+        }
+      } catch (error) {
+        console.error('上传错误:', error);
+        // 更新为失败状态
+        setReferenceImages(prev => prev.map(img => 
+          img.id === id 
+            ? { ...img, status: 'error' }
+            : img
+        ));
+        alert(`${file.name} 上传失败: ` + (error as Error).message);
+      }
     }
+
+    // 清空input
+    e.target.value = '';
   };
 
-  // 清除参考图片
-  const clearReferenceImage = () => {
-    if (referenceImagePreview) {
-      URL.revokeObjectURL(referenceImagePreview);
-    }
-    setReferenceImage('');
-    setReferenceImagePreview(null);
+  // 删除参考图片
+  const removeReferenceImage = (id: string) => {
+    setReferenceImages(prev => {
+      const img = prev.find(i => i.id === id);
+      if (img?.previewUrl) {
+        URL.revokeObjectURL(img.previewUrl);
+      }
+      return prev.filter(i => i.id !== id);
+    });
   };
 
   return (
@@ -299,54 +326,59 @@ export default function ImageGenerationPage() {
               </label>
               {supportsReferenceImage ? (
                 <div className="space-y-4">
-                  {!referenceImagePreview ? (
-                    <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
-                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <svg className="w-8 h-8 mb-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                        </svg>
-                        <p className="mb-1 text-sm text-gray-500">
-                          {isUploading ? '上传中...' : '点击或拖拽上传图片'}
-                        </p>
-                        <p className="text-xs text-gray-400">PNG, JPG, GIF 最大 10MB</p>
-                      </div>
-                      <input
-                        type="file"
-                        className="hidden"
-                        accept="image/*"
-                        onChange={handleFileSelect}
-                        disabled={isUploading}
-                      />
-                    </label>
-                  ) : (
-                    <div className="relative">
-                      <img
-                        src={referenceImagePreview}
-                        alt="Reference"
-                        className="w-full max-h-48 object-contain border rounded"
-                      />
-                      <button
-                        onClick={clearReferenceImage}
-                        className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
-                        disabled={isUploading}
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                      {isUploading && (
-                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded">
-                          <div className="text-white text-center">
-                            <div className="w-16 bg-gray-200 rounded-full h-2 mb-2">
-                              <div
-                                className="bg-blue-500 h-2 rounded-full transition-all duration-300"
-                                style={{ width: `${uploadProgress}%` }}
-                              />
+                  <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
+                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                      <svg className="w-8 h-8 mb-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                      </svg>
+                      <p className="mb-1 text-sm text-gray-500">
+                        点击选择或拖拽上传图片（支持多选）
+                      </p>
+                      <p className="text-xs text-gray-400">PNG, JPG, GIF 最大 10MB/张</p>
+                    </div>
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept="image/*"
+                      multiple
+                      onChange={handleFileSelect}
+                    />
+                  </label>
+                  
+                  {/* 已上传的图片网格 */}
+                  {referenceImages.length > 0 && (
+                    <div className="grid grid-cols-3 gap-3">
+                      {referenceImages.map((img) => (
+                        <div key={img.id} className="relative group">
+                          <img
+                            src={img.previewUrl}
+                            alt="Reference"
+                            className="w-full h-24 object-cover border rounded-lg"
+                          />
+                          {/* 状态覆盖层 */}
+                          {img.status === 'uploading' && (
+                            <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
+                              <div className="text-white text-xs">上传中...</div>
                             </div>
-                            <span>上传中 {uploadProgress}%</span>
-                          </div>
+                          )}
+                          {img.status === 'error' && (
+                            <div className="absolute inset-0 bg-red-500/50 flex items-center justify-center rounded-lg">
+                              <div className="text-white text-xs">上传失败</div>
+                            </div>
+                          )}
+                          {/* 删除按钮 */}
+                          <button
+                            onClick={() => removeReferenceImage(img.id)}
+                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600 transition-colors opacity-0 group-hover:opacity-100"
+                          >
+                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
+                          {/* 文件名 */}
+                          <p className="text-xs text-gray-500 mt-1 truncate">{img.file.name}</p>
                         </div>
-                      )}
+                      ))}
                     </div>
                   )}
                 </div>

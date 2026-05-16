@@ -1,0 +1,350 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import AdComponent from '@/components/AdComponent';
+
+export default function ImageEditPage() {
+  const router = useRouter();
+  const [imageUrl, setImageUrl] = useState('');
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState('');
+  const [negativePrompt, setNegativePrompt] = useState('');
+  const [strength, setStrength] = useState(0.7);
+  const [seed, setSeed] = useState(-1);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedImage, setEditedImage] = useState<string | null>(null);
+  const [balance, setBalance] = useState<number | null>(null);
+
+  useEffect(() => {
+    const fetchBalance = async () => {
+      try {
+        const response = await fetch('/api/account/balance', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          setBalance(data.balance);
+        }
+      } catch (error) {
+        console.error('Failed to fetch balance:', error);
+      }
+    };
+
+    fetchBalance();
+    const intervalId = setInterval(fetchBalance, 30000);
+    return () => clearInterval(intervalId);
+  }, []);
+
+  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const url = e.target.value;
+    setImageUrl(url);
+    if (url) {
+      setImagePreview(url);
+    } else {
+      setImagePreview(null);
+    }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const result = event.target?.result as string;
+        setUploadedImage(result);
+        setImagePreview(result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const uploadAndEdit = async () => {
+    if (!prompt.trim() || !imagePreview || isEditing) return;
+
+    setIsEditing(true);
+    setEditedImage(null);
+
+    try {
+      let imageData = imagePreview;
+      
+      if (uploadedImage) {
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ image: uploadedImage.split(',')[1] })
+        });
+        
+        const data = await response.json();
+        if (data.success && data.url) {
+          imageData = data.url;
+        }
+      }
+
+      const requestBody = {
+        prompt: prompt.trim(),
+        image: imageData,
+        strength: strength,
+        seed: seed
+      };
+
+      if (negativePrompt.trim()) {
+        (requestBody as any).negative_prompt = negativePrompt.trim();
+      }
+
+      const response = await fetch('https://gen.pollinations.ai/prompt', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      const data = await response.json();
+
+      if (data.url) {
+        setEditedImage(data.url);
+      } else if (data.error) {
+        throw new Error(data.error.message || '编辑失败');
+      } else {
+        throw new Error('编辑失败');
+      }
+    } catch (error: any) {
+      console.error('Edit error:', error);
+      alert(`编辑失败：${error.message}`);
+    } finally {
+      setIsEditing(false);
+    }
+  };
+
+  const downloadImage = () => {
+    if (!editedImage) return;
+
+    const link = document.createElement('a');
+    link.href = editedImage;
+    link.download = `ai-edited-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-8">
+      <header className="bg-white shadow-sm mb-8">
+        <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+          <button
+            onClick={() => router.push('/ai-p')}
+            className="text-gray-600 hover:text-gray-900"
+          >
+            ← 返回工具列表
+          </button>
+          <div className="flex items-center space-x-2">
+            <img src="/logo.png" alt="NewWebAI" className="h-7 w-7" />
+            <h1 className="text-2xl font-bold text-black">AI 图像编辑</h1>
+          </div>
+          <div className="text-sm text-gray-600">
+            花粉余额：{balance !== null ? balance : '--'}
+          </div>
+          <div className="w-20"></div>
+        </div>
+      </header>
+
+      <div className="max-w-5xl mx-auto px-4">
+        <AdComponent />
+      </div>
+
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="space-y-6">
+            <div className="bg-white rounded-xl shadow-lg p-6">
+              <label className="block text-sm font-semibold text-gray-700 mb-3">
+                上传图片或输入图片URL
+              </label>
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  value={imageUrl}
+                  onChange={handleUrlChange}
+                  placeholder="输入图片URL..."
+                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 transition-colors cursor-pointer">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                    id="image-upload"
+                  />
+                  <label htmlFor="image-upload" className="cursor-pointer">
+                    <div className="text-4xl mb-2">📷</div>
+                    <p className="text-gray-600">点击或拖拽上传图片</p>
+                    <p className="text-xs text-gray-400 mt-1">支持 JPG, PNG, WebP 格式</p>
+                  </label>
+                </div>
+                {imagePreview && (
+                  <div className="relative">
+                    <img
+                      src={imagePreview}
+                      alt="Preview"
+                      className="w-full h-32 object-contain border rounded-lg"
+                    />
+                    <button
+                      onClick={() => {
+                        setImagePreview(null);
+                        setImageUrl('');
+                        setUploadedImage(null);
+                      }}
+                      className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600 transition-colors"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl shadow-lg p-6">
+              <label className="block text-sm font-semibold text-gray-700 mb-3">
+                编辑提示词 <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder="描述您想要如何修改这张图片..."
+                className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                rows={4}
+              />
+            </div>
+
+            <div className="bg-white rounded-xl shadow-lg p-6">
+              <label className="block text-sm font-semibold text-gray-700 mb-3">
+                编辑参数
+              </label>
+              <div className="space-y-4">
+                <div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span className="text-gray-600">编辑强度</span>
+                    <span className="text-blue-500 font-medium">{(strength * 100).toFixed(0)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0.1"
+                    max="1"
+                    step="0.1"
+                    value={strength}
+                    onChange={(e) => setStrength(parseFloat(e.target.value))}
+                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    较低的值保持原图特征，较高的值产生更大变化
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">负面提示词</label>
+                  <textarea
+                    value={negativePrompt}
+                    onChange={(e) => setNegativePrompt(e.target.value)}
+                    placeholder="不希望出现的内容..."
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                    rows={2}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">随机种子</label>
+                  <input
+                    type="number"
+                    value={seed}
+                    onChange={(e) => setSeed(parseInt(e.target.value) || -1)}
+                    min="-1"
+                    placeholder="-1 随机"
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={uploadAndEdit}
+              disabled={!prompt.trim() || !imagePreview || isEditing}
+              className="w-full py-4 bg-gradient-to-r from-green-500 to-teal-600 text-white rounded-xl font-semibold text-lg hover:from-green-600 hover:to-teal-700 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl"
+            >
+              {isEditing ? (
+                <span className="flex items-center justify-center">
+                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  编辑中...
+                </span>
+              ) : (
+                '编辑图像'
+              )}
+            </button>
+          </div>
+
+          <div className="space-y-6">
+            <div className="bg-white rounded-xl shadow-lg p-6 sticky top-8">
+              <h2 className="text-lg font-semibold text-gray-800 mb-4">结果预览</h2>
+              
+              {editedImage ? (
+                <div className="space-y-4">
+                  <div className="relative rounded-lg overflow-hidden shadow-lg bg-gray-100">
+                    <img
+                      src={editedImage}
+                      alt="Edited"
+                      className="w-full max-h-[500px] object-contain"
+                    />
+                  </div>
+                  <div className="flex gap-3">
+                    <button
+                      onClick={downloadImage}
+                      className="flex-1 py-3 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 transition-colors"
+                    >
+                      下载图像
+                    </button>
+                    <button
+                      onClick={() => setEditedImage(null)}
+                      className="px-4 py-3 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300 transition-colors"
+                    >
+                      清除
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center h-80 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg">
+                  <div className="text-6xl mb-4">✏️</div>
+                  <p className="text-gray-500 text-center">
+                    上传图片并输入编辑提示词<br/>编辑结果将显示在这里
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {imagePreview && !editedImage && (
+              <div className="bg-white rounded-xl shadow-lg p-6">
+                <h3 className="text-sm font-semibold text-gray-700 mb-3">原始图片</h3>
+                <div className="relative rounded-lg overflow-hidden bg-gray-100">
+                  <img
+                    src={imagePreview}
+                    alt="Original"
+                    className="w-full max-h-[300px] object-contain"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

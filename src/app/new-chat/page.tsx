@@ -1245,42 +1245,6 @@ export default function NewChatPage() {
                 <p className="text-slate-400 mb-6 sm:mb-8 max-w-md mx-auto text-sm sm:text-base px-4">
                   使用最新的 API v1 接口，体验智能 AI 对话服务，支持工具调用生成图片和视频
                 </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto mb-6 sm:mb-8 px-4">
-                  {quickPrompts.map((prompt, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setInput(prompt)}
-                      className="px-3 sm:px-4 py-3 bg-slate-800/50 hover:bg-slate-700/50 border border-slate-700 text-white rounded-xl text-left transition-all hover:border-slate-600"
-                    >
-                      <div className="text-xs sm:text-sm">{prompt}</div>
-                    </button>
-                  ))}
-                </div>
-
-                {/* API特性卡片 */}
-                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto px-4">
-                  <div className="p-3 bg-gradient-to-br from-blue-600/10 to-blue-700/10 border border-blue-500/20 rounded-xl">
-                    <div className="text-xl sm:text-2xl mb-1 sm:mb-2">⚡</div>
-                    <h3 className="text-white font-medium text-xs sm:text-sm mb-1">快速响应</h3>
-                    <p className="text-[10px] sm:text-xs text-slate-400">完整响应一次返回</p>
-                  </div>
-                  <div className="p-3 bg-gradient-to-br from-purple-600/10 to-purple-700/10 border border-purple-500/20 rounded-xl">
-                    <div className="text-xl sm:text-2xl mb-1 sm:mb-2">🧠</div>
-                    <h3 className="text-white font-medium text-xs sm:text-sm mb-1">推理模式</h3>
-                    <p className="text-[10px] sm:text-xs text-slate-400">查看 AI 的思考过程</p>
-                  </div>
-                  <div className="p-3 bg-gradient-to-br from-green-600/10 to-green-700/10 border border-green-500/20 rounded-xl">
-                    <div className="text-xl sm:text-2xl mb-1 sm:mb-2">📊</div>
-                    <h3 className="text-white font-medium text-xs sm:text-sm mb-1">多模型支持</h3>
-                    <p className="text-[10px] sm:text-xs text-slate-400">多种模型供您选择</p>
-                  </div>
-                  <div className="p-3 bg-gradient-to-br from-orange-600/10 to-orange-700/10 border border-orange-500/20 rounded-xl">
-                    <div className="text-xl sm:text-2xl mb-1 sm:mb-2">🛠️</div>
-                    <h3 className="text-white font-medium text-xs sm:text-sm mb-1">工具调用</h3>
-                    <p className="text-[10px] sm:text-xs text-slate-400">支持生成图片和视频</p>
-                  </div>
-                </div>
               </div>
             ) : (
               <div className="space-y-4 sm:space-y-6">

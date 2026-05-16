@@ -34,7 +34,7 @@ interface ToolResult {
 interface Message {
   id: string;
   role: 'user' | 'assistant' | 'system' | 'tool';
-  content: string;
+  content: string | Array<{ type: 'text' | 'image_url'; text?: string; image_url?: { url: string } }>;
   timestamp: Date;
   model?: string;
   thinking?: string;
@@ -202,10 +202,18 @@ const tools = [
   }
 ];
 
-const processContentWithCitations = (content: string, citations?: string[]): string => {
-  if (!citations || citations.length === 0 || !content) return content;
+const processContentWithCitations = (
+  content: string | Array<{ type: 'text' | 'image_url'; text?: string; image_url?: { url: string } }>, 
+  citations?: string[]
+): string => {
+  // 如果是数组，提取所有文本内容
+  const textContent = typeof content === 'string' 
+    ? content 
+    : content.filter(c => c.type === 'text').map(c => c.text || '').join('');
   
-  return content.replace(/\[(\d+)\]/g, (match, num) => {
+  if (!citations || citations.length === 0 || !textContent) return textContent;
+  
+  return textContent.replace(/\[(\d+)\]/g, (match, num) => {
     const citationIndex = parseInt(num) - 1;
     if (citationIndex >= 0 && citationIndex < citations.length) {
       const url = citations[citationIndex].trim().replace(/^['"\s]|['"\s]$/g, '');
@@ -709,14 +717,30 @@ export default function NewChatPage() {
     // 构建用户消息
     let userMessage: Message;
     
-    // 如果有文件，需要构建特殊格式的消息
+    // 如果有文件，需要构建 OpenAI 兼容的对象数组格式的消息
     if (fileUrls.length > 0) {
-      // 在消息内容末尾添加文件链接标记
-      const fileLinks = fileUrls.map((url, idx) => `[附件${idx + 1}: ${url}]`).join('\n');
+      const contentArray: Array<{ type: 'text' | 'image_url'; text?: string; image_url?: { url: string } }> = [];
+      
+      // 添加文本内容
+      if (messageContent) {
+        contentArray.push({
+          type: 'text',
+          text: messageContent
+        });
+      }
+      
+      // 添加文件内容
+      fileUrls.forEach((url, idx) => {
+        contentArray.push({
+          type: 'image_url',
+          image_url: { url }
+        });
+      });
+      
       userMessage = {
         id: Date.now().toString(),
         role: 'user',
-        content: messageContent + (messageContent ? '\n\n' : '') + fileLinks,
+        content: contentArray,
         timestamp: new Date(),
         model: currentModel,
         files: fileUrls,
@@ -837,13 +861,13 @@ export default function NewChatPage() {
     hasToolCalls: boolean;
     toolCalls?: ToolCall[];
   }> => {
-    // 转换消息格式
+    // 转换消息格式 - 支持字符串和对象数组格式
     const apiMessages = chatMessages.map(m => {
       if (m.role === 'tool') {
         return {
           role: 'tool' as const,
           tool_call_id: m.id,
-          content: m.content
+          content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content)
         };
       }
       return {
@@ -859,7 +883,8 @@ export default function NewChatPage() {
       body: JSON.stringify({
         model: currentModel,
         messages: apiMessages,
-        reasoning_effort: showThinking ? 'medium' : undefined,
+        thinking: showThinking ? { type: 'enabled', budget_tokens: 1024 } : { type: 'disabled', budget_tokens: 1 },
+        thinking_budget: showThinking ? 1024 : 0,
         tools: tools,
         tool_choice: 'auto'
       }),
@@ -1145,7 +1170,14 @@ export default function NewChatPage() {
                               </div>
                             )}
                             {/* 显示文本内容 */}
-                            <div className="text-white whitespace-pre-wrap">{message.content}</div>
+                            <div className="text-white whitespace-pre-wrap">
+                              {typeof message.content === 'string' 
+                                ? message.content 
+                                : message.content
+                                    .filter(c => c.type === 'text')
+                                    .map((c, i) => c.text)
+                                    .join('')}
+                            </div>
                           </div>
                         )}
 

@@ -726,20 +726,19 @@ export default function NewChatPage() {
     
     // 构建消息内容
     let messageContent = input.trim();
-    const fileUrls = successFiles.map(f => f.url).filter(Boolean) as string[];
     
     // 构建用户消息
     let userMessage: Message;
     
     // 如果有文件，需要构建 OpenAI 兼容的对象数组格式的消息
-    if (fileUrls.length > 0) {
+    if (successFiles.length > 0) {
       const contentArray: Array<{
         type: 'text' | 'image_url' | 'video_url' | 'input_audio' | 'file';
         text?: string;
         image_url?: { url: string; detail?: 'auto' | 'low' | 'high' };
         video_url?: { url: string; mime_type?: string };
         input_audio?: { data: string; format: 'wav' | 'mp3' | 'flac' | 'opus' | 'pcm16' };
-        file?: { file_url?: string; mime_type?: string };
+        file?: { file_data?: string; file_id?: string; file_name?: string; file_url?: string; mime_type?: string };
       }> = [];
       
       // 添加文本内容
@@ -750,34 +749,45 @@ export default function NewChatPage() {
         });
       }
       
-      // 添加文件内容 - 根据文件后缀判断类型
-      fileUrls.forEach((url) => {
-        const lowerUrl = url.toLowerCase();
+      // 添加文件内容 - 根据文件原始类型判断
+      successFiles.forEach((uploadFile) => {
+        const { type, url, file } = uploadFile;
         
-        if (/\.(jpg|jpeg|png|gif|webp|svg)$/.test(lowerUrl)) {
-          // 图片使用 image_url
-          contentArray.push({
-            type: 'image_url',
-            image_url: { url, detail: 'auto' }
-          });
-        } else if (/\.(mp4|webm|mov|avi)$/.test(lowerUrl)) {
-          // 视频使用 video_url
-          contentArray.push({
-            type: 'video_url',
-            video_url: { url }
-          });
-        } else if (/\.(mp3|wav|ogg|flac|opus)$/.test(lowerUrl)) {
-          // 音频使用 input_audio (需要base64，这里先简单处理)
-          contentArray.push({
-            type: 'input_audio',
-            input_audio: { data: url, format: 'mp3' }
-          });
-        } else {
-          // 其他文件使用 file
-          contentArray.push({
-            type: 'file',
-            file: { file_url: url }
-          });
+        if (!url) return;
+        
+        const getAudioFormat = (filename: string): 'wav' | 'mp3' | 'flac' | 'opus' | 'pcm16' => {
+          const ext = filename.split('.').pop()?.toLowerCase();
+          if (ext === 'wav') return 'wav';
+          if (ext === 'flac') return 'flac';
+          if (ext === 'opus') return 'opus';
+          return 'mp3';
+        };
+        
+        switch (type) {
+          case 'image':
+            contentArray.push({
+              type: 'image_url',
+              image_url: { url, detail: 'auto' }
+            });
+            break;
+          case 'video':
+            contentArray.push({
+              type: 'video_url',
+              video_url: { url, mime_type: file.type }
+            });
+            break;
+          case 'audio':
+            contentArray.push({
+              type: 'input_audio',
+              input_audio: { data: url, format: getAudioFormat(file.name) }
+            });
+            break;
+          default:
+            contentArray.push({
+              type: 'file',
+              file: { file_url: url, file_name: file.name, mime_type: file.type }
+            });
+            break;
         }
       });
       
@@ -787,7 +797,7 @@ export default function NewChatPage() {
         content: contentArray,
         timestamp: new Date(),
         model: currentModel,
-        files: fileUrls,
+        files: successFiles.map(f => f.url).filter(Boolean) as string[],
       };
     } else {
       userMessage = {
@@ -2389,13 +2399,15 @@ export default function NewChatPage() {
                         input.onchange = (e) => {
                           const file = (e.target as HTMLInputElement).files?.[0];
                           if (file) {
-                            // 确定文件类型
+                            // 确定文件类型 - 通过MIME类型和文件后缀双重判断
                             let fileType: 'image' | 'video' | 'audio' | 'file' = 'file';
-                            if (file.type.startsWith('image/')) {
+                            const ext = file.name.split('.').pop()?.toLowerCase() || '';
+                            
+                            if (file.type.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(ext)) {
                               fileType = 'image';
-                            } else if (file.type.startsWith('video/')) {
+                            } else if (file.type.startsWith('video/') || ['mp4', 'webm', 'mov', 'avi', 'mkv', 'flv', 'wmv'].includes(ext)) {
                               fileType = 'video';
-                            } else if (file.type.startsWith('audio/')) {
+                            } else if (file.type.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'flac', 'opus', 'aac', 'm4a'].includes(ext)) {
                               fileType = 'audio';
                             }
                             
@@ -2561,13 +2573,15 @@ export default function NewChatPage() {
                             input.onchange = (e) => {
                               const file = (e.target as HTMLInputElement).files?.[0];
                               if (file) {
-                                // 确定文件类型
+                                // 确定文件类型 - 通过MIME类型和文件后缀双重判断
                                 let fileType: 'image' | 'video' | 'audio' | 'file' = 'file';
-                                if (file.type.startsWith('image/')) {
+                                const ext = file.name.split('.').pop()?.toLowerCase() || '';
+                                
+                                if (file.type.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(ext)) {
                                   fileType = 'image';
-                                } else if (file.type.startsWith('video/')) {
+                                } else if (file.type.startsWith('video/') || ['mp4', 'webm', 'mov', 'avi', 'mkv', 'flv', 'wmv'].includes(ext)) {
                                   fileType = 'video';
-                                } else if (file.type.startsWith('audio/')) {
+                                } else if (file.type.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'flac', 'opus', 'aac', 'm4a'].includes(ext)) {
                                   fileType = 'audio';
                                 }
                                 

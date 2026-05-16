@@ -84,12 +84,12 @@ const tools = [
           },
           width: {
             type: 'string',
-            description: '图片宽度',
+            description: '图片宽度，Max: 1536',
             default: '512'
           },
           height: {
             type: 'string',
-            description: '图片高度',
+            description: '图片高度，Max: 1536',
             default: '512'
           }
         },

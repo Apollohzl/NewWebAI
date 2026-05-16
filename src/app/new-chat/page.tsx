@@ -976,9 +976,9 @@ export default function NewChatPage() {
         messages: apiMessages,
         thinking: showThinking ? { 
           type: 'enabled',
-          budget_tokens: 1000,
-          thinking_budget: 500
+          budget_tokens: 1000
         } : { type: 'disabled'},
+        thinking_budget: 500,
         reasoning_effort: 'medium',
         safe: false,
         tools: tools,

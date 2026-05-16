@@ -34,7 +34,14 @@ interface ToolResult {
 interface Message {
   id: string;
   role: 'user' | 'assistant' | 'system' | 'tool';
-  content: string | Array<{ type: 'text' | 'image_url'; text?: string; image_url?: { url: string } }>;
+  content: string | Array<{
+    type: 'text' | 'image_url' | 'video_url' | 'input_audio' | 'file';
+    text?: string;
+    image_url?: { url: string; detail?: 'auto' | 'low' | 'high' };
+    video_url?: { url: string; mime_type?: string };
+    input_audio?: { data: string; format: 'wav' | 'mp3' | 'flac' | 'opus' | 'pcm16' };
+    file?: { file_data?: string; file_id?: string; file_name?: string; file_url?: string; mime_type?: string };
+  }>;
   timestamp: Date;
   model?: string;
   thinking?: string;
@@ -203,7 +210,14 @@ const tools = [
 ];
 
 const processContentWithCitations = (
-  content: string | Array<{ type: 'text' | 'image_url'; text?: string; image_url?: { url: string } }>, 
+  content: string | Array<{
+    type: 'text' | 'image_url' | 'video_url' | 'input_audio' | 'file';
+    text?: string;
+    image_url?: { url: string; detail?: 'auto' | 'low' | 'high' };
+    video_url?: { url: string; mime_type?: string };
+    input_audio?: { data: string; format: 'wav' | 'mp3' | 'flac' | 'opus' | 'pcm16' };
+    file?: { file_data?: string; file_id?: string; file_name?: string; file_url?: string; mime_type?: string };
+  }>, 
   citations?: string[]
 ): string => {
   // 如果是数组，提取所有文本内容
@@ -468,7 +482,7 @@ export default function NewChatPage() {
   interface UploadFile {
     id: string;
     file: File;
-    type: 'image' | 'video' | 'audio';
+    type: 'image' | 'video' | 'audio' | 'file';
     status: UploadFileStatus;
     progress: number;
     url?: string;
@@ -484,7 +498,7 @@ export default function NewChatPage() {
   };
   
   // 文件上传处理函数
-  const handleFileSelect = (file: File, type: 'image' | 'video' | 'audio') => {
+  const handleFileSelect = (file: File, type: 'image' | 'video' | 'audio' | 'file') => {
     // 检查文件大小 < 10MB
     const maxSize = 10 * 1024 * 1024;
     if (file.size > maxSize) {
@@ -492,8 +506,8 @@ export default function NewChatPage() {
       return;
     }
     
-    // 创建预览URL
-    const previewUrl = URL.createObjectURL(file);
+    // 创建预览URL (只有图片需要预览)
+    const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
     
     // 添加到上传列表
     const newUploadFile: UploadFile = {
@@ -701,10 +715,10 @@ export default function NewChatPage() {
     
     // 检查上传的成功文件
     const successFiles = uploadedFiles.filter(f => f.status === 'success');
-    const invalidFiles = successFiles.filter(f => !input_modalities.includes(f.type));
+    const invalidFiles = successFiles.filter(f => f.type !== 'file' && !input_modalities.includes(f.type));
     
     if (invalidFiles.length > 0) {
-      const fileTypeNames = { image: '图片', video: '视频', audio: '音频' };
+      const fileTypeNames: Record<string, string> = { image: '图片', video: '视频', audio: '音频', file: '文件' };
       const invalidFileTypes = [...new Set(invalidFiles.map(f => fileTypeNames[f.type]))];
       alert(`当前模型不支持以下类型的文件：${invalidFileTypes.join('、')}`);
       return;
@@ -719,7 +733,14 @@ export default function NewChatPage() {
     
     // 如果有文件，需要构建 OpenAI 兼容的对象数组格式的消息
     if (fileUrls.length > 0) {
-      const contentArray: Array<{ type: 'text' | 'image_url'; text?: string; image_url?: { url: string } }> = [];
+      const contentArray: Array<{
+        type: 'text' | 'image_url' | 'video_url' | 'input_audio' | 'file';
+        text?: string;
+        image_url?: { url: string; detail?: 'auto' | 'low' | 'high' };
+        video_url?: { url: string; mime_type?: string };
+        input_audio?: { data: string; format: 'wav' | 'mp3' | 'flac' | 'opus' | 'pcm16' };
+        file?: { file_url?: string; mime_type?: string };
+      }> = [];
       
       // 添加文本内容
       if (messageContent) {
@@ -729,12 +750,35 @@ export default function NewChatPage() {
         });
       }
       
-      // 添加文件内容
-      fileUrls.forEach((url, idx) => {
-        contentArray.push({
-          type: 'image_url',
-          image_url: { url }
-        });
+      // 添加文件内容 - 根据文件后缀判断类型
+      fileUrls.forEach((url) => {
+        const lowerUrl = url.toLowerCase();
+        
+        if (/\.(jpg|jpeg|png|gif|webp|svg)$/.test(lowerUrl)) {
+          // 图片使用 image_url
+          contentArray.push({
+            type: 'image_url',
+            image_url: { url, detail: 'auto' }
+          });
+        } else if (/\.(mp4|webm|mov|avi)$/.test(lowerUrl)) {
+          // 视频使用 video_url
+          contentArray.push({
+            type: 'video_url',
+            video_url: { url }
+          });
+        } else if (/\.(mp3|wav|ogg|flac|opus)$/.test(lowerUrl)) {
+          // 音频使用 input_audio (需要base64，这里先简单处理)
+          contentArray.push({
+            type: 'input_audio',
+            input_audio: { data: url, format: 'mp3' }
+          });
+        } else {
+          // 其他文件使用 file
+          contentArray.push({
+            type: 'file',
+            file: { file_url: url }
+          });
+        }
       });
       
       userMessage = {
@@ -2337,35 +2381,36 @@ export default function NewChatPage() {
                         const currentModelData = models.find(m => m.name === currentModel);
                         const input_modalities = currentModelData?.input_modalities || [];
                         
-                        // 根据模型支持的文件类型构建accept字符串
-                        const acceptTypes: string[] = [];
-                        if (input_modalities.includes('image')) acceptTypes.push('image/*');
-                        if (input_modalities.includes('video')) acceptTypes.push('video/*');
-                        if (input_modalities.includes('audio')) acceptTypes.push('audio/*');
-                        
-                        // 如果模型不支持任何文件类型，提示用户
-                        if (acceptTypes.length === 0) {
-                          alert('当前模型不支持图片、视频或音频文件');
-                          return;
-                        }
-                        
-                        // 创建文件输入框
+                        // 创建文件输入框 - 允许所有文件类型
                         const input = document.createElement('input');
                         input.type = 'file';
-                        input.accept = acceptTypes.join(',');
+                        // 允许所有文件类型，由前端判断模型是否支持
+                        input.accept = '*/*';
                         input.onchange = (e) => {
                           const file = (e.target as HTMLInputElement).files?.[0];
                           if (file) {
                             // 确定文件类型
-                            let fileType: 'image' | 'video' | 'audio' = 'image';
-                            if (file.type.startsWith('video/')) {
+                            let fileType: 'image' | 'video' | 'audio' | 'file' = 'file';
+                            if (file.type.startsWith('image/')) {
+                              fileType = 'image';
+                            } else if (file.type.startsWith('video/')) {
                               fileType = 'video';
                             } else if (file.type.startsWith('audio/')) {
                               fileType = 'audio';
                             }
                             
+                            // 检查模型是否支持该文件类型（除了file类型外）
+                            if (fileType !== 'file') {
+                              const modelSupports = input_modalities.includes(fileType);
+                              if (!modelSupports) {
+                                const fileTypeNames = { image: '图片', video: '视频', audio: '音频', file: '文件' };
+                                alert(`当前模型不支持${fileTypeNames[fileType as keyof typeof fileTypeNames]}文件`);
+                                return;
+                              }
+                            }
+                            
                             // 显示确认对话框
-                            const fileTypeNames = { image: '图片', video: '视频', audio: '音频' };
+                            const fileTypeNames = { image: '图片', video: '视频', audio: '音频', file: '文件' };
                             const confirmMsg = `您选择了 ${file.name}\n文件类型：${fileTypeNames[fileType]}\n文件大小：${(file.size / 1024 / 1024).toFixed(2)} MB\n\n确认上传此文件？`;
                             
                             if (confirm(confirmMsg)) {
@@ -2377,8 +2422,8 @@ export default function NewChatPage() {
                       }}
                       className="w-10 h-10 bg-slate-800 text-white rounded-full flex items-center justify-center transition-all border border-slate-600 flex-shrink-0"
                     >
-                      {/* 移动端：+号 */}
-                      <span className="sm:hidden text-xl transition-transform duration-200" style={{ transform: isAttachmentOpen ? 'rotate(22.5deg)' : 'rotate(0deg)' }}>+</span>
+                      {/* 移动端：+号，点击后旋转45度变成×号 */}
+                      <span className="sm:hidden text-xl transition-all duration-200" style={{ transform: isAttachmentOpen ? 'rotate(45deg)' : 'rotate(0deg)' }}>+</span>
                       {/* 桌面端：文件图标 */}
                       <svg className="hidden sm:block w-4 h-4" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M5.5498 9.75V5H6.9502V9.75C6.9502 10.3299 7.4201 10.7998 8 10.7998C8.5799 10.7998 9.0498 10.3299 9.0498 9.75V4.5C9.0498 2.9536 7.7964 1.7002 6.25 1.7002C4.7036 1.7002 3.4502 2.9536 3.4502 4.5V9.75C3.4502 12.2629 5.4871 14.2998 8 14.2998C10.5129 14.2998 12.5498 12.2629 12.5498 9.75V4H13.9502V9.75C13.9502 13.0361 11.2861 15.7002 8 15.7002C4.71391 15.7002 2.0498 13.0361 2.0498 9.75V4.5C2.04981 2.1804 3.9304 0.299806 6.25 0.299806C8.5696 0.299806 10.4502 2.1804 10.4502 4.5V9.75C10.4502 11.1031 9.3531 12.2002 8 12.2002C6.6469 12.2002 5.5498 11.1031 5.5498 9.75Z" fill="currentColor"></path>
@@ -2500,6 +2545,51 @@ export default function NewChatPage() {
                         >
                           <span className="text-xl">🎙️</span>
                           <span className="text-xs">音频</span>
+                        </button>
+                        {/* 文件按钮 - 始终可用 */}
+                        <button
+                          disabled={isLoading}
+                          className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-all ${
+                            !isLoading
+                              ? 'bg-slate-600/50 hover:bg-slate-600 text-white'
+                              : 'bg-slate-700/30 text-slate-500 cursor-not-allowed'
+                          }`}
+                          onClick={() => {
+                            const input = document.createElement('input');
+                            input.type = 'file';
+                            input.accept = '*/*';
+                            input.onchange = (e) => {
+                              const file = (e.target as HTMLInputElement).files?.[0];
+                              if (file) {
+                                // 确定文件类型
+                                let fileType: 'image' | 'video' | 'audio' | 'file' = 'file';
+                                if (file.type.startsWith('image/')) {
+                                  fileType = 'image';
+                                } else if (file.type.startsWith('video/')) {
+                                  fileType = 'video';
+                                } else if (file.type.startsWith('audio/')) {
+                                  fileType = 'audio';
+                                }
+                                
+                                // 检查模型是否支持该文件类型（除了file类型外）
+                                if (fileType !== 'file') {
+                                  const modelSupports = currentModelData?.input_modalities?.includes(fileType);
+                                  if (!modelSupports) {
+                                    const fileTypeNames = { image: '图片', video: '视频', audio: '音频', file: '文件' };
+                                    alert(`当前模型不支持${fileTypeNames[fileType as keyof typeof fileTypeNames]}文件`);
+                                    return;
+                                  }
+                                }
+                                
+                                setIsAttachmentOpen(false);
+                                handleFileSelect(file, fileType);
+                              }
+                            };
+                            input.click();
+                          }}
+                        >
+                          <span className="text-xl">📄</span>
+                          <span className="text-xs">文件</span>
                         </button>
                       </>
                     );

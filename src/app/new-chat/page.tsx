@@ -982,35 +982,68 @@ export default function NewChatPage() {
         reasoning_effort: 'medium',
         safe: false,
         tools: tools,
-        tool_choice: 'auto'
+        tool_choice: 'auto',
+        stream: true,
+        stream_options: {
+          include_usage: true
+        }
       }),
     });
 
     if (!response.ok) throw new Error('API request failed');
 
-    const data = await response.json();
+    // 处理流式响应
+    const reader = response.body?.getReader();
+    if (!reader) {
+      throw new Error('Failed to get response reader');
+    }
 
-    // 提取响应内容
-    const fullContent = data.choices?.[0]?.message?.content || '';
-    const thinkingContent = data.choices?.[0]?.message?.reasoning || data.choices?.[0]?.message?.reasoning_content || '';
-    const citations = data.citations || [];
-    const toolCalls: ToolCall[] = data.choices?.[0]?.message?.tool_calls || [];
+    const decoder = new TextDecoder('utf-8');
+    let accumulatedContent = '';
+    let accumulatedThinking = '';
+    let citations: string[] = [];
+    let toolCalls: ToolCall[] = [];
 
-    // 更新消息
-    setMessages(prev => prev.map(m => 
-      m.id === assistantMessageId
-        ? { 
-            ...m, 
-            content: fullContent, 
-            thinking: thinkingContent,
-            citations: citations.length > 0 ? citations : undefined,
-            toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
-            isComplete: true
+    while (true) {
+      const { done, value } = await reader.read();
+      
+      if (done) break;
+
+      const chunk = decoder.decode(value);
+      const lines = chunk.split('\n').filter(line => line.trim());
+
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          const dataStr = line.slice(6);
+          if (dataStr === '[DONE]') continue;
+          
+          try {
+            const data = JSON.parse(dataStr);
+            const content = data.choices?.[0]?.delta?.content || '';
+            const reasoning = data.choices?.[0]?.delta?.reasoning || '';
+            
+            accumulatedContent += content;
+            accumulatedThinking += reasoning;
+
+            // 更新消息
+            setMessages(prev => prev.map(m => 
+              m.id === assistantMessageId
+                ? { 
+                    ...m, 
+                    content: accumulatedContent, 
+                    thinking: accumulatedThinking,
+                    isComplete: false
+                  }
+                : m
+            ));
+          } catch (e) {
+            console.error('Error parsing stream data:', e);
           }
-        : m
-    ));
+        }
+      }
+    }
 
-    // 获取最新的消息数组
+    // 获取最终响应中的citations和toolCalls
     const updatedMessages = await new Promise<Message[]>((resolve) => {
       setMessages(prev => {
         resolve(prev);

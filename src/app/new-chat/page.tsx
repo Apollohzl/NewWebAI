@@ -1026,6 +1026,7 @@ export default function NewChatPage() {
             const delta = data.choices?.[0]?.delta;
             const content = delta?.content || '';
             const reasoning = delta?.reasoning || delta?.reasoning_content || '';
+            const hasToolCalls = delta?.tool_calls && delta.tool_calls.length > 0;
             
             // 处理文本内容
             if (content) {
@@ -1038,7 +1039,7 @@ export default function NewChatPage() {
             }
 
             // 处理工具调用（流式）
-            if (delta?.tool_calls && delta.tool_calls.length > 0) {
+            if (hasToolCalls) {
               for (const toolCall of delta.tool_calls) {
                 const index = toolCall.index;
                 
@@ -1057,17 +1058,19 @@ export default function NewChatPage() {
               }
             }
 
-            // 更新消息
-            setMessages(prev => prev.map(m => 
-              m.id === assistantMessageId
-                ? { 
-                    ...m, 
-                    content: accumulatedContent, 
-                    thinking: accumulatedThinking,
-                    isComplete: false
-                  }
-                : m
-            ));
+            // 更新消息（任何类型的内容变化都更新）
+            if (content || reasoning || hasToolCalls) {
+              setMessages(prev => prev.map(m => 
+                m.id === assistantMessageId
+                  ? { 
+                      ...m, 
+                      content: accumulatedContent, 
+                      thinking: accumulatedThinking,
+                      isComplete: false
+                    }
+                  : m
+              ));
+            }
           } catch (e) {
             console.error('Error parsing stream data:', e);
           }

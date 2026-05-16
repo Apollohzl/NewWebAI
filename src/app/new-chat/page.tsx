@@ -1217,9 +1217,9 @@ export default function NewChatPage() {
                             {/* 显示文件预览 - 从content中获取文件类型 */}
                             {Array.isArray(message.content) && message.content.length > 0 && (
                               <div className="space-y-2 mb-3">
-                                {message.content
-                                  .filter((c: any) => ['image_url', 'video_url', 'input_audio', 'file'].includes(c.type))
-                                  .map((contentItem: any, idx: number) => {
+                                {message.content.map((contentItem: any, idx: number) => {
+                                  // 跳过纯文本内容，文本单独显示
+                                  if (contentItem.type === 'text') return null;
                                     const url = contentItem.image_url?.url || contentItem.video_url?.url || contentItem.file?.file_url;
                                     const fileName = contentItem.file?.file_name || `文件${idx + 1}`;
                                     
@@ -1265,18 +1265,23 @@ export default function NewChatPage() {
                                             </audio>
                                           </div>
                                         )}
-                                        {contentItem.type === 'file' && url && (
+                                        {/* 其他所有类型 -> 文件 */}
+                                        {!['image_url', 'video_url', 'input_audio', 'text'].includes(contentItem.type) && (
                                           <div className="w-full rounded-lg overflow-hidden border border-white/20 bg-slate-900/50 p-3">
                                             <div className="flex items-center gap-2">
                                               <span className="text-2xl">📄</span>
-                                              <a 
-                                                href={url} 
-                                                target="_blank" 
-                                                rel="noopener noreferrer"
-                                                className="text-sm text-blue-300 hover:text-blue-200 underline"
-                                              >
-                                                {fileName}
-                                              </a>
+                                              {url ? (
+                                                <a 
+                                                  href={url} 
+                                                  target="_blank" 
+                                                  rel="noopener noreferrer"
+                                                  className="text-sm text-blue-300 hover:text-blue-200 underline"
+                                                >
+                                                  {fileName}
+                                                </a>
+                                              ) : (
+                                                <span className="text-sm text-white">{fileName}</span>
+                                              )}
                                             </div>
                                           </div>
                                         )}

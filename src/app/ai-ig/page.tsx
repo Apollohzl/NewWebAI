@@ -49,8 +49,7 @@ export default function ImageGenerationPage() {
       .then(data => {
         if (data.success && data.data) {
           const filteredModels = data.data.filter((m: ImageModel) =>
-            !m.name.toLowerCase().includes('video') &&
-            !m.name.toLowerCase().includes('animagine')
+            m.output_modalities?.includes('image')
           );
           setModels(filteredModels);
           if (filteredModels.length > 0) {

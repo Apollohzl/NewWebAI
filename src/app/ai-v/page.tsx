@@ -2,12 +2,18 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import AdComponent from '@/components/AdComponent';
-import { videoModels, getVideoModel, VideoModel } from '@/config/videoModels';
+
+interface VideoModel {
+  name: string;
+  description?: string;
+  input_modalities?: string[];
+  output_modalities?: string[];
+}
 
 export default function VideoGenerationPage() {
   const router = useRouter();
   const [prompt, setPrompt] = useState('');
+  const [models, setModels] = useState<VideoModel[]>([]);
   const [selectedModel, setSelectedModel] = useState('');
   const [duration, setDuration] = useState(4);
   const [aspectRatio, setAspectRatio] = useState('16:9');
@@ -21,12 +27,23 @@ export default function VideoGenerationPage() {
   const [generatedVideo, setGeneratedVideo] = useState<string | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
 
-  const videoModelList = Object.values(videoModels);
+  const aspectRatios = ['16:9', '9:16', '1:1'];
 
   useEffect(() => {
-    if (videoModelList.length > 0) {
-      setSelectedModel(videoModelList[0].name);
-    }
+    fetch('/api/ai/image-models')
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.data) {
+          const videoModels = data.data.filter((m: VideoModel) =>
+            m.output_modalities?.includes('video')
+          );
+          setModels(videoModels);
+          if (videoModels.length > 0) {
+            setSelectedModel(videoModels[0].name);
+          }
+        }
+      })
+      .catch(error => console.error('Failed to load models:', error));
   }, []);
 
   useEffect(() => {
@@ -53,7 +70,8 @@ export default function VideoGenerationPage() {
     return () => clearInterval(intervalId);
   }, []);
 
-  const currentModel = getVideoModel(selectedModel);
+  const currentModel = models.find(m => m.name === selectedModel);
+  const supportsReferenceImages = currentModel?.input_modalities?.includes('image') || false;
 
   const generateVideo = async () => {
     if (!prompt.trim() || !selectedModel || isGenerating) return;
@@ -73,7 +91,7 @@ export default function VideoGenerationPage() {
         requestBody.seed = seed;
       }
 
-      if (currentModel?.features.supportsReferenceImages) {
+      if (supportsReferenceImages) {
         if (firstFrameImage) {
           requestBody['image[0]'] = firstFrameImage;
         }
@@ -82,7 +100,7 @@ export default function VideoGenerationPage() {
         }
       }
 
-      if (currentModel?.features.supportsAudio && enableAudio) {
+      if (enableAudio) {
         requestBody.audio = true;
       }
 
@@ -156,10 +174,6 @@ export default function VideoGenerationPage() {
         </div>
       </header>
 
-      <div className="max-w-5xl mx-auto px-4">
-        <AdComponent />
-      </div>
-
       <div className="max-w-5xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <div className="space-y-6">
@@ -174,10 +188,6 @@ export default function VideoGenerationPage() {
                 className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                 rows={5}
               />
-              <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
-                <span>支持中文和英文</span>
-                <span>{prompt.length} 字符</span>
-              </div>
             </div>
 
             <div className="bg-white rounded-xl shadow-lg p-6">
@@ -189,9 +199,9 @@ export default function VideoGenerationPage() {
                 onChange={(e) => setSelectedModel(e.target.value)}
                 className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                {videoModelList.map(model => (
+                {models.map(model => (
                   <option key={model.name} value={model.name}>
-                    {model.name} - {model.description}
+                    {model.name} - {model.description || '无描述'}
                   </option>
                 ))}
               </select>
@@ -203,29 +213,15 @@ export default function VideoGenerationPage() {
               </label>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">视频时长</label>
-                  {currentModel?.features.supportsDuration && currentModel?.advancedOptions?.duration ? (
-                    <select
-                      value={duration}
-                      onChange={(e) => setDuration(parseInt(e.target.value))}
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      {currentModel.advancedOptions.duration.options.map(option => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      type="number"
-                      value={duration}
-                      onChange={(e) => setDuration(Math.min(10, Math.max(2, parseInt(e.target.value) || 4)))}
-                      min="2"
-                      max="10"
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  )}
+                  <label className="block text-xs text-gray-500 mb-1">视频时长（秒）</label>
+                  <input
+                    type="number"
+                    value={duration}
+                    onChange={(e) => setDuration(Math.min(120, Math.max(2, parseInt(e.target.value) || 4)))}
+                    min="2"
+                    max="120"
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
                 </div>
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">画面比例</label>
@@ -234,7 +230,7 @@ export default function VideoGenerationPage() {
                     onChange={(e) => setAspectRatio(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    {(currentModel?.features.supportedRatios || ['16:9', '9:16', '1:1']).map(ratio => (
+                    {aspectRatios.map(ratio => (
                       <option key={ratio} value={ratio}>{ratio}</option>
                     ))}
                   </select>
@@ -242,7 +238,7 @@ export default function VideoGenerationPage() {
               </div>
             </div>
 
-            {currentModel?.features.supportsReferenceImages && (
+            {supportsReferenceImages && (
               <div className="bg-white rounded-xl shadow-lg p-6">
                 <label className="block text-sm font-semibold text-gray-700 mb-3">
                   参考图像
@@ -303,20 +299,18 @@ export default function VideoGenerationPage() {
                 高级选项
               </label>
               <div className="space-y-4">
-                {currentModel?.features.supportsAudio && (
-                  <div>
-                    <label className="flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={enableAudio}
-                        onChange={(e) => setEnableAudio(e.target.checked)}
-                        className="mr-2"
-                      />
-                      <span className="text-sm text-gray-700">启用音频</span>
-                    </label>
-                    <p className="text-xs text-gray-500 mt-1">为视频添加AI生成的背景音乐</p>
-                  </div>
-                )}
+                <div>
+                  <label className="flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={enableAudio}
+                      onChange={(e) => setEnableAudio(e.target.checked)}
+                      className="mr-2"
+                    />
+                    <span className="text-sm text-gray-700">启用音频</span>
+                  </label>
+                  <p className="text-xs text-gray-500 mt-1">为视频添加AI生成的背景音乐</p>
+                </div>
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">随机种子</label>
                   <input

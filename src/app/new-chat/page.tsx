@@ -775,11 +775,18 @@ export default function NewChatPage() {
         file?: { file_data?: string; file_id?: string; file_name?: string; file_url?: string; mime_type?: string };
       }> = [];
       
-      // 添加文本内容
+      // 添加文本内容（包含文件URL信息，但不在UI中显示）
       if (messageContent) {
+        // 构建文件URL信息文本（不在UI中显示）
+        let fileUrlInfo = '';
+        successFiles.forEach((f, index) => {
+          const fileUrl = f.url || (f.type === 'audio' ? 'audio-data' : 'file-data');
+          fileUrlInfo += `\n附带文件URL：\n文件${index + 1}：${fileUrl}`;
+        });
+        
         contentArray.push({
           type: 'text',
-          text: messageContent
+          text: messageContent + fileUrlInfo
         });
       }
       
@@ -1346,13 +1353,16 @@ export default function NewChatPage() {
                                   })}
                               </div>
                             )}
-                            {/* 显示文本内容 */}
+                            {/* 显示文本内容（去掉文件URL信息） */}
                             <div className="text-white whitespace-pre-wrap">
                               {typeof message.content === 'string' 
                                 ? message.content 
                                 : message.content
                                     .filter(c => c.type === 'text')
-                                    .map((c, i) => c.text)
+                                    .map((c, i) => {
+                                      // 去掉文件URL信息部分
+                                      return c.text?.replace(/\n附带文件URL：[\s\S]*/g, '') || '';
+                                    })
                                     .join('')}
                             </div>
                             {/* 复制按钮 */}
@@ -1363,7 +1373,10 @@ export default function NewChatPage() {
                                     ? message.content 
                                     : message.content
                                         .filter(c => c.type === 'text')
-                                        .map((c, i) => c.text)
+                                        .map((c, i) => {
+                                          // 去掉文件URL信息部分
+                                          return c.text?.replace(/\n附带文件URL：[\s\S]*/g, '') || '';
+                                        })
                                         .join('');
                                   navigator.clipboard.writeText(text);
                                 }}

@@ -1025,14 +1025,14 @@ export default function NewChatPage() {
             const data = JSON.parse(dataStr);
             const delta = data.choices?.[0]?.delta;
             const content = delta?.content || '';
-            const reasoning = delta?.reasoning || '';
+            const reasoning = delta?.reasoning || delta?.reasoning_content || '';
             
             // 处理文本内容
             if (content) {
               accumulatedContent += content;
             }
             
-            // 处理思考内容
+            // 处理思考内容（有些模型使用reasoning，有些使用reasoning_content）
             if (reasoning) {
               accumulatedThinking += reasoning;
             }

@@ -883,8 +883,7 @@ export default function NewChatPage() {
       body: JSON.stringify({
         model: currentModel,
         messages: apiMessages,
-        thinking: showThinking ? { type: 'enabled', budget_tokens: 1024 } : { type: 'disabled', budget_tokens: 1 },
-        thinking_budget: showThinking ? 1024 : 0,
+        thinking: showThinking ? { type: 'enabled'} : { type: 'disabled'},
         tools: tools,
         tool_choice: 'auto'
       }),

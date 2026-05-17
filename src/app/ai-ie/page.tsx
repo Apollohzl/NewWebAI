@@ -7,12 +7,14 @@ import AdComponent from '@/components/AdComponent';
 export default function ImageEditPage() {
   const router = useRouter();
   const [imageUrl, setImageUrl] = useState('');
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [prompt, setPrompt] = useState('');
   const [negativePrompt, setNegativePrompt] = useState('');
   const [strength, setStrength] = useState(0.7);
   const [seed, setSeed] = useState(-1);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
   const [editedImage, setEditedImage] = useState<string | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
@@ -26,7 +28,7 @@ export default function ImageEditPage() {
             'Content-Type': 'application/json',
           },
         });
-        
+
         if (response.ok) {
           const data = await response.json();
           setBalance(data.balance);
@@ -46,22 +48,77 @@ export default function ImageEditPage() {
     setImageUrl(url);
     if (url) {
       setImagePreview(url);
+      setUploadedImageUrl(null);
     } else {
       setImagePreview(null);
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const result = event.target?.result as string;
-        setUploadedImage(result);
-        setImagePreview(result);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('请选择图片文件');
+      return;
     }
+
+    const maxSize = 10 * 1024 * 1024;
+    if (file.size > maxSize) {
+      alert('文件大小超过10MB限制');
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    setImagePreview(previewUrl);
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => Math.min(prev + 10, 90));
+      }, 200);
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData
+      });
+
+      clearInterval(progressInterval);
+
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success) {
+          setUploadedImageUrl(result.data.url);
+          setUploadProgress(100);
+        } else {
+          throw new Error(result.error);
+        }
+      } else {
+        throw new Error('上传失败');
+      }
+    } catch (error) {
+      console.error('上传错误:', error);
+      alert('上传失败: ' + (error as Error).message);
+      setImagePreview(null);
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(0);
+    }
+
+    e.target.value = '';
+  };
+
+  const clearImage = () => {
+    if (imagePreview && imagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    setImagePreview(null);
+    setImageUrl('');
+    setUploadedImageUrl(null);
   };
 
   const uploadAndEdit = async () => {
@@ -71,26 +128,15 @@ export default function ImageEditPage() {
     setEditedImage(null);
 
     try {
-      let imageData = imagePreview;
-      
-      if (uploadedImage) {
-        const response = await fetch('/api/upload', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ image: uploadedImage.split(',')[1] })
-        });
-        
-        const data = await response.json();
-        if (data.success && data.url) {
-          imageData = data.url;
-        }
+      let finalImageUrl = imageUrl || uploadedImageUrl;
+
+      if (!finalImageUrl) {
+        throw new Error('请上传图片或输入图片URL');
       }
 
       const requestBody = {
         prompt: prompt.trim(),
-        image: imageData,
+        image: finalImageUrl,
         strength: strength,
         seed: seed
       };
@@ -175,19 +221,35 @@ export default function ImageEditPage() {
                   placeholder="输入图片URL..."
                   className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 transition-colors cursor-pointer">
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 transition-colors cursor-pointer relative">
                   <input
                     type="file"
                     accept="image/*"
                     onChange={handleFileUpload}
                     className="hidden"
                     id="image-upload"
+                    disabled={isUploading}
                   />
                   <label htmlFor="image-upload" className="cursor-pointer">
                     <div className="text-4xl mb-2">📷</div>
-                    <p className="text-gray-600">点击或拖拽上传图片</p>
-                    <p className="text-xs text-gray-400 mt-1">支持 JPG, PNG, WebP 格式</p>
+                    <p className="text-gray-600">
+                      {isUploading ? '上传中...' : '点击或拖拽上传图片'}
+                    </p>
+                    <p className="text-xs text-gray-400 mt-1">支持 JPG, PNG, GIF 最大 10MB</p>
                   </label>
+                  {isUploading && (
+                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center rounded-lg">
+                      <div className="text-center">
+                        <div className="w-24 bg-gray-200 rounded-full h-2 mb-2 mx-auto">
+                          <div
+                            className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${uploadProgress}%` }}
+                          />
+                        </div>
+                        <span className="text-sm text-gray-600">上传中 {uploadProgress}%</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 {imagePreview && (
                   <div className="relative">
@@ -197,15 +259,14 @@ export default function ImageEditPage() {
                       className="w-full h-32 object-contain border rounded-lg"
                     />
                     <button
-                      onClick={() => {
-                        setImagePreview(null);
-                        setImageUrl('');
-                        setUploadedImage(null);
-                      }}
+                      onClick={clearImage}
                       className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600 transition-colors"
                     >
                       ×
                     </button>
+                    {uploadedImageUrl && (
+                      <p className="text-xs text-green-600 mt-1">✓ 图片已上传</p>
+                    )}
                   </div>
                 )}
               </div>
@@ -295,7 +356,7 @@ export default function ImageEditPage() {
           <div className="space-y-6">
             <div className="bg-white rounded-xl shadow-lg p-6 sticky top-8">
               <h2 className="text-lg font-semibold text-gray-800 mb-4">结果预览</h2>
-              
+
               {editedImage ? (
                 <div className="space-y-4">
                   <div className="relative rounded-lg overflow-hidden shadow-lg bg-gray-100">

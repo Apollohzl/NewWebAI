@@ -231,10 +231,10 @@ export default function Home() {
               whileHover={{ scale: 1.05 }}
             >
               <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-purple-500">
-                <img src="/logo.png" alt="NewWebAI" className="w-full h-full object-cover" />
+                <img src="/logo.png" alt="Moxi" className="w-full h-full object-cover" />
               </div>
               <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-                NewWebAI
+                Moxi
               </span>
             </motion.div>
 
@@ -340,11 +340,11 @@ export default function Home() {
             transition={{ duration: 0.8, delay: 0.2 }}
           >
             <span className="bg-gradient-to-r from-white via-gray-200 to-white bg-clip-text text-transparent">
-              智能AI驱动的
+              墨希
             </span>
             <br />
             <span className="bg-gradient-to-r from-purple-400 via-pink-500 to-purple-400 bg-clip-text text-transparent">
-              数字宇宙
+              の工作室
             </span>
           </motion.h1>
 
@@ -354,7 +354,7 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.4 }}
           >
-            <span className="text-white">小黄の数字宇宙工作室</span> 打造的智能平台
+            <span className="text-white">墨希の工作室</span> 打造的智能平台
             <br className="hidden md:block" />
             融合前沿AI技术，为您提供卓越的智能体验
           </motion.p>
@@ -541,12 +541,12 @@ export default function Home() {
             <div>
               <div className="flex items-center space-x-3 mb-6">
                 <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-purple-500">
-                  <img src="/logo.png" alt="NewWebAI" className="w-full h-full object-cover" />
+                  <img src="/logo.png" alt="Moxi" className="w-full h-full object-cover" />
                 </div>
-                <span className="text-xl font-bold">NewWebAI</span>
+                <span className="text-xl font-bold">Moxi</span>
               </div>
               <p className="text-gray-400 leading-relaxed">
-                小黄の数字宇宙工作室打造的智能AI平台，为您的业务提供智能化解决方案。
+                墨希の工作室打造的智能AI平台，为您的业务提供智能化解决方案。
               </p>
             </div>
             <div>
@@ -578,12 +578,12 @@ export default function Home() {
               <ul className="space-y-3 text-gray-400">
                 <li>邮箱: 959855534@qq.com</li>
                 <li>网址: hzliflow.ken520.top</li>
-                <li>公司: 小黄の数字宇宙工作室</li>
+                <li>公司: 墨希の工作室</li>
               </ul>
             </div>
           </div>
           <div className="border-t border-gray-800 mt-12 pt-8 text-center text-gray-500">
-            <p>© 2025 小黄の数字宇宙工作室. 保留所有权利.</p>
+            <p>© 2025 墨希の工作室. 保留所有权利.</p>
           </div>
         </div>
       </footer>

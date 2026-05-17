@@ -159,7 +159,14 @@ export default function BlogPage() {
                   transition={{ delay: i * 0.1 }}
                 >
                   <Link
-                    href={item === '首页' ? '/' : item === 'AI工具' ? '/ai-tools' : item === '博客' ? '/blog' : `/${item.toLowerCase().replace(' ', '-')}`}
+                    href={
+                      item === '首页' ? '/' :
+                      item === 'AI工具' ? '/ai-tools' :
+                      item === '博客' ? '/blog' :
+                      item === '产品' ? '/products' :
+                      item === 'API文档' ? '/api-docs' :
+                      '/about'
+                    }
                     className={`text-gray-600 hover:text-purple-600 transition-colors relative group ${item === '博客' ? 'text-purple-600 font-medium' : ''}`}
                   >
                     {item}

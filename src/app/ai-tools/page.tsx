@@ -4,43 +4,8 @@ import Link from 'next/link';
 import { useState, useEffect, useRef } from 'react';
 import AuthButtons from '@/components/AuthButtons';
 import AdComponent from '@/components/AdComponent';
-import { FaRobot, FaMagic, FaPalette, FaVideo, FaEdit, FaInfinity, FaSparkles, FaRocket } from 'react-icons/fa';
+import { FaRobot, FaMagic, FaPalette, FaVideo, FaEdit, FaInfinity, FaHandSparkles, FaRocket } from 'react-icons/fa';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
-import type { Metadata } from 'next';
-
-export const metadata: Metadata = {
-  title: 'AI 工具箱 - 墨希 | Moxi',
-  description: '墨希の工作室提供一整套AI驱动的专业工具，包括AI对话、图像生成、视频生成等，助力您的工作与创作。',
-  keywords: 'AI工具, 人工智能工具, AI对话, AI图像生成, AI视频生成, 智能工具箱, AI应用, Moxi, 墨希',
-  openGraph: {
-    title: 'AI 工具箱 - 墨希 | Moxi',
-    description: '墨希の工作室提供一整套AI驱动的专业工具，包括AI对话、图像生成、视频生成等，助力您的工作与创作。',
-    type: 'website',
-    locale: 'zh_CN',
-    url: 'https://hzliflow.ken520.top/ai-tools',
-    siteName: '墨希 | Moxi',
-    images: [
-      {
-        url: 'https://hzliflow.ken520.top/logo.png',
-        width: 800,
-        height: 600,
-        alt: 'AI Tools Interface',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'AI 工具箱 - 墨希 | Moxi',
-    description: '墨希の工作室提供一整套AI驱动的专业工具，包括AI对话、图像生成、视频生成等，助力您的工作与创作。',
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  alternates: {
-    canonical: 'https://hzliflow.ken520.top/ai-tools',
-  },
-};
 
 interface Tool {
   icon: React.ReactNode;
@@ -94,7 +59,7 @@ const tools: Tool[] = [
 ];
 
 const features: Feature[] = [
-  { icon: <FaSparkles className="text-4xl" />, title: '前沿模型', description: '集成最新AI模型，提供最先进的生成能力', color: 'from-purple-500 to-pink-500' },
+  { icon: <FaHandSparkles className="text-4xl" />, title: '前沿模型', description: '集成最新AI模型，提供最先进的生成能力', color: 'from-purple-500 to-pink-500' },
   { icon: <FaRocket className="text-4xl" />, title: '极速响应', description: '高性能服务器，提供流畅的使用体验', color: 'from-blue-500 to-cyan-500' },
   { icon: <FaInfinity className="text-4xl" />, title: '无限创意', description: '激发您的想象力，释放无限创作可能', color: 'from-orange-500 to-red-500' },
 ];

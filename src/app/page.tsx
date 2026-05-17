@@ -261,25 +261,28 @@ export default function Home() {
               <AuthButtons />
             </div>
 
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden text-white p-2"
-            >
-              <div className="w-6 h-5 flex flex-col justify-between">
-                <motion.span
-                  animate={mobileMenuOpen ? { rotate: 45, y: 9 } : { rotate: 0, y: 0 }}
-                  className="w-full h-0.5 bg-white origin-center"
-                />
-                <motion.span
-                  animate={mobileMenuOpen ? { opacity: 0 } : { opacity: 1 }}
-                  className="w-full h-0.5 bg-white"
-                />
-                <motion.span
-                  animate={mobileMenuOpen ? { rotate: -45, y: -9 } : { rotate: 0, y: 0 }}
-                  className="w-full h-0.5 bg-white origin-center"
-                />
-              </div>
-            </button>
+            <div className="flex items-center gap-3 md:hidden">
+              <AuthButtons />
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="text-white p-2"
+              >
+                <div className="w-6 h-5 flex flex-col justify-between">
+                  <motion.span
+                    animate={mobileMenuOpen ? { rotate: 45, y: 9 } : { rotate: 0, y: 0 }}
+                    className="w-full h-0.5 bg-white origin-center"
+                  />
+                  <motion.span
+                    animate={mobileMenuOpen ? { opacity: 0 } : { opacity: 1 }}
+                    className="w-full h-0.5 bg-white"
+                  />
+                  <motion.span
+                    animate={mobileMenuOpen ? { rotate: -45, y: -9 } : { rotate: 0, y: 0 }}
+                    className="w-full h-0.5 bg-white origin-center"
+                  />
+                </div>
+              </button>
+            </div>
           </div>
         </div>
 

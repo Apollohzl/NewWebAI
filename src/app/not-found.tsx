@@ -22,11 +22,11 @@ export default function NotFound() {
         <div className="mb-8 flex justify-center">
           <div className="relative">
             <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full blur-lg opacity-50 animate-pulse"></div>
-            <div className="relative bg-gray-900 rounded-full p-4 border border-purple-500/30">
-              <img 
-                src="/logo.png" 
-                alt="NewWebAI Logo" 
-                className="w-20 h-20 object-contain"
+            <div className="relative w-28 h-28 rounded-full overflow-hidden border-2 border-purple-500/30 bg-gray-900 p-1">
+              <img
+                src="/logo.png"
+                alt="NewWebAI Logo"
+                className="w-full h-full object-cover"
               />
             </div>
           </div>
@@ -46,7 +46,7 @@ export default function NotFound() {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12">
-          <Link 
+          <Link
             href="/"
             className="group relative px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl font-semibold text-white overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-purple-500/30"
           >
@@ -59,7 +59,7 @@ export default function NotFound() {
             <div className="absolute inset-0 bg-gradient-to-r from-pink-600 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
           </Link>
 
-          <Link 
+          <Link
             href="/new-chat"
             className="group px-8 py-4 border-2 border-purple-500/50 rounded-xl font-semibold text-white hover:bg-purple-500/10 transition-all duration-300 hover:border-purple-500 hover:scale-105"
           >

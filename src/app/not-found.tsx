@@ -72,7 +72,7 @@ export default function NotFound() {
           </Link>
         </div>
 
-        <div className="flex flex-wrap justify-center gap-4 text-sm text-gray-500">
+        <div className="flex flex-wrap justify-center gap-4 text-sm text-white">
           <Link href="/blog" className="hover:text-purple-400 transition-colors duration-200 flex items-center gap-1">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2z" />
@@ -80,21 +80,21 @@ export default function NotFound() {
             </svg>
             博客
           </Link>
-          <span className="text-gray-700">•</span>
+          <span className="text-white">•</span>
           <Link href="/products" className="hover:text-purple-400 transition-colors duration-200 flex items-center gap-1">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
             </svg>
             产品
           </Link>
-          <span className="text-gray-700">•</span>
+          <span className="text-white">•</span>
           <Link href="/ai-p" className="hover:text-purple-400 transition-colors duration-200 flex items-center gap-1">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
             AI 工具
           </Link>
-          <span className="text-gray-700">•</span>
+          <span className="text-white">•</span>
           <Link href="/about" className="hover:text-purple-400 transition-colors duration-200 flex items-center gap-1">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -103,16 +103,16 @@ export default function NotFound() {
           </Link>
         </div>
 
-        <div className="mt-12 text-gray-600 text-sm">
+        <div className="mt-12 text-white text-sm">
           <p className="flex items-center justify-center gap-2">
-            <span className="text-purple-500">✦</span>
+            <span className="text-purple-400">✦</span>
             NewWebAI - 小黄の数字宇宙工作室
-            <span className="text-purple-500">✦</span>
+            <span className="text-purple-400">✦</span>
           </p>
         </div>
       </div>
 
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-gray-700 text-xs">
+      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-white text-xs">
         <p>Error Code: 404 | Page Not Found</p>
       </div>
     </div>

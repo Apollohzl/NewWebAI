@@ -438,7 +438,7 @@ export default function VideoGenerationPage() {
                           type="file"
                           className="hidden"
                           accept="image/*"
-                          onChange={handleFileSelect}
+                          onChange={(e) => handleFileSelect(e, 'first')}
                         />
                       </label>
                     )}
@@ -491,7 +491,7 @@ export default function VideoGenerationPage() {
                           type="file"
                           className="hidden"
                           accept="image/*"
-                          onChange={handleFileSelect}
+                          onChange={(e) => handleFileSelect(e, 'last')}
                         />
                       </label>
                     )}

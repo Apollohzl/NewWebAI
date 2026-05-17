@@ -247,7 +247,14 @@ export default function Home() {
                   transition={{ delay: i * 0.1 }}
                 >
                   <Link
-                    href={item === '首页' ? '/' : item === 'AI工具' ? '/ai-tools' : `/${item.toLowerCase().replace(' ', '-')}`}
+                    href={
+                      item === '首页' ? '/' :
+                      item === 'AI工具' ? '/ai-tools' :
+                      item === '博客' ? '/blog' :
+                      item === '产品' ? '/products' :
+                      item === 'API文档' ? '/api-docs' :
+                      '/about'
+                    }
                     className="text-gray-300 hover:text-white transition-colors relative group"
                   >
                     {item}
@@ -298,7 +305,14 @@ export default function Home() {
                 {['首页', 'AI工具', '博客', '产品', 'API文档', '关于'].map((item) => (
                   <Link
                     key={item}
-                    href={item === '首页' ? '/' : item === 'AI工具' ? '/ai-tools' : `/${item.toLowerCase().replace(' ', '-')}`}
+                    href={
+                      item === '首页' ? '/' :
+                      item === 'AI工具' ? '/ai-tools' :
+                      item === '博客' ? '/blog' :
+                      item === '产品' ? '/products' :
+                      item === 'API文档' ? '/api-docs' :
+                      '/about'
+                    }
                     className="block text-gray-300 hover:text-white py-2"
                     onClick={() => setMobileMenuOpen(false)}
                   >

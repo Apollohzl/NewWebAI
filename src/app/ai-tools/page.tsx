@@ -232,7 +232,14 @@ export default function AIToolsPage() {
                   transition={{ delay: i * 0.1 }}
                 >
                   <Link
-                    href={item === '首页' ? '/' : item === 'AI工具' ? '/ai-tools' : `/${item.toLowerCase().replace(' ', '-')}`}
+                    href={
+                      item === '首页' ? '/' :
+                      item === 'AI工具' ? '/ai-tools' :
+                      item === '博客' ? '/blog' :
+                      item === '产品' ? '/products' :
+                      item === 'API文档' ? '/api-docs' :
+                      '/about'
+                    }
                     className={`text-gray-300 hover:text-white transition-colors relative group ${item === 'AI工具' ? 'text-white font-medium' : ''}`}
                   >
                     {item}
@@ -283,7 +290,14 @@ export default function AIToolsPage() {
                 {['首页', 'AI工具', '博客', '产品', 'API文档', '关于'].map((item) => (
                   <Link
                     key={item}
-                    href={item === '首页' ? '/' : item === 'AI工具' ? '/ai-tools' : `/${item.toLowerCase().replace(' ', '-')}`}
+                    href={
+                      item === '首页' ? '/' :
+                      item === 'AI工具' ? '/ai-tools' :
+                      item === '博客' ? '/blog' :
+                      item === '产品' ? '/products' :
+                      item === 'API文档' ? '/api-docs' :
+                      '/about'
+                    }
                     className={`block text-gray-300 hover:text-white py-2 ${item === 'AI工具' ? 'text-white font-medium' : ''}`}
                     onClick={() => setMobileMenuOpen(false)}
                   >
@@ -417,7 +431,7 @@ export default function AIToolsPage() {
                 加入墨希，体验前沿AI技术带来的无限可能
               </p>
               <div className="flex flex-col sm:flex-row justify-center gap-4">
-                <Link href="/new-chat">
+                <Link href="/ai-p">
                   <motion.button
                     className="px-8 py-4 bg-white text-purple-900 font-semibold rounded-full hover:bg-gray-100 transition-all"
                     whileHover={{ scale: 1.05 }}

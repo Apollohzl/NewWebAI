@@ -1,7 +1,7 @@
 export default function Head() {
   return (
     <>
-      <title>NewWebAI - 智能AI网站</title>
+      <title>墨希の工作室 - Moxi</title>
       <meta content="width=device-width, initial-scale=1" name="viewport" />
       <meta name="description" content="NewWebAI是一个基于Next.js框架的智能AI网站，提供AI对话、博客、购物等多种功能" />
       <meta name="keywords" content="AI, 人工智能, AI对话, AI图像生成, AI视频生成, 博客, 购物, Next.js" />

@@ -33,6 +33,8 @@ export default function VideoGenerationPage() {
   const [seed, setSeed] = useState(-1);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedVideo, setGeneratedVideo] = useState<string | null>(null);
+  const [firstFrameUrl, setFirstFrameUrl] = useState<string | null>(null);
+  const [lastFrameUrl, setLastFrameUrl] = useState<string | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
 
   const aspectRatios = [
@@ -234,6 +236,8 @@ export default function VideoGenerationPage() {
 
       if (data.success && data.data?.url) {
         setGeneratedVideo(data.data.url);
+        
+        await extractFrames(data.data.url);
       } else if (data.error) {
         throw new Error(data.error.message || '生成失败');
       } else {
@@ -256,6 +260,52 @@ export default function VideoGenerationPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  const downloadFrame = (url: string, filename: string) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${filename}-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const extractFrames = async (videoUrl: string) => {
+    return new Promise<void>((resolve) => {
+      const video = document.createElement('video');
+      video.crossOrigin = 'anonymous';
+      video.src = videoUrl;
+      
+      video.onloadedmetadata = async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 360;
+        const ctx = canvas.getContext('2d');
+        
+        if (!ctx) {
+          resolve();
+          return;
+        }
+        
+        video.currentTime = 0;
+        video.onseeked = () => {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          setFirstFrameUrl(canvas.toDataURL('image/png'));
+          
+          video.currentTime = video.duration - 0.1;
+          video.onseeked = () => {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            setLastFrameUrl(canvas.toDataURL('image/png'));
+            resolve();
+          };
+        };
+      };
+      
+      video.onerror = () => {
+        resolve();
+      };
+    });
   };
 
   return (
@@ -551,7 +601,7 @@ export default function VideoGenerationPage() {
           </div>
 
           <div className="space-y-6">
-            <div className="bg-white rounded-xl shadow-lg p-6 sticky top-8">
+            <div className="bg-white rounded-xl shadow-lg p-6">
               <h2 className="text-lg font-semibold text-gray-800 mb-4">预览</h2>
               
               {generatedVideo ? (
@@ -574,11 +624,79 @@ export default function VideoGenerationPage() {
                       下载视频
                     </button>
                     <button
-                      onClick={() => setGeneratedVideo(null)}
+                      onClick={() => {
+                        setGeneratedVideo(null);
+                        setFirstFrameUrl(null);
+                        setLastFrameUrl(null);
+                      }}
                       className="px-4 py-3 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300 transition-colors"
                     >
                       清除
                     </button>
+                  </div>
+
+                  <div className="border-t pt-4 mt-4">
+                    <h3 className="text-sm font-semibold text-gray-700 mb-3">视频帧预览</h3>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center space-x-2">
+                            <span className="w-5 h-5 bg-green-500 text-white text-xs rounded-full flex items-center justify-center font-bold">1</span>
+                            <span className="text-xs text-gray-600">首帧</span>
+                          </span>
+                          {firstFrameUrl && (
+                            <button
+                              onClick={() => downloadFrame(firstFrameUrl, 'first-frame')}
+                              className="text-xs text-blue-500 hover:text-blue-600"
+                            >
+                              下载
+                            </button>
+                          )}
+                        </div>
+                        <div className="aspect-video bg-gray-100 rounded-lg overflow-hidden">
+                          {firstFrameUrl ? (
+                            <img
+                              src={firstFrameUrl}
+                              alt="首帧"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm">
+                              生成首帧中...
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center space-x-2">
+                            <span className="w-5 h-5 bg-blue-500 text-white text-xs rounded-full flex items-center justify-center font-bold">2</span>
+                            <span className="text-xs text-gray-600">尾帧</span>
+                          </span>
+                          {lastFrameUrl && (
+                            <button
+                              onClick={() => downloadFrame(lastFrameUrl, 'last-frame')}
+                              className="text-xs text-blue-500 hover:text-blue-600"
+                            >
+                              下载
+                            </button>
+                          )}
+                        </div>
+                        <div className="aspect-video bg-gray-100 rounded-lg overflow-hidden">
+                          {lastFrameUrl ? (
+                            <img
+                              src={lastFrameUrl}
+                              alt="尾帧"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm">
+                              生成尾帧中...
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               ) : (

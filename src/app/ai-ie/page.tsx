@@ -12,12 +12,29 @@ export default function ImageEditPage() {
   const [prompt, setPrompt] = useState('');
   const [negativePrompt, setNegativePrompt] = useState('');
   const [strength, setStrength] = useState(0.7);
+  const [width, setWidth] = useState(1024);
+  const [height, setHeight] = useState(1024);
   const [seed, setSeed] = useState(-1);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
   const [editedImage, setEditedImage] = useState<string | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
+
+  const aspectRatios = [
+    { label: '1:1', w: 1024, h: 1024 },
+    { label: '16:9', w: 1280, h: 720 },
+    { label: '9:16', w: 720, h: 1280 },
+    { label: '4:3', w: 1024, h: 768 },
+    { label: '3:4', w: 768, h: 1024 },
+    { label: '21:9', w: 1920, h: 800 },
+    { label: '9:21', w: 800, h: 1920 }
+  ];
+
+  const handleAspectRatioChange = (ratio: { w: number; h: number }) => {
+    setWidth(ratio.w);
+    setHeight(ratio.h);
+  };
 
   useEffect(() => {
     const fetchBalance = async () => {
@@ -134,41 +151,38 @@ export default function ImageEditPage() {
         throw new Error('请上传图片或输入图片URL');
       }
 
-      const requestBody = {
-        prompt: prompt.trim(),
+      const requestBody: Record<string, any> = {
         image: finalImageUrl,
+        prompt: prompt.trim(),
         strength: strength,
-        seed: seed
+        width: width,
+        height: height
       };
 
-      if (negativePrompt.trim()) {
-        (requestBody as any).negative_prompt = negativePrompt.trim();
+      if (seed !== -1) {
+        requestBody.seed = seed;
       }
 
-      const apiKey = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
-      
-      const url = new URL(`https://gen.pollinations.ai/image/${encodeURIComponent(prompt.trim())}`);
-      url.searchParams.append('image', finalImageUrl);
-      url.searchParams.append('strength', strength.toString());
-      url.searchParams.append('seed', seed.toString());
       if (negativePrompt.trim()) {
-        url.searchParams.append('negative_prompt', negativePrompt.trim());
+        requestBody.negative_prompt = negativePrompt.trim();
       }
 
-      const response = await fetch(url.toString(), {
-        method: 'GET',
+      const response = await fetch('/api/ai-image-edit', {
+        method: 'POST',
         headers: {
-          'Authorization': `Bearer ${apiKey}`
-        }
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody)
       });
 
-      if (response.ok) {
-        const blob = await response.blob();
-        const imageUrl = URL.createObjectURL(blob);
-        setEditedImage(imageUrl);
+      const data = await response.json();
+
+      if (data.data && data.data[0]?.url) {
+        setEditedImage(data.data[0].url);
+      } else if (data.error) {
+        throw new Error(data.error.message || '编辑失败');
       } else {
-        const errorData = await response.json();
-        throw new Error(errorData.error?.message || '编辑失败');
+        throw new Error('编辑失败');
       }
     } catch (error: any) {
       console.error('Edit error:', error);
@@ -315,6 +329,49 @@ export default function ImageEditPage() {
                   <p className="text-xs text-gray-500 mt-1">
                     较低的值保持原图特征，较高的值产生更大变化
                   </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">画面尺寸</label>
+                  <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">宽度</label>
+                      <input
+                        type="number"
+                        value={width}
+                        onChange={(e) => setWidth(Math.min(2048, Math.max(256, parseInt(e.target.value) || 1024)))}
+                        min="256"
+                        max="2048"
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">高度</label>
+                      <input
+                        type="number"
+                        value={height}
+                        onChange={(e) => setHeight(Math.min(2048, Math.max(256, parseInt(e.target.value) || 1024)))}
+                        min="256"
+                        max="2048"
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {aspectRatios.map((ratio, index) => (
+                      <button
+                        key={index}
+                        onClick={() => handleAspectRatioChange(ratio)}
+                        className={`px-3 py-1 text-xs rounded-lg border ${
+                          width === ratio.w && height === ratio.h
+                            ? 'bg-blue-500 text-white border-blue-500'
+                            : 'bg-white text-gray-700 border-gray-200 hover:border-blue-300'
+                        }`}
+                      >
+                        {ratio.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div>

@@ -1,0 +1,27 @@
+import { NextResponse } from 'next/server';
+
+export async function POST(request: Request) {
+  try {
+    const apiKey = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
+    const requestBody = await request.json();
+
+    const response = await fetch('https://gen.pollinations.ai/v1/images/edits', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify(requestBody)
+    });
+
+    const data = await response.json();
+    
+    return NextResponse.json(data, { status: response.status });
+  } catch (error) {
+    console.error('Image edit error:', error);
+    return NextResponse.json(
+      { success: false, error: '图像编辑失败' },
+      { status: 500 }
+    );
+  }
+}

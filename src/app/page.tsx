@@ -38,7 +38,7 @@ const features: Feature[] = [
 ];
 
 const products: Product[] = [
-  { icon: <FaRobot />, title: 'AI对话助手', description: '与智能AI进行深度对话，支持多轮交互和上下文记忆', href: '/ai-chat', color: 'from-purple-500 to-pink-500' },
+  { icon: <FaRobot />, title: 'AI对话助手', description: '与智能AI进行深度对话，支持多轮交互和上下文记忆', href: '/new-chat', color: 'from-purple-500 to-pink-500' },
   { icon: <FaMagic />, title: 'AI图像生成', description: '输入描述即可生成精美图片，支持多种艺术风格', href: '/ai-ig', color: 'from-blue-500 to-cyan-500' },
   { icon: <FaRocket />, title: 'AI视频生成', description: '文字描述快速生成视频，支持多种时长和尺寸', href: '/ai-v', color: 'from-orange-500 to-red-500' },
 ];

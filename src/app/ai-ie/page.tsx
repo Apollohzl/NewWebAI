@@ -145,22 +145,30 @@ export default function ImageEditPage() {
         (requestBody as any).negative_prompt = negativePrompt.trim();
       }
 
-      const response = await fetch('https://gen.pollinations.ai/prompt', {
-        method: 'POST',
+      const apiKey = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
+      
+      const url = new URL(`https://gen.pollinations.ai/image/${encodeURIComponent(prompt.trim())}`);
+      url.searchParams.append('image', finalImageUrl);
+      url.searchParams.append('strength', strength.toString());
+      url.searchParams.append('seed', seed.toString());
+      if (negativePrompt.trim()) {
+        url.searchParams.append('negative_prompt', negativePrompt.trim());
+      }
+
+      const response = await fetch(url.toString(), {
+        method: 'GET',
         headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody)
+          'Authorization': `Bearer ${apiKey}`
+        }
       });
 
-      const data = await response.json();
-
-      if (data.url) {
-        setEditedImage(data.url);
-      } else if (data.error) {
-        throw new Error(data.error.message || '编辑失败');
+      if (response.ok) {
+        const blob = await response.blob();
+        const imageUrl = URL.createObjectURL(blob);
+        setEditedImage(imageUrl);
       } else {
-        throw new Error('编辑失败');
+        const errorData = await response.json();
+        throw new Error(errorData.error?.message || '编辑失败');
       }
     } catch (error: any) {
       console.error('Edit error:', error);

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import AdComponent from '@/components/AdComponent';
 
 interface VideoModel {
   name: string;
@@ -258,6 +259,10 @@ export default function VideoGenerationPage() {
           <div className="w-20"></div>
         </div>
       </header>
+
+      <div className="max-w-5xl mx-auto px-4">
+        <AdComponent />
+      </div>
 
       <div className="max-w-5xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

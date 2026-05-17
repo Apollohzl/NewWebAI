@@ -1,19 +1,24 @@
-import { FaMagic, FaComments, FaChartPie, FaImage, FaCode, FaRobot } from 'react-icons/fa';
+'use client';
+
 import Link from 'next/link';
-import AdPlacement from '@/components/AdPlacement';
+import { useState, useEffect, useRef } from 'react';
+import AuthButtons from '@/components/AuthButtons';
+import AdComponent from '@/components/AdComponent';
+import { FaRobot, FaMagic, FaPalette, FaVideo, FaEdit, FaInfinity, FaSparkles, FaRocket } from 'react-icons/fa';
+import { motion, AnimatePresence, useInView } from 'framer-motion';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'AI 工具箱 - NewWebAI | 智能AI工具集',
-  description: 'NewWebAI提供一整套AI驱动的专业工具，包括AI内容生成器、AI图像生成、数据分析等，助力您的工作与创作。',
-  keywords: 'AI工具, 人工智能工具, AI生成器, AI图像生成, AI内容生成, 智能工具箱, AI应用',
+  title: 'AI 工具箱 - 墨希 | Moxi',
+  description: '墨希の工作室提供一整套AI驱动的专业工具，包括AI对话、图像生成、视频生成等，助力您的工作与创作。',
+  keywords: 'AI工具, 人工智能工具, AI对话, AI图像生成, AI视频生成, 智能工具箱, AI应用, Moxi, 墨希',
   openGraph: {
-    title: 'AI 工具箱 - NewWebAI | 智能AI工具集',
-    description: 'NewWebAI提供一整套AI驱动的专业工具，包括AI内容生成器、AI图像生成、数据分析等，助力您的工作与创作。',
+    title: 'AI 工具箱 - 墨希 | Moxi',
+    description: '墨希の工作室提供一整套AI驱动的专业工具，包括AI对话、图像生成、视频生成等，助力您的工作与创作。',
     type: 'website',
     locale: 'zh_CN',
     url: 'https://hzliflow.ken520.top/ai-tools',
-    siteName: 'NewWebAI',
+    siteName: '墨希 | Moxi',
     images: [
       {
         url: 'https://hzliflow.ken520.top/logo.png',
@@ -25,8 +30,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'AI 工具箱 - NewWebAI | 智能AI工具集',
-    description: 'NewWebAI提供一整套AI驱动的专业工具，包括AI内容生成器、AI图像生成、数据分析等，助力您的工作与创作。',
+    title: 'AI 工具箱 - 墨希 | Moxi',
+    description: '墨希の工作室提供一整套AI驱动的专业工具，包括AI对话、图像生成、视频生成等，助力您的工作与创作。',
   },
   robots: {
     index: true,
@@ -37,219 +42,498 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AIToolsPage() {
-  const tools = [
-    {
-      id: 1,
-      title: 'AI内容生成器',
-      description: '自动生成高质量文章、博客和营销内容',
-      icon: <FaMagic className="text-3xl text-purple-600" />,
-      category: '内容创作',
-      link: '/ai-p'
-    },
-    {
-      id: 2,
-      title: 'AI图像生成',
-      description: '基于文本描述生成高质量图像',
-      icon: <FaImage className="text-3xl text-pink-600" />,
-      category: '创意设计',
-      link: '/ai-p'
-    }
-  ];
+interface Tool {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  href: string;
+  color: string;
+  category: string;
+}
 
-  const features = [
-    '基于最新的AI模型',
-    '实时处理和分析',
-    '多语言支持',
-    '云端安全存储',
-    '个性化定制',
-    'API接口访问'
-  ];
+interface Feature {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  color: string;
+}
+
+const tools: Tool[] = [
+  { 
+    icon: <FaRobot />, 
+    title: 'AI对话助手', 
+    description: '与智能AI进行深度对话，支持多模型切换、上下文记忆和推理能力', 
+    href: '/new-chat', 
+    color: 'from-purple-500 to-pink-500',
+    category: '对话交互'
+  },
+  { 
+    icon: <FaMagic />, 
+    title: 'AI图像生成', 
+    description: '输入描述即可生成精美图片，支持多种艺术风格和尺寸设置', 
+    href: '/ai-ig', 
+    color: 'from-blue-500 to-cyan-500',
+    category: '创意设计'
+  },
+  { 
+    icon: <FaEdit />, 
+    title: 'AI图像编辑', 
+    description: '对已有图像进行智能编辑，支持创意修改和风格转换', 
+    href: '/ai-ie', 
+    color: 'from-green-500 to-emerald-500',
+    category: '创意设计'
+  },
+  { 
+    icon: <FaVideo />, 
+    title: 'AI视频生成', 
+    description: '文字描述快速生成视频，支持多种时长和画面比例', 
+    href: '/ai-v', 
+    color: 'from-orange-500 to-red-500',
+    category: '视频创作'
+  },
+];
+
+const features: Feature[] = [
+  { icon: <FaSparkles className="text-4xl" />, title: '前沿模型', description: '集成最新AI模型，提供最先进的生成能力', color: 'from-purple-500 to-pink-500' },
+  { icon: <FaRocket className="text-4xl" />, title: '极速响应', description: '高性能服务器，提供流畅的使用体验', color: 'from-blue-500 to-cyan-500' },
+  { icon: <FaInfinity className="text-4xl" />, title: '无限创意', description: '激发您的想象力，释放无限创作可能', color: 'from-orange-500 to-red-500' },
+];
+
+const ParticleBackground = () => {
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {[...Array(30)].map((_, i) => (
+        <motion.div
+          key={i}
+          className="absolute w-2 h-2 bg-purple-400 rounded-full opacity-20"
+          initial={{
+            x: Math.random() * 100 + '%',
+            y: Math.random() * 100 + '%',
+          }}
+          animate={{
+            x: [
+              Math.random() * 100 + '%',
+              Math.random() * 100 + '%',
+              Math.random() * 100 + '%',
+            ],
+            y: [
+              Math.random() * 100 + '%',
+              Math.random() * 100 + '%',
+              Math.random() * 100 + '%',
+            ],
+            opacity: [0.1, 0.3, 0.1],
+          }}
+          transition={{
+            duration: Math.random() * 10 + 15,
+            repeat: Infinity,
+            ease: 'linear',
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
+const FloatingOrb = ({ color, size, top, left, delay }: { color: string; size: string; top: string; left: string; delay: number }) => (
+  <motion.div
+    className={`absolute ${size} ${color} rounded-full blur-3xl opacity-20`}
+    style={{ top, left }}
+    animate={{
+      y: [-30, 30, -30],
+      x: [-20, 20, -20],
+      scale: [1, 1.1, 1],
+    }}
+    transition={{
+      duration: 8,
+      repeat: Infinity,
+      delay,
+      ease: 'easeInOut',
+    }}
+  />
+);
+
+const ToolCard = ({ tool, index }: { tool: Tool; index: number }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const isInView = useInView(ref, { once: true, margin: '-50px' });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-blue-100">
-      {/* AI工具导航 */}
-      <nav className="bg-white shadow-sm">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <Link href="/" className="flex items-center space-x-2">
-            <span className="text-xl font-bold text-blue-600">NewWebAI</span>
-          </Link>
-          <div className="hidden md:flex space-x-6">
-            <Link href="/" className="text-black hover:text-blue-600">首页</Link>
-            <Link href="/blog" className="text-black hover:text-blue-600">博客</Link>
-            <Link href="/store" className="text-black hover:text-blue-600">产品</Link>
-            <Link href="/ai-tools" className="text-blue-600 font-medium">AI工具</Link>
-            <Link href="/api-docs" className="text-black hover:text-blue-600">API</Link>
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={isInView ? { opacity: 1, scale: 1 } : {}}
+      transition={{ duration: 0.5, delay: index * 0.15 }}
+      whileHover={{ y: -5 }}
+    >
+      <Link href={tool.href}>
+        <div className="group relative bg-gray-900/80 backdrop-blur-xl border border-gray-700/50 rounded-2xl overflow-hidden hover:border-purple-500/50 transition-all duration-300">
+          <div className={`absolute inset-0 bg-gradient-to-br ${tool.color} opacity-0 group-hover:opacity-10 transition-opacity duration-300`}></div>
+          <div className="p-8">
+            <div className="flex items-center justify-between mb-4">
+              <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium bg-gradient-to-r ${tool.color} text-white`}>
+                {tool.category}
+              </span>
+            </div>
+            <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${tool.color} flex items-center justify-center text-white text-2xl mb-5`}>
+              {tool.icon}
+            </div>
+            <h3 className="text-xl font-bold text-white mb-3 group-hover:text-purple-400 transition-colors">{tool.title}</h3>
+            <p className="text-gray-400 mb-4">{tool.description}</p>
+            <span className="text-purple-400 font-medium group-hover:translate-x-2 transition-transform inline-block">
+              立即体验 →
+            </span>
           </div>
         </div>
-      </nav>
+      </Link>
+    </motion.div>
+  );
+};
 
-              {/* 标题区域 */}
-              <div className="container mx-auto px-4 py-16">
-                <div className="text-center max-w-3xl mx-auto mb-16">
-                  <h1 className="text-4xl md:text-5xl font-bold text-black mb-6">
-                    智能 <span className="text-blue-600">AI工具箱</span>
-                  </h1>
-                  <p className="text-xl text-black">
-                    NewWebAI提供一整套AI驱动的专业工具，助力您的工作与创作
-                  </p>
-                </div>
-      
-                {/* 页面顶部广告 */}
-                <AdPlacement id="ezoic-pub-ad-placeholder-top" className="mb-8" />
-      
-                {/* 特性展示 */}
-                <div className="bg-white rounded-2xl shadow-lg p-8 mb-16">          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-3xl font-bold text-black mb-6">强大的AI能力</h2>
-              <p className="text-black mb-8">
-                我们的AI工具集成了最新的机器学习模型，能够处理各种复杂的任务，从内容生成到数据分析，全面提升工作效率。
-              </p>
-              <div className="grid grid-cols-2 gap-4">
-                {features.map((feature, index) => (
-                  <div key={index} className="flex items-center">
-                    <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    {feature}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl p-8 text-white">
-              <h3 className="text-2xl font-bold mb-4">AI性能指标</h3>
-              <div className="space-y-6">
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span>处理速度</span>
-                    <span>99.9%</span>
-                  </div>
-                  <div className="w-full bg-blue-400/30 rounded-full h-2.5">
-                    <div className="bg-white h-2.5 rounded-full" style={{ width: '95%' }}></div>
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span>准确率</span>
-                    <span>98.7%</span>
-                  </div>
-                  <div className="w-full bg-blue-400/30 rounded-full h-2.5">
-                    <div className="bg-white h-2.5 rounded-full" style={{ width: '98%' }}></div>
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span>可用性</span>
-                    <span>99.95%</span>
-                  </div>
-                  <div className="w-full bg-blue-400/30 rounded-full h-2.5">
-                    <div className="bg-white h-2.5 rounded-full" style={{ width: '100%' }}></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+const FeatureCard = ({ feature, index }: { feature: Feature; index: number }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const isInView = useInView(ref, { once: true, margin: '-50px' });
 
-        {/* 工具列表 */}
-        <div className="mb-16">
-                        <h2 className="text-3xl font-bold text-center text-black mb-12">我们的AI工具</h2>
-                        <AdPlacement id="ezoic-pub-ad-placeholder-mid" className="mb-8" />
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {tools.map((tool) => (
-              <Link href={tool.link} key={tool.id}>
-                <div 
-                  className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition cursor-pointer"
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, y: 50 }}
+      animate={isInView ? { opacity: 1, y: 0 } : {}}
+      transition={{ duration: 0.5, delay: index * 0.1 }}
+      whileHover={{ y: -10, scale: 1.02 }}
+      className="relative group"
+    >
+      <div className="absolute inset-0 bg-gradient-to-br ${feature.color} rounded-2xl blur-xl opacity-0 group-hover:opacity-30 transition-opacity duration-500"></div>
+      <div className="relative bg-gray-900/80 backdrop-blur-xl border border-gray-700/50 rounded-2xl p-8 hover:border-purple-500/50 transition-all duration-300">
+        <motion.div
+          className={`w-16 h-16 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center text-white mb-6`}
+          whileHover={{ rotate: 360 }}
+          transition={{ duration: 0.5 }}
+        >
+          {feature.icon}
+        </motion.div>
+        <h3 className="text-xl font-bold text-white mb-3">{feature.title}</h3>
+        <p className="text-gray-400 leading-relaxed">{feature.description}</p>
+      </div>
+    </motion.div>
+  );
+};
+
+export default function AIToolsPage() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-gray-950 text-white overflow-x-hidden">
+      <ParticleBackground />
+      <FloatingOrb color="bg-purple-600" size="w-96 h-96" top="10%" left="5%" delay={0} />
+      <FloatingOrb color="bg-blue-600" size="w-80 h-80" top="60%" left="80%" delay={2} />
+      <FloatingOrb color="bg-pink-600" size="w-72 h-72" top="30%" left="60%" delay={4} />
+
+      <motion.nav
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          scrolled ? 'bg-gray-950/90 backdrop-blur-xl border-b border-gray-800/50' : 'bg-transparent'
+        }`}
+        initial={{ y: -100 }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <div className="container mx-auto px-4 lg:px-8">
+          <div className="flex justify-between items-center h-16 md:h-20">
+            <motion.div
+              className="flex items-center space-x-3"
+              whileHover={{ scale: 1.05 }}
+            >
+              <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-purple-500">
+                <img src="/logo.png" alt="Moxi" className="w-full h-full object-cover" />
+              </div>
+              <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                Moxi
+              </span>
+            </motion.div>
+
+            <div className="hidden md:flex items-center space-x-8">
+              {['首页', 'AI工具', '博客', '产品', 'API文档', '关于'].map((item, i) => (
+                <motion.div
+                  key={item}
+                  initial={{ opacity: 0, y: -20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.1 }}
                 >
-                  <div className="p-6">
-                    <div className="flex justify-between items-start mb-4">
-                      <div>
-                        <span className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full mb-2">
-                          {tool.category}
-                        </span>
-                        <h3 className="text-xl font-bold text-black">{tool.title}</h3>
-                      </div>
-                      <div className="p-3 bg-gray-100 rounded-lg">
-                        {tool.icon}
-                      </div>
-                    </div>
-                    <p className="text-black mb-6">{tool.description}</p>
-                    <button className="w-full bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition">
-                      立即使用
-                    </button>
-                  </div>
+                  <Link
+                    href={item === '首页' ? '/' : item === 'AI工具' ? '/ai-tools' : `/${item.toLowerCase().replace(' ', '-')}`}
+                    className={`text-gray-300 hover:text-white transition-colors relative group ${item === 'AI工具' ? 'text-white font-medium' : ''}`}
+                  >
+                    {item}
+                    <span className={`absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-300 ${item === 'AI工具' ? 'w-full' : 'group-hover:w-full'}`}></span>
+                  </Link>
+                </motion.div>
+              ))}
+            </div>
+
+            <div className="hidden md:block">
+              <AuthButtons />
+            </div>
+
+            <div className="flex items-center gap-3 md:hidden">
+              <AuthButtons />
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="text-white p-2"
+              >
+                <div className="w-6 h-5 flex flex-col justify-between">
+                  <motion.span
+                    animate={mobileMenuOpen ? { rotate: 45, y: 9 } : { rotate: 0, y: 0 }}
+                    className="w-full h-0.5 bg-white origin-center"
+                  />
+                  <motion.span
+                    animate={mobileMenuOpen ? { opacity: 0 } : { opacity: 1 }}
+                    className="w-full h-0.5 bg-white"
+                  />
+                  <motion.span
+                    animate={mobileMenuOpen ? { rotate: -45, y: -9 } : { rotate: 0, y: 0 }}
+                    className="w-full h-0.5 bg-white origin-center"
+                  />
                 </div>
-              </Link>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="md:hidden bg-gray-900/95 backdrop-blur-xl border-t border-gray-800"
+            >
+              <div className="container mx-auto px-4 py-4 space-y-3">
+                {['首页', 'AI工具', '博客', '产品', 'API文档', '关于'].map((item) => (
+                  <Link
+                    key={item}
+                    href={item === '首页' ? '/' : item === 'AI工具' ? '/ai-tools' : `/${item.toLowerCase().replace(' ', '-')}`}
+                    className={`block text-gray-300 hover:text-white py-2 ${item === 'AI工具' ? 'text-white font-medium' : ''}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {item}
+                  </Link>
+                ))}
+                <div className="pt-3 border-t border-gray-800">
+                  <AuthButtons />
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.nav>
+
+      <section className="relative pt-32 pb-20">
+        <div className="container mx-auto px-4 lg:px-8 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="mb-6"
+          >
+            <motion.div
+              className="inline-flex items-center px-4 py-2 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-sm"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.3, type: 'spring' }}
+            >
+              <FaInfinity className="mr-2" />
+              探索AI的无限可能
+            </motion.div>
+          </motion.div>
+
+          <motion.h1
+            className="text-5xl md:text-6xl lg:text-7xl font-black mb-6 leading-tight"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.2 }}
+          >
+            <span className="bg-gradient-to-r from-white via-gray-200 to-white bg-clip-text text-transparent">
+              AI工具箱
+            </span>
+          </motion.h1>
+
+          <motion.p
+            className="text-xl md:text-2xl text-gray-400 max-w-3xl mx-auto mb-10 leading-relaxed"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.4 }}
+          >
+            <span className="text-white">墨希の工作室</span> 打造的专业AI工具集合
+            <br className="hidden md:block" />
+            融合前沿AI技术，满足您的各种创作需求
+          </motion.p>
+        </div>
+      </section>
+
+      <section className="py-12">
+        <div className="container mx-auto px-4 lg:px-8">
+          <AdComponent />
+        </div>
+      </section>
+
+      <section className="py-20 relative">
+        <div className="container mx-auto px-4 lg:px-8">
+          <motion.div
+            className="text-center mb-16"
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="text-4xl md:text-5xl font-bold mb-4">
+              <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                核心工具
+              </span>
+            </h2>
+            <p className="text-gray-400 text-lg max-w-2xl mx-auto">
+              探索我们精心打造的AI工具，开启您的智能创作之旅
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {tools.map((tool, index) => (
+              <ToolCard key={index} tool={tool} index={index} />
             ))}
           </div>
-          {/* 工具列表后的广告 */}
-          <AdPlacement id="ezoic-pub-ad-placeholder-after-tools" className="mt-8" />
         </div>
+      </section>
 
-        {/* 应用场景 */}
-        <div className="bg-white rounded-2xl shadow-lg p-8 mb-16">
-                        <h2 className="text-3xl font-bold text-center text-black mb-12">应用场景</h2>          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="text-center p-6">
-              <div className="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
-                <FaMagic className="text-purple-600 text-2xl" />
-              </div>
-              <h3 className="text-xl font-bold text-black mb-3">内容创作</h3>
-              <p className="text-black">
-                借助AI内容生成工具，快速创建高质量文章、博客和营销内容
-              </p>
-            </div>
-            <div className="text-center p-6">
-              <div className="bg-pink-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
-                <FaImage className="text-pink-600 text-2xl" />
-              </div>
-              <h3 className="text-xl font-bold text-black mb-3">创意设计</h3>
-              <p className="text-black">
-                利用AI图像生成工具，将文本描述转化为高质量图像和创意作品
-              </p>
-            </div>
+      <section className="py-20 relative">
+        <div className="container mx-auto px-4 lg:px-8">
+          <motion.div
+            className="text-center mb-16"
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="text-4xl md:text-5xl font-bold mb-4">
+              <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
+                为什么选择我们
+              </span>
+            </h2>
+            <p className="text-gray-400 text-lg max-w-2xl mx-auto">
+              专业、可靠、高效，为您的创作保驾护航
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {features.map((feature, index) => (
+              <FeatureCard key={index} feature={feature} index={index} />
+            ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* 页脚 */}
-      <footer className="bg-gray-900 text-white py-12">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+      <section className="py-20 relative">
+        <div className="container mx-auto px-4 lg:px-8">
+          <motion.div
+            className="relative bg-gradient-to-br from-purple-900/50 to-pink-900/50 rounded-3xl p-12 text-center overflow-hidden"
+            initial={{ opacity: 0, scale: 0.95 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+          >
+            <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PHBhdGggZD0iTTM2IDM0djItSDI0di0yaDEyek0zNiAyNHYySDI0di0yaDEyeiIvPjwvZz48L2c+PC9zdmc+')] opacity-30"></div>
+            <div className="relative z-10">
+              <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
+                准备好开始了吗？
+              </h2>
+              <p className="text-xl text-gray-300 mb-8 max-w-2xl mx-auto">
+                加入墨希，体验前沿AI技术带来的无限可能
+              </p>
+              <div className="flex flex-col sm:flex-row justify-center gap-4">
+                <Link href="/new-chat">
+                  <motion.button
+                    className="px-8 py-4 bg-white text-purple-900 font-semibold rounded-full hover:bg-gray-100 transition-all"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <span className="flex items-center gap-2">
+                      <FaRocket />
+                      立即体验
+                    </span>
+                  </motion.button>
+                </Link>
+                <Link href="/">
+                  <motion.button
+                    className="px-8 py-4 bg-transparent text-white font-semibold rounded-full border-2 border-white/30 hover:border-white/60 transition-all"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    返回首页
+                  </motion.button>
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      <section className="py-12">
+        <div className="container mx-auto px-4 lg:px-8">
+          <AdComponent />
+        </div>
+      </section>
+
+      <footer className="bg-gray-900/50 border-t border-gray-800">
+        <div className="container mx-auto px-4 lg:px-8 py-16">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
             <div>
-              <h4 className="text-lg font-semibold mb-4">NewWebAI</h4>
-              <p className="text-black">
-                由小黄の数字宇宙工作室打造的智能AI平台，为您的业务提供智能化解决方案。
+              <div className="flex items-center space-x-3 mb-6">
+                <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-purple-500">
+                  <img src="/logo.png" alt="Moxi" className="w-full h-full object-cover" />
+                </div>
+                <span className="text-xl font-bold">Moxi</span>
+              </div>
+              <p className="text-gray-400 leading-relaxed">
+                墨希の工作室打造的智能AI平台，为您的业务提供智能化解决方案。
               </p>
             </div>
             <div>
-              <h4 className="text-lg font-semibold mb-4">产品</h4>
-              <ul className="space-y-2 text-black">
-                <li><a href="#" className="hover:text-white transition">AI博客</a></li>
-                <li><a href="#" className="hover:text-white transition">智能电商</a></li>
-                <li><a href="#" className="hover:text-white transition">数据分析</a></li>
-                <li><a href="#" className="hover:text-white transition">API服务</a></li>
+              <h4 className="text-white font-semibold mb-4">产品</h4>
+              <ul className="space-y-3">
+                {['AI对话', 'AI图像生成', 'AI图像编辑', 'AI视频生成'].map((item) => (
+                  <li key={item}>
+                    <Link href="/ai-tools" className="text-gray-400 hover:text-purple-400 transition-colors">
+                      {item}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
             <div>
-              <h4 className="text-lg font-semibold mb-4">公司</h4>
-              <ul className="space-y-2 text-black">
-                <li><a href="#" className="hover:text-white transition">关于我们</a></li>
-                <li><a href="#" className="hover:text-white transition">团队</a></li>
-                <li><a href="#" className="hover:text-white transition">新闻</a></li>
-                <li><a href="#" className="hover:text-white transition">合作伙伴</a></li>
+              <h4 className="text-white font-semibold mb-4">资源</h4>
+              <ul className="space-y-3">
+                {['API文档', '使用指南', '技术博客', '社区支持'].map((item) => (
+                  <li key={item}>
+                    <Link href="/api-docs" className="text-gray-400 hover:text-purple-400 transition-colors">
+                      {item}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
             <div>
-              <h4 className="text-lg font-semibold mb-4">联系我们</h4>
-              <ul className="space-y-2 text-black">
-                <li>邮箱: contact@newwebai.com</li>
-                <li>网址: https://hzliflow.ken520.top/</li>
-                <li>公司: 小黄の数字宇宙工作室</li>
+              <h4 className="text-white font-semibold mb-4">联系方式</h4>
+              <ul className="space-y-3 text-gray-400">
+                <li>邮箱: 959855534@qq.com</li>
+                <li>网址: hzliflow.ken520.top</li>
+                <li>公司: 墨希の工作室</li>
               </ul>
             </div>
           </div>
-          <div className="border-t border-gray-300 mt-12 pt-8 text-center text-black">
-            <p>© 2025 小黄の数字宇宙工作室. 保留所有权利. NewWebAI 是我们的智能AI平台.</p>
+          <div className="border-t border-gray-800 mt-12 pt-8 text-center text-gray-500">
+            <p>© 2025 墨希の工作室. 保留所有权利.</p>
           </div>
         </div>
       </footer>

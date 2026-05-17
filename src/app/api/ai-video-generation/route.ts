@@ -22,11 +22,9 @@ export async function POST(request: Request) {
     if (seed && seed !== -1) params.set('seed', seed.toString());
     if (audio) params.set('audio', 'true');
 
-    Object.keys(rest).forEach(key => {
-      if (key.startsWith('image[')) {
-        params.set(key, rest[key]);
-      }
-    });
+    if (requestBody.image) {
+      params.set('image', requestBody.image);
+    }
 
     const response = await fetch(`https://gen.pollinations.ai/video/${encodeURIComponent(prompt)}?${params.toString()}`, {
       method: 'GET',

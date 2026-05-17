@@ -17,6 +17,7 @@ interface ReferenceImage {
   previewUrl: string;
   url: string | null;
   status: 'uploading' | 'success' | 'error';
+  position: 'first' | 'last';
 }
 
 export default function VideoGenerationPage() {
@@ -93,64 +94,75 @@ export default function VideoGenerationPage() {
     setHeight(ratio.h);
   };
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>, position: 'first' | 'last') => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    for (const file of Array.from(files)) {
-      if (!file.type.startsWith('image/')) {
-        alert('请上传图片文件');
-        continue;
+    const file = files[0];
+    
+    if (!file.type.startsWith('image/')) {
+      alert('请上传图片文件');
+      e.target.value = '';
+      return;
+    }
+    
+    if (file.size > 10 * 1024 * 1024) {
+      alert('文件大小不能超过 10MB');
+      e.target.value = '';
+      return;
+    }
+
+    const existingImage = referenceImages.find(img => img.position === position);
+    if (existingImage) {
+      if (existingImage.previewUrl && existingImage.previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(existingImage.previewUrl);
       }
-      
-      if (file.size > 10 * 1024 * 1024) {
-        alert('文件大小不能超过 10MB');
-        continue;
-      }
+      setReferenceImages(prev => prev.filter(img => img.position !== position));
+    }
 
-      const previewUrl = URL.createObjectURL(file);
-      const id = Date.now() + Math.random().toString(36).substr(2, 9);
-      
-      setReferenceImages(prev => [...prev, {
-        id,
-        file,
-        previewUrl,
-        url: null,
-        status: 'uploading'
-      }]);
+    const previewUrl = URL.createObjectURL(file);
+    const id = Date.now() + Math.random().toString(36).substr(2, 9);
+    
+    setReferenceImages(prev => [...prev, {
+      id,
+      file,
+      previewUrl,
+      url: null,
+      status: 'uploading',
+      position
+    }]);
 
-      try {
-        const formData = new FormData();
-        formData.append('file', file);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
 
-        const response = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData
-        });
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData
+      });
 
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success) {
-            setReferenceImages(prev => prev.map(img => 
-              img.id === id 
-                ? { ...img, url: result.data.url, status: 'success' }
-                : img
-            ));
-          } else {
-            throw new Error(result.error);
-          }
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success) {
+          setReferenceImages(prev => prev.map(img => 
+            img.id === id 
+              ? { ...img, url: result.data.url, status: 'success' }
+              : img
+          ));
         } else {
-          throw new Error('上传失败');
+          throw new Error(result.error);
         }
-      } catch (error) {
-        console.error('上传错误:', error);
-        setReferenceImages(prev => prev.map(img => 
-          img.id === id 
-            ? { ...img, status: 'error' }
-            : img
-        ));
-        alert(`${file.name} 上传失败: ` + (error as Error).message);
+      } else {
+        throw new Error('上传失败');
       }
+    } catch (error) {
+      console.error('上传错误:', error);
+      setReferenceImages(prev => prev.map(img => 
+        img.id === id 
+          ? { ...img, status: 'error' }
+          : img
+      ));
+      alert(`${file.name} 上传失败: ` + (error as Error).message);
     }
 
     e.target.value = '';
@@ -195,11 +207,18 @@ export default function VideoGenerationPage() {
       if (supportsReferenceImages && referenceImages.length > 0) {
         const successImages = referenceImages.filter(img => img.status === 'success' && img.url);
         if (successImages.length > 0) {
-          successImages.forEach((img, index) => {
-            if (img.url) {
-              requestBody[`image[${index}]`] = img.url;
-            }
-          });
+          const firstFrame = successImages.find(img => img.position === 'first');
+          const lastFrame = successImages.find(img => img.position === 'last');
+          const imageUrls: string[] = [];
+          if (firstFrame?.url) {
+            imageUrls.push(firstFrame.url);
+          }
+          if (lastFrame?.url) {
+            imageUrls.push(lastFrame.url);
+          }
+          if (imageUrls.length > 0) {
+            requestBody.image = imageUrls.join(',');
+          }
         }
       }
 
@@ -371,60 +390,112 @@ export default function VideoGenerationPage() {
                 <label className="block text-sm font-semibold text-gray-700 mb-3">
                   参考图像
                 </label>
-                <div className="space-y-4">
-                  <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                      <svg className="w-8 h-8 mb-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                      </svg>
-                      <p className="mb-1 text-sm text-gray-500">
-                        点击选择或拖拽上传图片（支持多选）
-                      </p>
-                      <p className="text-xs text-gray-400">PNG, JPG, GIF 最大 10MB/张</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-2">
+                      <span className="w-6 h-6 bg-green-500 text-white text-xs rounded-full flex items-center justify-center font-bold">1</span>
+                      <span className="text-sm font-medium text-gray-700">首帧图像</span>
                     </div>
-                    <input
-                      type="file"
-                      className="hidden"
-                      accept="image/*"
-                      multiple
-                      onChange={handleFileSelect}
-                    />
-                  </label>
-
-                  {referenceImages.length > 0 && (
-                    <div className="grid grid-cols-3 gap-3">
-                      {referenceImages.map(img => (
-                        <div key={img.id} className="relative aspect-video">
-                          <img
-                            src={img.previewUrl}
-                            alt="Reference"
-                            className="w-full h-full object-cover rounded-lg"
-                          />
-                          <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity rounded-lg">
-                            <button
-                              onClick={() => removeReferenceImage(img.id)}
-                              className="text-white hover:text-red-400 text-xl"
-                            >
-                              ×
-                            </button>
-                          </div>
-                          {img.status === 'uploading' && (
-                            <div className="absolute inset-0 bg-black bg-opacity-60 flex items-center justify-center rounded-lg">
-                              <svg className="animate-spin h-6 w-6 text-white" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                              </svg>
-                            </div>
-                          )}
-                          {img.status === 'error' && (
-                            <div className="absolute inset-0 bg-red-500 bg-opacity-60 flex items-center justify-center rounded-lg">
-                              <span className="text-white text-sm">上传失败</span>
-                            </div>
-                          )}
+                    {referenceImages.find(img => img.position === 'first') ? (
+                      <div className="relative aspect-video">
+                        <img
+                          src={referenceImages.find(img => img.position === 'first')!.previewUrl}
+                          alt="First frame"
+                          className="w-full h-full object-cover rounded-lg border-2 border-green-400"
+                        />
+                        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity rounded-lg">
+                          <button
+                            onClick={() => removeReferenceImage(referenceImages.find(img => img.position === 'first')!.id)}
+                            className="text-white hover:text-red-400 text-xl"
+                          >
+                            ×
+                          </button>
                         </div>
-                      ))}
+                        {referenceImages.find(img => img.position === 'first')?.status === 'uploading' && (
+                          <div className="absolute inset-0 bg-black bg-opacity-60 flex items-center justify-center rounded-lg">
+                            <svg className="animate-spin h-6 w-6 text-white" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                          </div>
+                        )}
+                        {referenceImages.find(img => img.position === 'first')?.status === 'error' && (
+                          <div className="absolute inset-0 bg-red-500 bg-opacity-60 flex items-center justify-center rounded-lg">
+                            <span className="text-white text-sm">上传失败</span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-green-300 rounded-lg cursor-pointer bg-green-50 hover:bg-green-100 transition-colors">
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                          <svg className="w-8 h-8 mb-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                          </svg>
+                          <p className="mb-1 text-sm text-green-600">点击上传首帧图片</p>
+                          <p className="text-xs text-green-400">PNG, JPG, GIF 最大 10MB</p>
+                        </div>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleFileSelect}
+                        />
+                      </label>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-2">
+                      <span className="w-6 h-6 bg-blue-500 text-white text-xs rounded-full flex items-center justify-center font-bold">2</span>
+                      <span className="text-sm font-medium text-gray-700">尾帧图像</span>
                     </div>
-                  )}
+                    {referenceImages.find(img => img.position === 'last') ? (
+                      <div className="relative aspect-video">
+                        <img
+                          src={referenceImages.find(img => img.position === 'last')!.previewUrl}
+                          alt="Last frame"
+                          className="w-full h-full object-cover rounded-lg border-2 border-blue-400"
+                        />
+                        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity rounded-lg">
+                          <button
+                            onClick={() => removeReferenceImage(referenceImages.find(img => img.position === 'last')!.id)}
+                            className="text-white hover:text-red-400 text-xl"
+                          >
+                            ×
+                          </button>
+                        </div>
+                        {referenceImages.find(img => img.position === 'last')?.status === 'uploading' && (
+                          <div className="absolute inset-0 bg-black bg-opacity-60 flex items-center justify-center rounded-lg">
+                            <svg className="animate-spin h-6 w-6 text-white" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                          </div>
+                        )}
+                        {referenceImages.find(img => img.position === 'last')?.status === 'error' && (
+                          <div className="absolute inset-0 bg-red-500 bg-opacity-60 flex items-center justify-center rounded-lg">
+                            <span className="text-white text-sm">上传失败</span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-blue-300 rounded-lg cursor-pointer bg-blue-50 hover:bg-blue-100 transition-colors">
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                          <svg className="w-8 h-8 mb-2 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                          </svg>
+                          <p className="mb-1 text-sm text-blue-600">点击上传尾帧图片</p>
+                          <p className="text-xs text-blue-400">PNG, JPG, GIF 最大 10MB</p>
+                        </div>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleFileSelect}
+                        />
+                      </label>
+                    )}
+                  </div>
                 </div>
               </div>
             )}

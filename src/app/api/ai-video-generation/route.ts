@@ -1,17 +1,11 @@
 import { NextResponse } from 'next/server';
 
-export async function GET(request: Request) {
+export async function POST(request: Request) {
   try {
     const apiKey = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
-    const url = new URL(request.url);
-    const prompt = url.searchParams.get('prompt');
-    const model = url.searchParams.get('model');
-    const duration = url.searchParams.get('duration');
-    const aspectRatio = url.searchParams.get('aspectRatio');
-    const seed = url.searchParams.get('seed');
-    const audio = url.searchParams.get('audio');
-    const image0 = url.searchParams.get('image[0]');
-    const image1 = url.searchParams.get('image[1]');
+    const requestBody = await request.json();
+
+    const { prompt, model, width, height, duration, seed, audio, ...rest } = requestBody;
 
     if (!prompt) {
       return NextResponse.json(
@@ -22,12 +16,17 @@ export async function GET(request: Request) {
 
     const params = new URLSearchParams();
     if (model) params.set('model', model);
-    if (duration) params.set('duration', duration);
-    if (aspectRatio) params.set('aspectRatio', aspectRatio);
-    if (seed) params.set('seed', seed);
-    if (audio === 'true') params.set('audio', 'true');
-    if (image0) params.set('image[0]', image0);
-    if (image1) params.set('image[1]', image1);
+    if (width) params.set('width', width.toString());
+    if (height) params.set('height', height.toString());
+    if (duration) params.set('duration', duration.toString());
+    if (seed && seed !== -1) params.set('seed', seed.toString());
+    if (audio) params.set('audio', 'true');
+
+    Object.keys(rest).forEach(key => {
+      if (key.startsWith('image[')) {
+        params.set(key, rest[key]);
+      }
+    });
 
     const response = await fetch(`https://gen.pollinations.ai/video/${encodeURIComponent(prompt)}?${params.toString()}`, {
       method: 'GET',
@@ -41,11 +40,33 @@ export async function GET(request: Request) {
       return NextResponse.json(errorData, { status: response.status });
     }
 
+    const contentType = response.headers.get('content-type');
+    
+    if (contentType && contentType.includes('application/json')) {
+      const data = await response.json();
+      
+      if (data.b64_json) {
+        const videoData = `data:video/mp4;base64,${data.b64_json}`;
+        return NextResponse.json({
+          success: true,
+          data: {
+            url: videoData
+          }
+        });
+      }
+      
+      return NextResponse.json(data);
+    }
+
     const blob = await response.blob();
-    return new NextResponse(blob, {
-      headers: {
-        'Content-Type': 'video/mp4',
-        'Content-Disposition': 'attachment; filename="generated-video.mp4"'
+    const arrayBuffer = await blob.arrayBuffer();
+    const base64 = Buffer.from(arrayBuffer).toString('base64');
+    const videoData = `data:video/mp4;base64,${base64}`;
+    
+    return NextResponse.json({
+      success: true,
+      data: {
+        url: videoData
       }
     });
   } catch (error) {

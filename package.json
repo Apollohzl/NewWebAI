@@ -17,6 +17,7 @@
     "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.3",
     "firebase": "^12.7.0",
+    "framer-motion": "^12.38.0",
     "jsonwebtoken": "^9.0.3",
     "mermaid": "^11.14.0",
     "mysql2": "^3.22.0",

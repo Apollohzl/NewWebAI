@@ -293,39 +293,35 @@ export default function Home() {
           </div>
         </div>
 
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="md:hidden bg-gray-900/95 backdrop-blur-xl border-t border-gray-800"
-            >
-              <div className="container mx-auto px-4 py-4 space-y-3">
-                {['首页', 'AI工具', '博客', '产品', 'API文档', '关于'].map((item) => (
-                  <Link
-                    key={item}
-                    href={
-                      item === '首页' ? '/' :
-                      item === 'AI工具' ? '/ai-tools' :
-                      item === '博客' ? '/blog' :
-                      item === '产品' ? '/products' :
-                      item === 'API文档' ? '/api-docs' :
-                      '/about'
-                    }
-                    className="block text-gray-300 hover:text-white py-2"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {item}
-                  </Link>
-                ))}
-                <div className="pt-3 border-t border-gray-800">
-                  <AuthButtons />
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <motion.div
+          initial={false}
+          animate={mobileMenuOpen ? { height: 'auto', opacity: 1 } : { height: 0, opacity: 0 }}
+          transition={{ duration: 0.3 }}
+          className="md:hidden overflow-hidden bg-gray-900/95 backdrop-blur-xl border-t border-gray-800"
+        >
+          <div className="container mx-auto px-4 py-4 space-y-3">
+            {['首页', 'AI工具', '博客', '产品', 'API文档', '关于'].map((item) => (
+              <Link
+                key={item}
+                href={
+                  item === '首页' ? '/' :
+                  item === 'AI工具' ? '/ai-tools' :
+                  item === '博客' ? '/blog' :
+                  item === '产品' ? '/products' :
+                  item === 'API文档' ? '/api-docs' :
+                  '/about'
+                }
+                className="block text-gray-300 hover:text-white py-2"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                {item}
+              </Link>
+            ))}
+            <div className="pt-3 border-t border-gray-800">
+              <AuthButtons />
+            </div>
+          </div>
+        </motion.div>
       </motion.nav>
 
       <section ref={heroRef} className="relative min-h-screen flex items-center justify-center pt-20">

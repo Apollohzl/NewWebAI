@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 
 interface ApiCardProps {
   id: string;
@@ -22,19 +23,22 @@ const ApiCard: React.FC<ApiCardProps> = ({
   const isDisabled = status !== '正常';
 
   return (
-    <div className="api-card bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+    <motion.div
+      whileHover={{ y: -5, scale: 1.02 }}
+      className="api-card bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group border border-purple-100"
+    >
       <div className="p-6">
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center">
             <span className="text-3xl mr-3">{icon}</span>
-            <h3 className="text-lg font-semibold text-gray-800 group-hover:text-blue-600 transition-colors">
+            <h3 className="text-lg font-semibold text-gray-800 group-hover:text-purple-600 transition-colors">
               {name}
             </h3>
           </div>
           <span className={`px-3 py-1 rounded-full text-xs font-medium ${
             isDisabled 
-              ? 'bg-red-500 text-white' 
-              : 'bg-green-500 text-white'
+              ? 'bg-red-100 text-red-600' 
+              : 'bg-green-100 text-green-600'
           }`}>
             {status}
           </span>
@@ -56,7 +60,7 @@ const ApiCard: React.FC<ApiCardProps> = ({
           {tags.map((tag, index) => (
             <span
               key={index}
-              className="api-tag"
+              className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full hover:bg-purple-100 hover:text-purple-600 transition-colors cursor-pointer"
             >
               {tag}
             </span>
@@ -66,17 +70,17 @@ const ApiCard: React.FC<ApiCardProps> = ({
         <div className="flex gap-2">
           <Link
             href={`/api-docs/${id}`}
-            className={`flex-1 text-center py-2 px-4 rounded-lg transition-colors ${
+            className={`flex-1 text-center py-2 px-4 rounded-full transition-all shadow-sm ${
               isDisabled
-                ? 'bg-gray-300 text-gray-500 cursor-not-allowed pointer-events-none'
-                : 'bg-blue-600 text-white hover:bg-blue-700'
+                ? 'bg-gray-200 text-gray-500 cursor-not-allowed pointer-events-none'
+                : 'bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:shadow-lg hover:scale-[1.02]'
             }`}
           >
             查看
           </Link>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 };
 

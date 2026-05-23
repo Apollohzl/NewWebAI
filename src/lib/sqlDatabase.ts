@@ -92,19 +92,27 @@ export const UserQueries = {
     const id = `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
     
     await query(
-      `INSERT INTO _user (id, username, email, password, avatar, role, is_active, phoneNumber, emailVerified, mobilePhoneVerified)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO _user (id, username, email, password, salt, avatar, sessionToken, shortId, emailVerified, mobilePhoneVerified, phoneNumber, role, is_active, failed_login_attempts, last_login_at, last_login_ip, password_changed_at, ACL)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         userData.username,
         userData.email,
         userData.password,
+        userData.salt || null,
         userData.avatar || null,
+        userData.sessionToken || null,
+        userData.shortId || null,
+        userData.emailVerified !== undefined ? userData.emailVerified : false,
+        userData.mobilePhoneVerified !== undefined ? userData.mobilePhoneVerified : false,
+        userData.phoneNumber || null,
         userData.role || 'user',
         userData.isActive !== undefined ? userData.isActive : true,
-        userData.phoneNumber || null,
-        userData.emailVerified !== undefined ? userData.emailVerified : false,
-        userData.mobilePhoneVerified !== undefined ? userData.mobilePhoneVerified : false
+        userData.failedLoginAttempts !== undefined ? userData.failedLoginAttempts : 0,
+        userData.lastLoginAt || null,
+        userData.lastLoginIp || null,
+        userData.passwordChangedAt || null,
+        userData.ACL || null
       ]
     );
 

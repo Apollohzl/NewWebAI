@@ -26,19 +26,93 @@ export async function verifyPassword(password: string, hashedPassword: string, s
   // 如果有 salt，尝试使用 LeanCloud 风格验证
   if (salt) {
     console.log('----------------------------------------');
-    console.log('Trying LeanCloud SHA-1 verification...');
+    console.log('Trying LeanCloud SHA-1 verification with multiple combinations...');
     try {
-      const leanCloudHash = generateLeanCloudPasswordHash(password, salt);
-      console.log('Generated hash:', leanCloudHash);
-      console.log('Stored hash:', hashedPassword);
-      console.log('Match:', leanCloudHash === hashedPassword);
-      if (leanCloudHash === hashedPassword) {
-        console.log('✓ LeanCloud verification SUCCESS');
+      // 测试组合 1: password + salt
+      const combined1 = password + salt;
+      const hash1 = crypto.createHash('sha1').update(combined1).digest().toString('base64');
+      console.log('1. password + salt:', combined1);
+      console.log('   Hash:', hash1);
+      console.log('   Match:', hash1 === hashedPassword);
+      if (hash1 === hashedPassword) {
+        console.log('✓ Combination 1 SUCCESS');
         console.log('========================================');
         return true;
-      } else {
-        console.log('✗ LeanCloud verification FAILED');
       }
+      
+      // 测试组合 2: salt + password
+      const combined2 = salt + password;
+      const hash2 = crypto.createHash('sha1').update(combined2).digest().toString('base64');
+      console.log('2. salt + password:', combined2);
+      console.log('   Hash:', hash2);
+      console.log('   Match:', hash2 === hashedPassword);
+      if (hash2 === hashedPassword) {
+        console.log('✓ Combination 2 SUCCESS');
+        console.log('========================================');
+        return true;
+      }
+      
+      // 测试组合 3: password + ':' + salt
+      const combined3 = password + ':' + salt;
+      const hash3 = crypto.createHash('sha1').update(combined3).digest().toString('base64');
+      console.log('3. password : salt:', combined3);
+      console.log('   Hash:', hash3);
+      console.log('   Match:', hash3 === hashedPassword);
+      if (hash3 === hashedPassword) {
+        console.log('✓ Combination 3 SUCCESS');
+        console.log('========================================');
+        return true;
+      }
+      
+      // 测试组合 4: salt + ':' + password
+      const combined4 = salt + ':' + password;
+      const hash4 = crypto.createHash('sha1').update(combined4).digest().toString('base64');
+      console.log('4. salt : password:', combined4);
+      console.log('   Hash:', hash4);
+      console.log('   Match:', hash4 === hashedPassword);
+      if (hash4 === hashedPassword) {
+        console.log('✓ Combination 4 SUCCESS');
+        console.log('========================================');
+        return true;
+      }
+      
+      // 测试组合 5: password (只有密码，不用 salt)
+      const hash5 = crypto.createHash('sha1').update(password).digest().toString('base64');
+      console.log('5. password only:', password);
+      console.log('   Hash:', hash5);
+      console.log('   Match:', hash5 === hashedPassword);
+      if (hash5 === hashedPassword) {
+        console.log('✓ Combination 5 SUCCESS');
+        console.log('========================================');
+        return true;
+      }
+      
+      // 测试组合 6: SHA1(password) + salt
+      const hash6 = crypto.createHash('sha1').update(password).digest().toString('base64') + salt;
+      console.log('6. SHA1(password) + salt:', hash6);
+      const hash6Final = crypto.createHash('sha1').update(hash6).digest().toString('base64');
+      console.log('   Final Hash:', hash6Final);
+      console.log('   Match:', hash6Final === hashedPassword);
+      if (hash6Final === hashedPassword) {
+        console.log('✓ Combination 6 SUCCESS');
+        console.log('========================================');
+        return true;
+      }
+      
+      // 测试组合 7: MD5(password) + salt, then SHA1
+      const md5Hash = crypto.createHash('md5').update(password).digest().toString('base64');
+      const combined7 = md5Hash + salt;
+      const hash7 = crypto.createHash('sha1').update(combined7).digest().toString('base64');
+      console.log('7. MD5(password) + salt:', combined7);
+      console.log('   Hash:', hash7);
+      console.log('   Match:', hash7 === hashedPassword);
+      if (hash7 === hashedPassword) {
+        console.log('✓ Combination 7 SUCCESS');
+        console.log('========================================');
+        return true;
+      }
+      
+      console.log('✗ All combinations FAILED');
     } catch (error) {
       console.error('✗ LeanCloud password verification error:', error);
     }
@@ -78,13 +152,34 @@ export function generateLeanCloudPasswordHash(password: string, salt: string): s
   console.log('Generating LeanCloud hash:');
   console.log('Password:', password);
   console.log('Salt:', salt);
-  // LeanCloud 使用 SHA-1 加密：password + salt
-  const combined = password + salt;
-  console.log('Combined (password + salt):', combined);
-  const hash = crypto.createHash('sha1').update(combined).digest();
-  const base64Hash = hash.toString('base64');
-  console.log('SHA-1 hash (base64):', base64Hash);
-  return base64Hash;
+  
+  // 测试两种顺序：password + salt 和 salt + password
+  const combined1 = password + salt;
+  console.log('Combined 1 (password + salt):', combined1);
+  const hash1 = crypto.createHash('sha1').update(combined1).digest();
+  const base64Hash1 = hash1.toString('base64');
+  console.log('SHA-1 hash 1 (password + salt):', base64Hash1);
+  
+  const combined2 = salt + password;
+  console.log('Combined 2 (salt + password):', combined2);
+  const hash2 = crypto.createHash('sha1').update(combined2).digest();
+  const base64Hash2 = hash2.toString('base64');
+  console.log('SHA-1 hash 2 (salt + password):', base64Hash2);
+  
+  // 尝试两种其他可能的顺序
+  const combined3 = password + ':' + salt;
+  console.log('Combined 3 (password : salt):', combined3);
+  const hash3 = crypto.createHash('sha1').update(combined3).digest();
+  const base64Hash3 = hash3.toString('base64');
+  console.log('SHA-1 hash 3 (password : salt):', base64Hash3);
+  
+  const combined4 = salt + ':' + password;
+  console.log('Combined 4 (salt : password):', combined4);
+  const hash4 = crypto.createHash('sha1').update(combined4).digest();
+  const base64Hash4 = hash4.toString('base64');
+  console.log('SHA-1 hash 4 (salt : password):', base64Hash4);
+  
+  return base64Hash1;
 }
 
 // 生成JWT Token

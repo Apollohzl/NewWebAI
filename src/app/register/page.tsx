@@ -164,12 +164,10 @@ export default function Register() {
       const data = await response.json();
 
       if (response.ok) {
-        setMessage(data.message);
-        if (data.needEmailVerification) {
-          setTimeout(() => {
-            router.push('/login');
-          }, 3000);
-        }
+        setMessage('注册成功！正在发送验证邮件...');
+        setTimeout(() => {
+          router.push(`/verify?email=${encodeURIComponent(formData.email)}`);
+        }, 2000);
       } else {
         setError(data.error || '注册失败，请稍后重试');
       }

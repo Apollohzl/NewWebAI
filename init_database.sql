@@ -58,6 +58,24 @@ CREATE TABLE IF NOT EXISTS _user (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
 
 -- =====================================================
+-- 邮箱验证临时表 (email_verification)
+-- 用于存储验证码和验证令牌，支持账户激活、密码重置等场景
+-- =====================================================
+CREATE TABLE IF NOT EXISTS email_verification (
+  id VARCHAR(36) PRIMARY KEY COMMENT '记录ID（UUID格式）',
+  email VARCHAR(255) NOT NULL COMMENT '目标邮箱',
+  token VARCHAR(64) NOT NULL UNIQUE COMMENT '验证令牌',
+  code VARCHAR(6) NOT NULL COMMENT '6位验证码',
+  type VARCHAR(20) DEFAULT 'register' COMMENT '验证类型：register/reset_password',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  INDEX idx_email (email),
+  INDEX idx_token (token),
+  INDEX idx_created_at (created_at DESC),
+  INDEX idx_email_type (email, type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='邮箱验证临时表';
+
+-- =====================================================
 -- 博客文章表 (blog_posts)
 -- =====================================================
 CREATE TABLE IF NOT EXISTS blog_posts (

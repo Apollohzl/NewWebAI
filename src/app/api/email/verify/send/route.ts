@@ -57,11 +57,28 @@ async function sendEmail(to: string, subject: string, html: string): Promise<boo
       html,
     };
 
+    console.log('📧 准备发送邮件:', {
+      to,
+      subject,
+      smtpHost: process.env.SMTP_HOST,
+      smtpPort: process.env.SMTP_PORT,
+      smtpUser: process.env.SMTP_USER,
+    });
+
+    // 验证 SMTP 连接
+    try {
+      await transporter.verify();
+      console.log('SMTP 连接验证成功');
+    } catch (verifyError: any) {
+      console.error('SMTP 连接验证失败:', verifyError?.message);
+    }
+
     const info = await transporter.sendMail(mailOptions);
     console.log('✅ 邮件发送成功:', info.messageId);
     return true;
   } catch (error: any) {
     console.error('❌ 邮件发送失败:', error);
+    console.error('错误详情:', error?.message, error?.code, error?.command);
     return false;
   }
 }

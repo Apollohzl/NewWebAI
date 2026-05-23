@@ -1,12 +1,8 @@
 import { NextResponse } from 'next/server';
 import { loginUser } from '@/lib/auth';
-import { initDatabase } from '@/lib/sql';
 
 export async function POST(request: Request) {
   try {
-    // 初始化数据库表（如果不存在）
-    await initDatabase();
-    
     const { email, password } = await request.json();
 
     if (!email || !password) {
@@ -16,7 +12,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await loginUser(email, password);
+    // 获取客户端IP地址
+    const ipAddress = request.headers.get('x-forwarded-for') || 
+                      request.headers.get('x-real-ip') ||
+                      'unknown';
+
+    const result = await loginUser(email, password, ipAddress);
 
     if (!result) {
       return NextResponse.json(
@@ -26,7 +27,6 @@ export async function POST(request: Request) {
     }
 
     const { user, token } = result;
-    // Remove password from user object before returning
     const { password: _, ...userWithoutPassword } = user;
 
     return NextResponse.json({

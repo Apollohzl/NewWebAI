@@ -60,7 +60,8 @@ export const UserQueries = {
       createdAt: user.created_at || new Date().toISOString(),
       updatedAt: user.updated_at || new Date().toISOString(),
       emailVerified: user.emailVerified !== undefined ? user.emailVerified : false,
-      mobilePhoneVerified: user.mobilePhoneVerified !== undefined ? user.mobilePhoneVerified : false
+      mobilePhoneVerified: user.mobilePhoneVerified !== undefined ? user.mobilePhoneVerified : false,
+      failedLoginAttempts: user.failed_login_attempts !== undefined ? user.failed_login_attempts : 0
     };
   },
 
@@ -81,13 +82,15 @@ export const UserQueries = {
       createdAt: user.created_at || new Date().toISOString(),
       updatedAt: user.updated_at || new Date().toISOString(),
       emailVerified: user.emailVerified !== undefined ? user.emailVerified : false,
-      mobilePhoneVerified: user.mobilePhoneVerified !== undefined ? user.mobilePhoneVerified : false
+      mobilePhoneVerified: user.mobilePhoneVerified !== undefined ? user.mobilePhoneVerified : false,
+      failedLoginAttempts: user.failed_login_attempts !== undefined ? user.failed_login_attempts : 0
     };
   },
 
   // 创建用户
   async create(userData: Omit<User, 'id' | 'createdAt' | 'updatedAt'>): Promise<User> {
-    const id = Date.now().toString();
+    const { v4: uuidv4 } = await import('uuid');
+    const id = uuidv4();
     
     await query(
       `INSERT INTO _user (id, username, email, password, avatar, role, is_active)
@@ -105,14 +108,16 @@ export const UserQueries = {
 
     return {
       id,
-      ...userData
+      ...userData,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
     } as User;
   },
 
   // 更新用户
   async update(id: string, updates: Partial<User>): Promise<SingleResult<User>> {
     await query(
-      `UPDATE users 
+      `UPDATE _user 
        SET username = ?, avatar = ?, role = ?, is_active = ?
        WHERE id = ?`,
       [
@@ -139,7 +144,7 @@ export const UserQueries = {
   // 获取所有用户
   async getAll(): Promise<User[]> {
     const results = await query(
-      'SELECT * FROM _user ORDER BY id DESC'
+      'SELECT * FROM _user ORDER BY created_at DESC'
     ) as any[];
     
     return results.map((user: any) => ({
@@ -149,29 +154,53 @@ export const UserQueries = {
       createdAt: user.created_at || new Date().toISOString(),
       updatedAt: user.updated_at || new Date().toISOString(),
       emailVerified: user.emailVerified !== undefined ? user.emailVerified : false,
-      mobilePhoneVerified: user.mobilePhoneVerified !== undefined ? user.mobilePhoneVerified : false
+      mobilePhoneVerified: user.mobilePhoneVerified !== undefined ? user.mobilePhoneVerified : false,
+      failedLoginAttempts: user.failed_login_attempts !== undefined ? user.failed_login_attempts : 0
     }));
   },
 
   // 根据ID查找用户（完整字段）
   async findByIdFull(id: string): Promise<SingleResult<User>> {
-    const results = await query(
-      'SELECT * FROM _user WHERE id = ? LIMIT 1',
-      [id]
-    ) as any[];
-    
-    if (results.length === 0) return null;
-    
-    const user = results[0];
-    return {
-      ...user,
-      id: user.id.toString(),
-      isActive: user.is_active !== undefined ? user.is_active : true,
-      createdAt: user.created_at || new Date().toISOString(),
-      updatedAt: user.updated_at || new Date().toISOString(),
-      emailVerified: user.emailVerified !== undefined ? user.emailVerified : false,
-      mobilePhoneVerified: user.mobilePhoneVerified !== undefined ? user.mobilePhoneVerified : false
-    };
+    return this.findById(id);
+  },
+
+  // 增加登录失败次数
+  async incrementFailedAttempts(userId: string): Promise<void> {
+    await query(
+      'UPDATE _user SET failed_login_attempts = failed_login_attempts + 1 WHERE id = ?',
+      [userId]
+    );
+  },
+
+  // 重置登录失败次数
+  async resetFailedAttempts(userId: string): Promise<void> {
+    await query(
+      'UPDATE _user SET failed_login_attempts = 0 WHERE id = ?',
+      [userId]
+    );
+  },
+
+  // 更新最后登录信息
+  async updateLastLogin(userId: string, ipAddress?: string): Promise<void> {
+    if (ipAddress) {
+      await query(
+        'UPDATE _user SET last_login_at = CURRENT_TIMESTAMP, last_login_ip = ? WHERE id = ?',
+        [ipAddress, userId]
+      );
+    } else {
+      await query(
+        'UPDATE _user SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?',
+        [userId]
+      );
+    }
+  },
+
+  // 更新密码
+  async updatePassword(userId: string, newPassword: string): Promise<void> {
+    await query(
+      'UPDATE _user SET password = ?, password_changed_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [newPassword, userId]
+    );
   }
 };
 

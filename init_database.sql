@@ -1,6 +1,6 @@
 -- =====================================================
 -- SQLPub 数据库初始化文件
--- 基于 LeanCloud 数据架构生成
+-- 基于安全架构设计
 -- =====================================================
 -- 使用方法：
 -- 1. 确保已创建数据库（hzliflow）
@@ -19,34 +19,49 @@ SET CHARACTER SET utf8mb4;
 -- DROP TABLE IF EXISTS blog_posts;
 -- DROP TABLE IF EXISTS api_configs;
 -- DROP TABLE IF EXISTS products;
--- DROP TABLE IF EXISTS users;
+-- DROP TABLE IF EXISTS _user;
 
 -- =====================================================
--- 用户表 (users)
+-- 用户表 (_user)
+-- 采用高安全性设计：
+-- - 使用 bcrypt 哈希密码（自动加盐）
+-- - 存储密码哈希和盐值（bcrypt自动处理，但保留字段便于调试）
+-- - 添加安全相关字段
 -- =====================================================
 CREATE TABLE IF NOT EXISTS _user (
-  id VARCHAR(255) PRIMARY KEY COMMENT '用户唯一标识',
+  id VARCHAR(36) PRIMARY KEY COMMENT '用户唯一标识（UUID格式）',
   username VARCHAR(100) NOT NULL COMMENT '用户名',
   email VARCHAR(255) NOT NULL UNIQUE COMMENT '邮箱',
-  password VARCHAR(500) NOT NULL COMMENT '加密密码',
-  salt VARCHAR(255) COMMENT '密码盐值',
+  password VARCHAR(60) NOT NULL COMMENT 'bcrypt加密密码（60字符固定长度）',
+  salt VARCHAR(255) COMMENT '密码盐值（bcrypt内置，但保留此字段）',
   avatar TEXT COMMENT '头像URL',
   sessionToken VARCHAR(255) COMMENT '会话令牌',
   shortId VARCHAR(20) COMMENT '短ID',
   emailVerified BOOLEAN DEFAULT FALSE COMMENT '邮箱是否验证',
   mobilePhoneVerified BOOLEAN DEFAULT FALSE COMMENT '手机是否验证',
+  phoneNumber VARCHAR(20) COMMENT '手机号码',
+  role VARCHAR(20) DEFAULT 'user' COMMENT '用户角色：user/admin',
   is_active BOOLEAN DEFAULT TRUE COMMENT '是否激活',
+  failed_login_attempts INT DEFAULT 0 COMMENT '登录失败次数',
+  last_login_at DATETIME COMMENT '最后登录时间',
+  last_login_ip VARCHAR(50) COMMENT '最后登录IP',
+  password_changed_at DATETIME COMMENT '密码最后修改时间',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   ACL TEXT COMMENT '访问控制列表',
   INDEX idx_email (email),
   INDEX idx_username (username),
-  INDEX idx_shortId (shortId)
+  INDEX idx_shortId (shortId),
+  INDEX idx_is_active (is_active),
+  INDEX idx_role (role),
+  INDEX idx_created_at (created_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
 
 -- =====================================================
 -- 博客文章表 (blog_posts)
 -- =====================================================
 CREATE TABLE IF NOT EXISTS blog_posts (
-  id VARCHAR(255) PRIMARY KEY COMMENT '文章ID',
+  id VARCHAR(36) PRIMARY KEY COMMENT '文章ID（UUID格式）',
   title VARCHAR(500) NOT NULL COMMENT '文章标题',
   content TEXT NOT NULL COMMENT '文章内容',
   excerpt TEXT COMMENT '文章摘要',
@@ -55,9 +70,12 @@ CREATE TABLE IF NOT EXISTS blog_posts (
   readTime VARCHAR(50) COMMENT '阅读时间',
   published TINYINT(1) DEFAULT 1 COMMENT '是否发布',
   ACL TEXT COMMENT '访问控制列表',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   INDEX idx_category (category),
   INDEX idx_author (author),
-  INDEX idx_published (published)
+  INDEX idx_published (published),
+  INDEX idx_created_at (created_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='博客文章表';
 
 -- =====================================================
@@ -66,6 +84,7 @@ CREATE TABLE IF NOT EXISTS blog_posts (
 CREATE TABLE IF NOT EXISTS blog_tags (
   id INT AUTO_INCREMENT PRIMARY KEY COMMENT '标签ID',
   tag_name VARCHAR(100) NOT NULL UNIQUE COMMENT '标签名称',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   INDEX idx_tag_name (tag_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='博客标签表';
 
@@ -74,8 +93,9 @@ CREATE TABLE IF NOT EXISTS blog_tags (
 -- =====================================================
 CREATE TABLE IF NOT EXISTS blog_post_tags (
   id INT AUTO_INCREMENT PRIMARY KEY COMMENT '关联ID',
-  post_id VARCHAR(255) NOT NULL COMMENT '文章ID',
+  post_id VARCHAR(36) NOT NULL COMMENT '文章ID',
   tag_id INT NOT NULL COMMENT '标签ID',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   FOREIGN KEY (post_id) REFERENCES blog_posts(id) ON DELETE CASCADE,
   FOREIGN KEY (tag_id) REFERENCES blog_tags(id) ON DELETE CASCADE,
   UNIQUE KEY uk_post_tag (post_id, tag_id),
@@ -87,7 +107,7 @@ CREATE TABLE IF NOT EXISTS blog_post_tags (
 -- API配置表 (apis)
 -- =====================================================
 CREATE TABLE IF NOT EXISTS apis (
-  id VARCHAR(255) PRIMARY KEY COMMENT 'API ID',
+  id VARCHAR(36) PRIMARY KEY COMMENT 'API ID（UUID格式）',
   name VARCHAR(255) NOT NULL COMMENT 'API名称',
   name_v2 VARCHAR(255) NOT NULL COMMENT 'API名称_v2',
   description TEXT COMMENT 'API描述',
@@ -99,6 +119,8 @@ CREATE TABLE IF NOT EXISTS apis (
   status VARCHAR(50) DEFAULT '正常' COMMENT '状态',
   visits INT DEFAULT 0 COMMENT '访问次数',
   ACL TEXT COMMENT '访问控制列表',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   INDEX idx_category (category),
   INDEX idx_status (status),
   INDEX idx_visits (visits DESC)
@@ -109,14 +131,16 @@ CREATE TABLE IF NOT EXISTS apis (
 -- =====================================================
 CREATE TABLE IF NOT EXISTS api_config (
   api_name VARCHAR(255) PRIMARY KEY COMMENT 'API名称',
-  params JSON COMMENT 'API参数配置'
+  params JSON COMMENT 'API参数配置',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='API参数配置表';
 
 -- =====================================================
 -- 产品表 (products)
 -- =====================================================
 CREATE TABLE IF NOT EXISTS products (
-  id VARCHAR(255) PRIMARY KEY COMMENT '产品ID',
+  id VARCHAR(36) PRIMARY KEY COMMENT '产品ID（UUID格式）',
   name VARCHAR(255) NOT NULL COMMENT '产品名称',
   description TEXT COMMENT '产品描述',
   price DECIMAL(10,2) NOT NULL COMMENT '当前价格',
@@ -128,10 +152,29 @@ CREATE TABLE IF NOT EXISTS products (
   rating DECIMAL(3,2) DEFAULT 0.00 COMMENT '评分',
   in_stock BOOLEAN DEFAULT TRUE COMMENT '是否有库存',
   ACL TEXT COMMENT '访问控制列表',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   INDEX idx_category (category),
   INDEX idx_price (price),
   INDEX idx_rating (rating DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='产品表';
+
+-- =====================================================
+-- 聊天消息表 (chat_messages)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id VARCHAR(36) PRIMARY KEY COMMENT '消息ID（UUID格式）',
+  user_id VARCHAR(36) COMMENT '用户ID',
+  role VARCHAR(20) NOT NULL COMMENT '角色：user/assistant/system',
+  content TEXT NOT NULL COMMENT '消息内容',
+  thinking_content TEXT COMMENT '思考内容',
+  model VARCHAR(100) COMMENT '使用的模型',
+  session_id VARCHAR(36) COMMENT '会话ID',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  INDEX idx_user_id (user_id),
+  INDEX idx_session_id (session_id),
+  INDEX idx_created_at (created_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='聊天消息表';
 
 -- =====================================================
 -- 验证表创建成功
@@ -144,18 +187,23 @@ SHOW TABLES;
 -- =====================================================
 -- 表结构说明
 -- =====================================================
--- users: 用户表，存储用户账户信息
+-- _user: 用户表，存储用户账户信息（采用bcrypt密码加密）
 -- blog_posts: 博客文章表，存储文章内容
 -- blog_tags: 博客标签表，存储所有标签
 -- blog_post_tags: 文章-标签关联表，多对多关系
 -- apis: API配置表，存储API接口信息
+-- api_config: API参数配置表
 -- products: 产品表，存储产品信息
+-- chat_messages: 聊天消息表，存储聊天记录
 
 -- =====================================================
--- 注意事项
+-- 安全注意事项
 -- =====================================================
--- 1. 所有表都使用 utf8mb4 字符集，支持 emoji
--- 2. 创建时间和更新时间自动管理
--- 3. JSON 字段用于存储数组类型数据
--- 4. 已添加必要的索引优化查询性能
--- 5. 外键约束确保数据完整性
+-- 1. 用户密码使用 bcrypt 算法加密，自动加盐
+-- 2. 所有表都使用 utf8mb4 字符集，支持 emoji
+-- 3. 创建时间和更新时间自动管理
+-- 4. JSON 字段用于存储数组类型数据
+-- 5. 已添加必要的索引优化查询性能
+-- 6. 外键约束确保数据完整性
+-- 7. 登录失败次数记录用于账户锁定
+-- 8. 密码修改时间用于安全检查

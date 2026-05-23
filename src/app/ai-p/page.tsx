@@ -404,7 +404,6 @@ export default function AIPage() {
               <h4 className="font-bold text-gray-900 mb-4">联系我们</h4>
               <div className="space-y-2">
                 <a href="mailto:959855534@qq.com" className="block text-gray-600 hover:text-purple-600 transition-colors">959855534@qq.com</a>
-                <a href="https://github.com/Apollohzl/NewWebAI" target="_blank" rel="noopener noreferrer" className="block text-gray-600 hover:text-purple-600 transition-colors">GitHub</a>
               </div>
             </div>
           </div>

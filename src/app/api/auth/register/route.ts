@@ -16,13 +16,12 @@ export async function POST(request: Request) {
 
     if (!result) {
       return NextResponse.json(
-        { error: 'User with this email already exists' },
+        { error: 'User with this email already exists or password does not meet requirements' },
         { status: 409 }
       );
     }
 
     const { user, token } = result;
-    // Remove password from user object before returning
     const { password: _, ...userWithoutPassword } = user;
 
     return NextResponse.json({

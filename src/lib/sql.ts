@@ -3,8 +3,6 @@
 // =====================================================
 
 import mysql from 'mysql2/promise';
-import fs from 'fs';
-import path from 'path';
 
 // 数据库连接配置
 const dbConfig = {
@@ -36,96 +34,6 @@ const poolConfig = {
 // 创建连接池
 const pool = mysql.createPool(poolConfig);
 
-// 数据库表初始化 SQL
-const createTablesSql = `
-CREATE TABLE IF NOT EXISTS _user (
-  id VARCHAR(36) PRIMARY KEY COMMENT '用户唯一标识',
-  username VARCHAR(100) NOT NULL COMMENT '用户名',
-  email VARCHAR(255) NOT NULL UNIQUE COMMENT '邮箱',
-  password VARCHAR(60) NOT NULL COMMENT 'bcrypt加密密码',
-  salt VARCHAR(255) COMMENT '密码盐值',
-  avatar TEXT COMMENT '头像URL',
-  sessionToken VARCHAR(255) COMMENT '会话令牌',
-  shortId VARCHAR(20) COMMENT '短ID',
-  emailVerified BOOLEAN DEFAULT FALSE COMMENT '邮箱是否验证',
-  mobilePhoneVerified BOOLEAN DEFAULT FALSE COMMENT '手机是否验证',
-  phoneNumber VARCHAR(20) COMMENT '手机号码',
-  role VARCHAR(20) DEFAULT 'user' COMMENT '用户角色',
-  is_active BOOLEAN DEFAULT TRUE COMMENT '是否激活',
-  failed_login_attempts INT DEFAULT 0 COMMENT '登录失败次数',
-  last_login_at DATETIME COMMENT '最后登录时间',
-  last_login_ip VARCHAR(50) COMMENT '最后登录IP',
-  password_changed_at DATETIME COMMENT '密码最后修改时间',
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  ACL TEXT COMMENT '访问控制列表',
-  INDEX idx_email (email),
-  INDEX idx_username (username),
-  INDEX idx_shortId (shortId),
-  INDEX idx_is_active (is_active),
-  INDEX idx_role (role),
-  INDEX idx_created_at (created_at DESC)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
-
-CREATE TABLE IF NOT EXISTS api_config (
-  id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增ID',
-  api_name VARCHAR(100) NOT NULL UNIQUE COMMENT 'API名称',
-  params TEXT COMMENT '参数配置JSON',
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  INDEX idx_api_name (api_name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='API配置表';
-
-CREATE TABLE IF NOT EXISTS blog_posts (
-  id VARCHAR(255) PRIMARY KEY COMMENT '文章ID',
-  title VARCHAR(500) NOT NULL COMMENT '文章标题',
-  content LONGTEXT COMMENT '文章内容',
-  excerpt TEXT COMMENT '摘要',
-  category VARCHAR(100) COMMENT '分类',
-  author VARCHAR(100) COMMENT '作者',
-  readTime VARCHAR(50) COMMENT '阅读时间',
-  published BOOLEAN DEFAULT FALSE COMMENT '是否发布',
-  ACL TEXT COMMENT '访问控制列表',
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  INDEX idx_category (category),
-  INDEX idx_published (published)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='博客文章表';
-
-CREATE TABLE IF NOT EXISTS blog_tags (
-  id INT AUTO_INCREMENT PRIMARY KEY COMMENT '标签ID',
-  tag_name VARCHAR(100) NOT NULL UNIQUE COMMENT '标签名称',
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  INDEX idx_tag_name (tag_name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='博客标签表';
-
-CREATE TABLE IF NOT EXISTS blog_post_tags (
-  post_id VARCHAR(255) COMMENT '文章ID',
-  tag_id INT COMMENT '标签ID',
-  PRIMARY KEY (post_id, tag_id),
-  INDEX idx_post_id (post_id),
-  INDEX idx_tag_id (tag_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文章标签关联表';`;
-
-// 初始化数据库表
-let initialized = false;
-export async function initDatabase(): Promise<void> {
-  if (initialized) return;
-  initialized = true;
-  
-  try {
-    const connection = await pool.getConnection();
-    try {
-      await connection.execute(createTablesSql);
-      console.log('✅ 数据库表初始化成功');
-    } finally {
-      connection.release();
-    }
-  } catch (error) {
-    console.error('❌ 数据库初始化失败:', error);
-  }
-}
-
 // 获取数据库连接
 export async function getConnection() {
   try {
@@ -144,7 +52,7 @@ export async function query(sql: string, params?: any[], retries = 3): Promise<a
   if (params && params.length > 0) {
     console.log('Query params:', params, 'type:', typeof params);
   }
-  
+
   for (let attempt = 0; attempt < retries; attempt++) {
     const connection = await pool.getConnection();
     try {
@@ -191,6 +99,3 @@ export async function getDatabaseInfo(): Promise<{ tables: string[] }> {
     return { tables: [] };
   }
 }
-
-// 初始化数据库
-initDatabase().catch(console.error);

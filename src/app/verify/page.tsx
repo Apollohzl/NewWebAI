@@ -91,7 +91,7 @@ function ActivateContent() {
   };
 
   const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
+    const value = e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 6);
     setCode(value);
     setError('');
   };

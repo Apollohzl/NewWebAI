@@ -105,20 +105,7 @@ CREATE TABLE IF NOT EXISTS blog_post_tags (
 let initialized = false;
 export async function initDatabase(): Promise<void> {
   if (initialized) return;
-  
-  try {
-    await pool.execute(createTablesSql);
-    console.log('✅ 数据库表初始化成功');
-    
-    // 插入初始用户数据
-    await insertInitialUsers();
-    console.log('✅ 初始用户数据插入成功');
-    
-    initialized = true;
-  } catch (error) {
-    console.error('❌ 数据库初始化失败:', error);
-    throw error;
-  }
+  initialized = true;
 }
 
 // 插入初始用户数据

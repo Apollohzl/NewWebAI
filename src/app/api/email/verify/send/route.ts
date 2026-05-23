@@ -1,10 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/sql';
+import nodemailer from 'nodemailer';
 import fs from 'fs';
 import path from 'path';
 
 const CODE_EXPIRE_MINUTES = 15;
 const RESEND_INTERVAL_SECONDS = 60;
+
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST || 'smtp.qq.com',
+  port: parseInt(process.env.SMTP_PORT || '587'),
+  secure: false,
+  auth: {
+    user: process.env.SMTP_USER || '3803325832@qq.com',
+    pass: process.env.SMTP_PASS || '',
+  },
+});
 
 function generateCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
@@ -33,20 +44,24 @@ async function loadEmailTemplate(): Promise<string> {
   try {
     return fs.readFileSync(templatePath, 'utf8');
   } catch {
-    return `<!DOCTYPE html><html><body><h1>验证码</h1><p>您的验证码是: ${'{CODE}'}</p></body></html>`;
+    return `<!DOCTYPE html><html><body><h1>验证码</h1><p>您的验证码是: {CODE}</p></body></html>`;
   }
 }
 
 async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
   try {
-    const response = await fetch('/api/email/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ to, subject, html }),
-    });
-    const data = await response.json();
-    return data.success === true;
-  } catch {
+    const mailOptions = {
+      from: `"墨希の工作室" <${process.env.SMTP_USER || '3803325832@qq.com'}>`,
+      to,
+      subject,
+      html,
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log('✅ 邮件发送成功:', info.messageId);
+    return true;
+  } catch (error: any) {
+    console.error('❌ 邮件发送失败:', error);
     return false;
   }
 }

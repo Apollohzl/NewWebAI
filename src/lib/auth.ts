@@ -107,6 +107,11 @@ export async function loginUser(email: string, password: string): Promise<{ user
       return null;
     }
 
+    console.log('DEBUG - User found:', email);
+    console.log('DEBUG - Password hash exists:', !!user.password);
+    console.log('DEBUG - Salt exists:', !!user.salt);
+    console.log('DEBUG - Salt value:', user.salt);
+
     // 验证密码 - 支持 LeanCloud 风格（带 salt）和 bcrypt
     const isValidPassword = await verifyPassword(password, user.password, user.salt);
     if (!isValidPassword) {

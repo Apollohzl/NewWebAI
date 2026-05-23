@@ -43,22 +43,46 @@ function parseTagsOrFeatures(value: any): string[] {
  * 用户相关操作
  */
 export const UserQueries = {
-  // 查找用户
+  // 查找用户（完整字段）
   async findByEmail(email: string): Promise<SingleResult<User>> {
     const results = await query(
       'SELECT * FROM users WHERE email = ? LIMIT 1',
       [email]
-    ) as User[];
-    return results.length > 0 ? results[0] : null;
+    ) as any[];
+    
+    if (results.length === 0) return null;
+    
+    const user = results[0];
+    return {
+      ...user,
+      id: user.id.toString(),
+      isActive: user.is_active !== undefined ? user.is_active : true,
+      createdAt: user.created_at || new Date().toISOString(),
+      updatedAt: user.updated_at || new Date().toISOString(),
+      emailVerified: user.emailVerified !== undefined ? user.emailVerified : false,
+      mobilePhoneVerified: user.mobilePhoneVerified !== undefined ? user.mobilePhoneVerified : false
+    };
   },
 
-  // 根据ID查找用户
+  // 根据ID查找用户（完整字段）
   async findById(id: string): Promise<SingleResult<User>> {
     const results = await query(
       'SELECT * FROM users WHERE id = ? LIMIT 1',
       [id]
-    ) as User[];
-    return results.length > 0 ? results[0] : null;
+    ) as any[];
+    
+    if (results.length === 0) return null;
+    
+    const user = results[0];
+    return {
+      ...user,
+      id: user.id.toString(),
+      isActive: user.is_active !== undefined ? user.is_active : true,
+      createdAt: user.created_at || new Date().toISOString(),
+      updatedAt: user.updated_at || new Date().toISOString(),
+      emailVerified: user.emailVerified !== undefined ? user.emailVerified : false,
+      mobilePhoneVerified: user.mobilePhoneVerified !== undefined ? user.mobilePhoneVerified : false
+    };
   },
 
   // 创建用户
@@ -123,8 +147,31 @@ export const UserQueries = {
       id: user.id.toString(),
       isActive: user.is_active !== undefined ? user.is_active : true,
       createdAt: user.created_at || new Date().toISOString(),
-      updatedAt: user.updated_at || new Date().toISOString()
+      updatedAt: user.updated_at || new Date().toISOString(),
+      emailVerified: user.emailVerified !== undefined ? user.emailVerified : false,
+      mobilePhoneVerified: user.mobilePhoneVerified !== undefined ? user.mobilePhoneVerified : false
     }));
+  },
+
+  // 根据ID查找用户（完整字段）
+  async findByIdFull(id: string): Promise<SingleResult<User>> {
+    const results = await query(
+      'SELECT * FROM users WHERE id = ? LIMIT 1',
+      [id]
+    ) as any[];
+    
+    if (results.length === 0) return null;
+    
+    const user = results[0];
+    return {
+      ...user,
+      id: user.id.toString(),
+      isActive: user.is_active !== undefined ? user.is_active : true,
+      createdAt: user.created_at || new Date().toISOString(),
+      updatedAt: user.updated_at || new Date().toISOString(),
+      emailVerified: user.emailVerified !== undefined ? user.emailVerified : false,
+      mobilePhoneVerified: user.mobilePhoneVerified !== undefined ? user.mobilePhoneVerified : false
+    };
   }
 };
 

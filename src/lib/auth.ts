@@ -1,19 +1,42 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import { User } from '@/types';
 import { addUser, findUserByEmail, findUserById } from './database';
 
 // JWT密钥（实际项目中应该放在环境变量中）
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
-// 密码加密
+// 密码加密 - 使用 bcrypt
 export async function hashPassword(password: string): Promise<string> {
   return await bcrypt.hash(password, 10);
 }
 
-// 验证密码
-export async function verifyPassword(password: string, hashedPassword: string): Promise<boolean> {
-  return await bcrypt.compare(password, hashedPassword);
+// 验证密码 - 支持多种加密方式
+export async function verifyPassword(password: string, hashedPassword: string, salt?: string): Promise<boolean> {
+  // 如果有 salt，尝试使用 LeanCloud 风格验证
+  if (salt) {
+    const leanCloudHash = generateLeanCloudPasswordHash(password, salt);
+    if (leanCloudHash === hashedPassword) {
+      return true;
+    }
+  }
+  
+  // 尝试使用 bcrypt 验证
+  try {
+    return await bcrypt.compare(password, hashedPassword);
+  } catch {
+    // bcrypt 验证失败，返回 false
+    return false;
+  }
+}
+
+// 生成 LeanCloud 风格的密码哈希
+export function generateLeanCloudPasswordHash(password: string, salt: string): string {
+  // LeanCloud 使用 SHA-1 加密：password + salt
+  const combined = password + salt;
+  const hash = crypto.createHash('sha1').update(combined).digest();
+  return hash.toString('base64');
 }
 
 // 生成JWT Token
@@ -68,8 +91,8 @@ export async function loginUser(email: string, password: string): Promise<{ user
     return null;
   }
 
-  // 验证密码
-  const isValidPassword = await verifyPassword(password, user.password);
+  // 验证密码 - 支持 LeanCloud 风格（带 salt）和 bcrypt
+  const isValidPassword = await verifyPassword(password, user.password, user.salt);
   if (!isValidPassword) {
     return null;
   }

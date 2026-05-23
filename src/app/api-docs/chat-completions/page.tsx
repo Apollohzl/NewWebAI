@@ -476,14 +476,18 @@ const response = await client.chat.completions.create({
         <div className="container mx-auto px-4 py-4">
           <div className="flex justify-between items-center">
             <Link href="/" className="flex items-center space-x-2">
-              <img src="/logo.png" alt="NewWebAI" className="h-8 w-8" />
-              <span className="text-xl font-bold text-gray-900">NewWebAI</span>
+              <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-purple-500">
+                <img src="/logo.png" alt="Moxi" className="w-full h-full object-cover" />
+              </div>
+              <span className="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                Moxi
+              </span>
             </Link>
             <div className="flex space-x-4">
-              <Link href="/api-docs" className="text-gray-600 hover:text-blue-600">
+              <Link href="/api-docs" className="text-gray-600 hover:text-purple-600">
                 API文档
               </Link>
-              <Link href="/" className="text-gray-600 hover:text-blue-600">
+              <Link href="/" className="text-gray-600 hover:text-purple-600">
                 首页
               </Link>
             </div>
@@ -749,9 +753,9 @@ const response = await client.chat.completions.create({
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div>
-              <h4 className="text-lg font-semibold mb-4">NewWebAI</h4>
+              <h4 className="text-lg font-semibold mb-4">Moxi</h4>
               <p className="text-gray-400">
-                由小黄の数字宇宙工作室打造的智能AI平台，为您的业务提供智能化解决方案。
+                墨希の工作室打造的智能AI平台，为您的业务提供智能化解决方案。
               </p>
             </div>
             <div>
@@ -780,7 +784,7 @@ const response = await client.chat.completions.create({
             </div>
           </div>
           <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-            <p>© 2025 小黄の数字宇宙工作室. 保留所有权利.</p>
+            <p>© 2025 墨希の工作室. 保留所有权利.</p>
           </div>
         </div>
       </footer>

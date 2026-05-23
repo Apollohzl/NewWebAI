@@ -34,13 +34,22 @@ const ApiDocsPage = () => {
   const [apiData, setApiData] = useState<ApiResponse | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     // 加载API数据
     fetch('/api/config/apis')
       .then(response => response.json())
-      .then(data => setApiData(data))
-      .catch(error => console.error('Error loading API data:', error));
+      .then(data => {
+        setApiData(data);
+        setLoading(false);
+      })
+      .catch(error => {
+        console.error('Error loading API data:', error);
+        setError('加载API数据失败');
+        setLoading(false);
+      });
   }, []);
 
   const getStatusColor = (status: string) => {
@@ -253,32 +262,93 @@ const ApiDocsPage = () => {
           </div>
         </motion.div>
 
-        {/* API卡片网格 */}
-        <motion.div
-          className="api-grid"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.6 }}
-        >
-          {filteredApis.map((api, index) => (
+        {/* 加载状态 */}
+        {loading && (
+          <motion.div
+            className="text-center py-20"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
             <motion.div
-              key={api.id}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.7 + index * 0.1 }}
+              className="w-16 h-16 border-4 border-purple-200 border-t-purple-600 rounded-full mx-auto mb-6"
+              animate={{ rotate: 360 }}
+              transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+            />
+            <p className="text-gray-600 text-lg">加载API列表中...</p>
+          </motion.div>
+        )}
+
+        {/* 错误状态 */}
+        {error && !loading && (
+          <motion.div
+            className="text-center py-20"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
+            <p className="text-red-500 text-lg mb-4">{error}</p>
+            <motion.button
+              onClick={() => {
+                setLoading(true);
+                setError(null);
+                fetch('/api/config/apis')
+                  .then(response => response.json())
+                  .then(data => {
+                    setApiData(data);
+                    setLoading(false);
+                  })
+                  .catch(error => {
+                    console.error('Error loading API data:', error);
+                    setError('加载API数据失败');
+                    setLoading(false);
+                  });
+              }}
+              className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-full hover:shadow-lg transition-all"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
             >
-              <ApiCard
-                id={api.id}
-                name={api.name}
-                description={api.description}
-                status={api.status}
-                visits={api.visits}
-                icon={api.icon}
-                tags={api.tags}
-              />
-            </motion.div>
-          ))}
-        </motion.div>
+              重试
+            </motion.button>
+          </motion.div>
+        )}
+
+        {/* API卡片网格 */}
+        {!loading && !error && (
+          <motion.div
+            className="api-grid"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.6 }}
+          >
+            {filteredApis.length === 0 ? (
+              <motion.div
+                className="text-center py-20"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+              >
+                <p className="text-gray-500 text-lg">暂无API数据</p>
+              </motion.div>
+            ) : (
+              filteredApis.map((api, index) => (
+                <motion.div
+                  key={api.id}
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.7 + index * 0.1 }}
+                >
+                  <ApiCard
+                    id={api.id}
+                    name={api.name}
+                    description={api.description}
+                    status={api.status}
+                    visits={api.visits}
+                    icon={api.icon}
+                    tags={api.tags}
+                  />
+                </motion.div>
+              ))
+            )}
+          </motion.div>
+        )}
       </div>
 
       <footer className="bg-white border-t border-purple-100 mt-20">

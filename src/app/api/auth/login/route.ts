@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { loginUser } from '@/lib/auth';
+import { UserQueries } from '@/lib/sqlDatabase';
 
 export async function POST(request: Request) {
   try {
@@ -9,6 +10,23 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: 'Email and password are required' },
         { status: 400 }
+      );
+    }
+
+    // 先检查用户是否存在
+    const existingUser = await UserQueries.findByEmail(email);
+    if (!existingUser) {
+      return NextResponse.json(
+        { error: 'Invalid email or password' },
+        { status: 401 }
+      );
+    }
+
+    // 检查账户是否未激活
+    if (!existingUser.isActive) {
+      return NextResponse.json(
+        { error: '账户未激活，请先验证邮箱后再登录' },
+        { status: 403 }
       );
     }
 

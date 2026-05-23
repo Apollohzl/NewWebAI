@@ -86,7 +86,7 @@ export async function registerUser(userData: {
     const shortId = generateShortId();
     const ACL = JSON.stringify({ '*': { read: true, write: true } });
 
-    // 创建用户
+    // 创建用户（默认未激活，需要邮箱验证）
     const user = await UserQueries.create({
       username: userData.username,
       email: userData.email,
@@ -95,7 +95,7 @@ export async function registerUser(userData: {
       sessionToken,
       shortId,
       role: 'user',
-      isActive: true,
+      isActive: false,
       ACL,
       emailVerified: false,
       mobilePhoneVerified: false,

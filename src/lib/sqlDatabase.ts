@@ -89,8 +89,7 @@ export const UserQueries = {
 
   // 创建用户
   async create(userData: Omit<User, 'id' | 'createdAt' | 'updatedAt'>): Promise<User> {
-    const { v4: uuidv4 } = await import('uuid');
-    const id = uuidv4();
+    const id = `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
     
     await query(
       `INSERT INTO _user (id, username, email, password, avatar, role, is_active)

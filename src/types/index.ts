@@ -2,8 +2,8 @@ export interface User {
   id: string;
   username: string;
   email: string;
-  password: string; // 实际项目中应该是hash后的密码
-  salt?: string; // 密码盐值（LeanCloud 风格）
+  password: string;
+  salt?: string;
   avatar?: string;
   role: 'user' | 'admin';
   isActive: boolean;
@@ -15,6 +15,11 @@ export interface User {
   shortId?: string;
   emailVerified?: boolean;
   mobilePhoneVerified?: boolean;
+  phoneNumber?: string;
+  failedLoginAttempts?: number;
+  lastLoginAt?: string;
+  lastLoginIp?: string;
+  passwordChangedAt?: string;
   ACL?: string;
 }
 

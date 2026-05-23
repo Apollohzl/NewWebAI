@@ -1,6 +1,5 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { v4 as uuidv4 } from 'uuid';
 import { User } from '@/types';
 import { UserQueries } from './sqlDatabase';
 
@@ -133,7 +132,7 @@ export async function loginUser(email: string, password: string, ipAddress?: str
     }
 
     // 检查账户是否被锁定
-    if (user.failedLoginAttempts >= MAX_FAILED_ATTEMPTS) {
+    if ((user.failedLoginAttempts || 0) >= MAX_FAILED_ATTEMPTS) {
       console.log('Account locked:', email);
       return null;
     }
@@ -143,7 +142,7 @@ export async function loginUser(email: string, password: string, ipAddress?: str
     if (!isValidPassword) {
       // 增加登录失败次数
       await UserQueries.incrementFailedAttempts(user.id);
-      console.log('Invalid password. Failed attempts:', user.failedLoginAttempts + 1);
+      console.log('Invalid password. Failed attempts:', (user.failedLoginAttempts || 0) + 1);
       return null;
     }
 

@@ -14,38 +14,77 @@ export async function hashPassword(password: string): Promise<string> {
 
 // 验证密码 - 支持多种加密方式
 export async function verifyPassword(password: string, hashedPassword: string, salt?: string): Promise<boolean> {
+  console.log('========================================');
+  console.log('PASSWORD VERIFICATION DEBUG START');
+  console.log('========================================');
+  console.log('Input password:', password);
+  console.log('Stored hash:', hashedPassword);
+  console.log('Salt available:', !!salt);
+  console.log('Salt value:', salt);
+  console.log('Hash starts with $2 (bcrypt):', hashedPassword.startsWith('$2'));
+  
   // 如果有 salt，尝试使用 LeanCloud 风格验证
   if (salt) {
+    console.log('----------------------------------------');
+    console.log('Trying LeanCloud SHA-1 verification...');
     try {
       const leanCloudHash = generateLeanCloudPasswordHash(password, salt);
+      console.log('Generated hash:', leanCloudHash);
+      console.log('Stored hash:', hashedPassword);
+      console.log('Match:', leanCloudHash === hashedPassword);
       if (leanCloudHash === hashedPassword) {
+        console.log('✓ LeanCloud verification SUCCESS');
+        console.log('========================================');
         return true;
+      } else {
+        console.log('✗ LeanCloud verification FAILED');
       }
     } catch (error) {
-      console.error('LeanCloud password verification error:', error);
+      console.error('✗ LeanCloud password verification error:', error);
     }
   }
   
   // 尝试使用 bcrypt 验证（仅当哈希值看起来像 bcrypt 格式时）
   if (hashedPassword.startsWith('$2')) {
+    console.log('----------------------------------------');
+    console.log('Trying bcrypt verification...');
     try {
-      return await bcrypt.compare(password, hashedPassword);
+      const result = await bcrypt.compare(password, hashedPassword);
+      console.log('bcrypt result:', result);
+      if (result) {
+        console.log('✓ bcrypt verification SUCCESS');
+      } else {
+        console.log('✗ bcrypt verification FAILED');
+      }
+      console.log('========================================');
+      return result;
     } catch (error) {
-      console.error('bcrypt password verification error:', error);
+      console.error('✗ bcrypt password verification error:', error);
+      console.log('========================================');
       return false;
     }
   }
   
   // 如果都不是，返回 false
+  console.log('----------------------------------------');
+  console.log('✗ No valid verification method found');
+  console.log('========================================');
   return false;
 }
 
 // 生成 LeanCloud 风格的密码哈希
 export function generateLeanCloudPasswordHash(password: string, salt: string): string {
+  console.log('----------------------------------------');
+  console.log('Generating LeanCloud hash:');
+  console.log('Password:', password);
+  console.log('Salt:', salt);
   // LeanCloud 使用 SHA-1 加密：password + salt
   const combined = password + salt;
+  console.log('Combined (password + salt):', combined);
   const hash = crypto.createHash('sha1').update(combined).digest();
-  return hash.toString('base64');
+  const base64Hash = hash.toString('base64');
+  console.log('SHA-1 hash (base64):', base64Hash);
+  return base64Hash;
 }
 
 // 生成JWT Token

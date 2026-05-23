@@ -25,11 +25,9 @@ const poolConfig = {
   queueLimit: 0,
   enableKeepAlive: true,
   keepAliveInitialDelay: 0,
-  // 超时配置
-  connectTimeout: 60000, // 连接超时 60 秒
-  acquireTimeout: 60000, // 获取连接超时 60 秒
-  timeout: 60000, // 查询超时 60 秒
-  // SSL 配置
+  connectTimeout: 60000,
+  acquireTimeout: 60000,
+  timeout: 60000,
   ssl: {
     rejectUnauthorized: false
   }
@@ -41,23 +39,32 @@ const pool = mysql.createPool(poolConfig);
 // 数据库表初始化 SQL
 const createTablesSql = `
 CREATE TABLE IF NOT EXISTS _user (
-  id VARCHAR(255) PRIMARY KEY COMMENT '用户唯一标识',
+  id VARCHAR(36) PRIMARY KEY COMMENT '用户唯一标识',
   username VARCHAR(100) NOT NULL COMMENT '用户名',
   email VARCHAR(255) NOT NULL UNIQUE COMMENT '邮箱',
-  password VARCHAR(500) NOT NULL COMMENT '加密密码',
+  password VARCHAR(60) NOT NULL COMMENT 'bcrypt加密密码',
   salt VARCHAR(255) COMMENT '密码盐值',
   avatar TEXT COMMENT '头像URL',
   sessionToken VARCHAR(255) COMMENT '会话令牌',
   shortId VARCHAR(20) COMMENT '短ID',
   emailVerified BOOLEAN DEFAULT FALSE COMMENT '邮箱是否验证',
   mobilePhoneVerified BOOLEAN DEFAULT FALSE COMMENT '手机是否验证',
+  phoneNumber VARCHAR(20) COMMENT '手机号码',
+  role VARCHAR(20) DEFAULT 'user' COMMENT '用户角色',
   is_active BOOLEAN DEFAULT TRUE COMMENT '是否激活',
-  ACL TEXT COMMENT '访问控制列表',
+  failed_login_attempts INT DEFAULT 0 COMMENT '登录失败次数',
+  last_login_at DATETIME COMMENT '最后登录时间',
+  last_login_ip VARCHAR(50) COMMENT '最后登录IP',
+  password_changed_at DATETIME COMMENT '密码最后修改时间',
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  ACL TEXT COMMENT '访问控制列表',
   INDEX idx_email (email),
   INDEX idx_username (username),
-  INDEX idx_shortId (shortId)
+  INDEX idx_shortId (shortId),
+  INDEX idx_is_active (is_active),
+  INDEX idx_role (role),
+  INDEX idx_created_at (created_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
 
 CREATE TABLE IF NOT EXISTS api_config (
@@ -98,19 +105,28 @@ CREATE TABLE IF NOT EXISTS blog_post_tags (
   PRIMARY KEY (post_id, tag_id),
   INDEX idx_post_id (post_id),
   INDEX idx_tag_id (tag_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文章标签关联表';
-`;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文章标签关联表';`;
 
 // 初始化数据库表
 let initialized = false;
 export async function initDatabase(): Promise<void> {
   if (initialized) return;
   initialized = true;
+  
+  try {
+    const connection = await pool.getConnection();
+    try {
+      await connection.execute(createTablesSql);
+      console.log('✅ 数据库表初始化成功');
+    } finally {
+      connection.release();
+    }
+  } catch (error) {
+    console.error('❌ 数据库初始化失败:', error);
+  }
 }
 
-/**
- * 获取数据库连接
- */
+// 获取数据库连接
 export async function getConnection() {
   try {
     const connection = await pool.getConnection();
@@ -122,110 +138,59 @@ export async function getConnection() {
   }
 }
 
-/**
- * 执行查询（带重试机制）
- */
+// 执行查询（带重试机制）
 export async function query(sql: string, params?: any[], retries = 3): Promise<any> {
   console.log('Query called with SQL:', sql);
-  console.log('Query params:', params, 'type:', typeof params);
-  
-  for (let i = 0; i < retries; i++) {
-    try {
-      const [results] = await pool.execute(sql, params);
-      return results;
-    } catch (error) {
-      console.error(`❌ 查询执行失败 (尝试 ${i + 1}/${retries}):`, error);
-      
-      // 如果是最后一次尝试，抛出错误
-      if (i === retries - 1) {
-        throw new Error(`查询执行失败: ${error instanceof Error ? error.message : String(error)}`);
-      }
-      
-      // 等待一段时间后重试
-      await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
-    }
+  if (params && params.length > 0) {
+    console.log('Query params:', params, 'type:', typeof params);
   }
   
-  throw new Error('查询执行失败：重试次数已用尽');
+  for (let attempt = 0; attempt < retries; attempt++) {
+    const connection = await pool.getConnection();
+    try {
+      const [results] = await connection.execute(sql, params);
+      return results;
+    } catch (error) {
+      console.error(`查询失败 (尝试 ${attempt + 1}/${retries}):`, error);
+      if (attempt === retries - 1) throw error;
+      await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+    } finally {
+      connection.release();
+    }
+  }
+  throw new Error('查询失败');
 }
 
-/**
- * 测试数据库连接
- */
+// 测试连接
 export async function testConnection(): Promise<{ success: boolean; message: string; details?: any }> {
   try {
     const connection = await pool.getConnection();
-    await connection.ping();
     connection.release();
-    return {
-      success: true,
-      message: '数据库连接成功',
-      details: {
-        host: dbConfig.host,
-        port: dbConfig.port,
-        database: dbConfig.database
-      }
-    };
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error('❌ 数据库连接测试失败:', error);
-    return {
-      success: false,
-      message: `数据库连接失败: ${errorMessage}`,
-      details: {
-        host: dbConfig.host,
-        port: dbConfig.port,
-        database: dbConfig.database,
-        error: errorMessage
-      }
-    };
+    return { success: true, message: '数据库连接成功', details: { host: dbConfig.host, database: dbConfig.database } };
+  } catch (error: any) {
+    return { success: false, message: '数据库连接失败', details: error.message };
   }
 }
 
-/**
- * 获取数据库信息
- */
-export async function getDatabaseInfo() {
+// 获取数据库信息
+export async function getDatabaseInfo(): Promise<{ tables: string[] }> {
   try {
-    const versionResults = await query('SELECT VERSION() as version') as any[];
-    const charsetResults = await query('SELECT @@character_set_database as charset') as any[];
-    const collationResults = await query('SELECT @@collation_database as collation') as any[];
-    
-    return {
-      version: versionResults[0]?.version,
-      charset: charsetResults[0]?.charset,
-      collation: collationResults[0]?.collation,
-      host: dbConfig.host,
-      port: dbConfig.port,
-      database: dbConfig.database
-    };
+    const connection = await pool.getConnection();
+    try {
+      const [results] = await connection.execute(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = ?",
+        [dbConfig.database]
+      );
+      const tables = (results as any[]).map(row => row.table_name);
+      return { tables };
+    } finally {
+      connection.release();
+    }
   } catch (error) {
-    console.error('❌ 获取数据库信息失败:', error);
-    return null;
+    console.error('获取数据库信息失败:', error);
+    return { tables: [] };
   }
 }
 
-/**
- * 关闭连接池
- */
-export async function closePool() {
-  try {
-    await pool.end();
-    console.log('✅ 数据库连接池已关闭');
-  } catch (error) {
-    console.error('❌ 关闭连接池失败:', error);
-  }
-}
-
-// 导出连接池，用于需要直接使用连接池的场景
-export { pool };
-
-// 默认导出
-export default {
-  getConnection,
-  query,
-  testConnection,
-  getDatabaseInfo,
-  closePool,
-  pool
-};
+// 初始化数据库
+initDatabase().catch(console.error);

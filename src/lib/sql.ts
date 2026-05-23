@@ -3,6 +3,8 @@
 // =====================================================
 
 import mysql from 'mysql2/promise';
+import fs from 'fs';
+import path from 'path';
 
 // 数据库连接配置
 const dbConfig = {
@@ -35,6 +37,161 @@ const poolConfig = {
 
 // 创建连接池
 const pool = mysql.createPool(poolConfig);
+
+// 数据库表初始化 SQL
+const createTablesSql = `
+CREATE TABLE IF NOT EXISTS users (
+  id VARCHAR(255) PRIMARY KEY COMMENT '用户唯一标识',
+  username VARCHAR(100) NOT NULL COMMENT '用户名',
+  email VARCHAR(255) NOT NULL UNIQUE COMMENT '邮箱',
+  password VARCHAR(500) NOT NULL COMMENT '加密密码',
+  salt VARCHAR(255) COMMENT '密码盐值',
+  avatar TEXT COMMENT '头像URL',
+  sessionToken VARCHAR(255) COMMENT '会话令牌',
+  shortId VARCHAR(20) COMMENT '短ID',
+  emailVerified BOOLEAN DEFAULT FALSE COMMENT '邮箱是否验证',
+  mobilePhoneVerified BOOLEAN DEFAULT FALSE COMMENT '手机是否验证',
+  is_active BOOLEAN DEFAULT TRUE COMMENT '是否激活',
+  ACL TEXT COMMENT '访问控制列表',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  INDEX idx_email (email),
+  INDEX idx_username (username),
+  INDEX idx_shortId (shortId)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
+
+CREATE TABLE IF NOT EXISTS api_config (
+  id INT AUTO_INCREMENT PRIMARY KEY COMMENT '自增ID',
+  api_name VARCHAR(100) NOT NULL UNIQUE COMMENT 'API名称',
+  params TEXT COMMENT '参数配置JSON',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  INDEX idx_api_name (api_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='API配置表';
+
+CREATE TABLE IF NOT EXISTS blog_posts (
+  id VARCHAR(255) PRIMARY KEY COMMENT '文章ID',
+  title VARCHAR(500) NOT NULL COMMENT '文章标题',
+  content LONGTEXT COMMENT '文章内容',
+  excerpt TEXT COMMENT '摘要',
+  category VARCHAR(100) COMMENT '分类',
+  author VARCHAR(100) COMMENT '作者',
+  readTime VARCHAR(50) COMMENT '阅读时间',
+  published BOOLEAN DEFAULT FALSE COMMENT '是否发布',
+  ACL TEXT COMMENT '访问控制列表',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  INDEX idx_category (category),
+  INDEX idx_published (published)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='博客文章表';
+
+CREATE TABLE IF NOT EXISTS blog_tags (
+  id INT AUTO_INCREMENT PRIMARY KEY COMMENT '标签ID',
+  tag_name VARCHAR(100) NOT NULL UNIQUE COMMENT '标签名称',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  INDEX idx_tag_name (tag_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='博客标签表';
+
+CREATE TABLE IF NOT EXISTS blog_post_tags (
+  post_id VARCHAR(255) COMMENT '文章ID',
+  tag_id INT COMMENT '标签ID',
+  PRIMARY KEY (post_id, tag_id),
+  INDEX idx_post_id (post_id),
+  INDEX idx_tag_id (tag_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文章标签关联表';
+`;
+
+// 初始化数据库表
+let initialized = false;
+export async function initDatabase(): Promise<void> {
+  if (initialized) return;
+  
+  try {
+    await pool.execute(createTablesSql);
+    console.log('✅ 数据库表初始化成功');
+    
+    // 插入初始用户数据
+    await insertInitialUsers();
+    console.log('✅ 初始用户数据插入成功');
+    
+    initialized = true;
+  } catch (error) {
+    console.error('❌ 数据库初始化失败:', error);
+    throw error;
+  }
+}
+
+// 插入初始用户数据
+async function insertInitialUsers(): Promise<void> {
+  const users = [
+    {
+      id: '69552e55ab078458c940272a',
+      username: '迷小龙丶H',
+      email: '2488633798@qq.com',
+      password: 'EcnXXvpBHlfqo9HC1CM4WG1zFg6PVqkqj0bMA1Os49tGd4zJkehp5SRDqs1ecfLtTM/4sw4fU5I6o0prxq3C0w==',
+      salt: 'pz56vb9v1q3quq9mdo6eok8q0xraz01fl81xk2cy2xinu7pf',
+      sessionToken: 'txbj8lu8368g2r2w5lrqyyrga',
+      shortId: 'kgajgz',
+      emailVerified: false,
+      mobilePhoneVerified: false,
+      ACL: '{"*":{"read":true,"write":true}}',
+      is_active: true
+    },
+    {
+      id: '69554f1dab078458c9402af9',
+      username: 'admin',
+      email: '959855534@qq.com',
+      password: 'XF9cGGwR6MW7peYTxJqeC1cYHD6DokUB37iSDdVQxMj2VyDmEiM9r0vxaj8RsHN1/Cz0+tIKrMAzD01ISedhBQ==',
+      salt: 'cwbzz4fwlrejndm8bb3hpnkr40oj80myelsarepvpmnp7n09',
+      avatar: 'https://lc-gluttony.s3.amazonaws.com/nCNTeAtQVesGL0m9o4jACz3dTTuEvOP5itVJktbe.jpg',
+      sessionToken: 'sro5e5d7zdm6ile0prajg2q9q',
+      shortId: 'uwyzpd',
+      emailVerified: true,
+      mobilePhoneVerified: false,
+      ACL: '{"*":{"read":true,"write":true}}',
+      is_active: true
+    },
+    {
+      id: '6957180554712079f955ffec',
+      username: 'apollo',
+      email: 'apollo198@qq.com',
+      password: 'BUxOZ3GP7g/dFQSOsXdSPS3jSMTmTM92dHg6WOlix17mZ1GyDtpeEK7vMTgr/k+FMHDmQSnk3VtxkNLCO7DrLA==',
+      salt: 't9s7822tvsg9jzbc6e9udtcykr5q3ljjl9fzbrg39abcz2xo',
+      avatar: 'https://lc-gluttony.s3.amazonaws.com/42F0aJUYCqKfumctXbsQ1cdk4bxY2ABTDFSxAaGi.jpg',
+      sessionToken: 'lcfgjfcxeqtbkk7fw7q5ygvpo',
+      shortId: 'ikczhy',
+      emailVerified: true,
+      mobilePhoneVerified: false,
+      ACL: '{"*":{"read":true,"write":true}}',
+      is_active: true
+    }
+  ];
+  
+  for (const user of users) {
+    try {
+      await pool.execute(
+        `INSERT IGNORE INTO users (id, username, email, password, salt, avatar, sessionToken, shortId, emailVerified, mobilePhoneVerified, ACL, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          user.id,
+          user.username,
+          user.email,
+          user.password,
+          user.salt,
+          user.avatar || null,
+          user.sessionToken,
+          user.shortId,
+          user.emailVerified,
+          user.mobilePhoneVerified,
+          user.ACL,
+          user.is_active
+        ]
+      );
+    } catch (error) {
+      console.warn('⚠️  用户数据插入失败（可能已存在）:', user.email, error);
+    }
+  }
+}
 
 /**
  * 获取数据库连接

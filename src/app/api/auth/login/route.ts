@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { loginUser } from '@/lib/auth';
+import { initDatabase } from '@/lib/sql';
 
 export async function POST(request: Request) {
   try {
+    // 初始化数据库表（如果不存在）
+    await initDatabase();
+    
     const { email, password } = await request.json();
 
     if (!email || !password) {

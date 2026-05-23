@@ -16,19 +16,28 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyPassword(password: string, hashedPassword: string, salt?: string): Promise<boolean> {
   // 如果有 salt，尝试使用 LeanCloud 风格验证
   if (salt) {
-    const leanCloudHash = generateLeanCloudPasswordHash(password, salt);
-    if (leanCloudHash === hashedPassword) {
-      return true;
+    try {
+      const leanCloudHash = generateLeanCloudPasswordHash(password, salt);
+      if (leanCloudHash === hashedPassword) {
+        return true;
+      }
+    } catch (error) {
+      console.error('LeanCloud password verification error:', error);
     }
   }
   
-  // 尝试使用 bcrypt 验证
-  try {
-    return await bcrypt.compare(password, hashedPassword);
-  } catch {
-    // bcrypt 验证失败，返回 false
-    return false;
+  // 尝试使用 bcrypt 验证（仅当哈希值看起来像 bcrypt 格式时）
+  if (hashedPassword.startsWith('$2')) {
+    try {
+      return await bcrypt.compare(password, hashedPassword);
+    } catch (error) {
+      console.error('bcrypt password verification error:', error);
+      return false;
+    }
   }
+  
+  // 如果都不是，返回 false
+  return false;
 }
 
 // 生成 LeanCloud 风格的密码哈希
@@ -85,22 +94,34 @@ export async function registerUser(userData: {
 
 // 用户登录
 export async function loginUser(email: string, password: string): Promise<{ user: User; token: string } | null> {
-  // 查找用户
-  const user = await findUserByEmail(email);
-  if (!user || !user.isActive) {
+  try {
+    // 查找用户
+    const user = await findUserByEmail(email);
+    if (!user) {
+      console.log('User not found:', email);
+      return null;
+    }
+    
+    if (!user.isActive) {
+      console.log('User is not active:', email);
+      return null;
+    }
+
+    // 验证密码 - 支持 LeanCloud 风格（带 salt）和 bcrypt
+    const isValidPassword = await verifyPassword(password, user.password, user.salt);
+    if (!isValidPassword) {
+      console.log('Invalid password for user:', email);
+      return null;
+    }
+
+    // 生成Token
+    const token = generateToken(user.id);
+
+    return { user, token };
+  } catch (error) {
+    console.error('Login error:', error);
     return null;
   }
-
-  // 验证密码 - 支持 LeanCloud 风格（带 salt）和 bcrypt
-  const isValidPassword = await verifyPassword(password, user.password, user.salt);
-  if (!isValidPassword) {
-    return null;
-  }
-
-  // 生成Token
-  const token = generateToken(user.id);
-
-  return { user, token };
 }
 
 // 获取用户信息

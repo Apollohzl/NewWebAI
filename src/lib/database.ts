@@ -6,15 +6,20 @@
 import { User } from '@/types';
 import { UserQueries } from './sqlDatabase';
 
-// 确保数据目录存在
+// 确保数据目录存在（仅在有文件系统访问权限的环境中）
 const fs = require('fs');
 const path = require('path');
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+// 使用 try-catch 避免在无服务器环境中出错
+try {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+} catch (error) {
+  console.warn('⚠️  无法创建数据目录，可能在无服务器环境中运行:', error);
 }
 
 // 兼容旧版本的用户文件操作

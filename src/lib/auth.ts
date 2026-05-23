@@ -46,6 +46,16 @@ export function generateSalt(): string {
   return bcrypt.genSaltSync(12);
 }
 
+// 生成短ID
+function generateShortId(): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let result = '';
+  for (let i = 0; i < 8; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
 // 用户注册
 export async function registerUser(userData: {
   username: string;
@@ -70,13 +80,26 @@ export async function registerUser(userData: {
     // 加密密码
     const hashedPassword = await hashPassword(userData.password);
 
+    // 生成必要的字段
+    const salt = generateSalt();
+    const sessionToken = generateToken(`${userData.email}-${Date.now()}`);
+    const shortId = generateShortId();
+    const ACL = JSON.stringify({ '*': { read: true, write: true } });
+
     // 创建用户
     const user = await UserQueries.create({
       username: userData.username,
       email: userData.email,
       password: hashedPassword,
+      salt,
+      sessionToken,
+      shortId,
       role: 'user',
       isActive: true,
+      ACL,
+      emailVerified: false,
+      mobilePhoneVerified: false,
+      failedLoginAttempts: 0,
     });
 
     // 生成Token

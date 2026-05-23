@@ -195,6 +195,25 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='聊天消息表';
 
 -- =====================================================
+-- 用户图片表 (user_images)
+-- 用于存储上传到GitHub的图片URL映射
+-- =====================================================
+CREATE TABLE IF NOT EXISTS user_images (
+  id VARCHAR(16) PRIMARY KEY COMMENT '图片哈希ID（8-16位随机字符串）',
+  github_url TEXT NOT NULL COMMENT 'GitHub原始链接',
+  proxy_url TEXT NOT NULL COMMENT '代理链接（通过我们的API访问）',
+  original_name VARCHAR(255) COMMENT '原始文件名',
+  file_size INT COMMENT '文件大小（字节）',
+  mime_type VARCHAR(100) COMMENT '文件MIME类型',
+  uploader_ip VARCHAR(50) COMMENT '上传者IP',
+  views INT DEFAULT 0 COMMENT '访问次数',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  INDEX idx_id (id),
+  INDEX idx_created_at (created_at DESC),
+  INDEX idx_views (views DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户图片表';
+
+-- =====================================================
 -- 验证表创建成功
 -- =====================================================
 SELECT '数据库初始化完成' as status, NOW() as current_time;
@@ -206,6 +225,7 @@ SHOW TABLES;
 -- 表结构说明
 -- =====================================================
 -- _user: 用户表，存储用户账户信息（采用bcrypt密码加密）
+-- email_verification: 邮箱验证临时表，存储验证码和令牌
 -- blog_posts: 博客文章表，存储文章内容
 -- blog_tags: 博客标签表，存储所有标签
 -- blog_post_tags: 文章-标签关联表，多对多关系
@@ -213,6 +233,7 @@ SHOW TABLES;
 -- api_config: API参数配置表
 -- products: 产品表，存储产品信息
 -- chat_messages: 聊天消息表，存储聊天记录
+-- user_images: 用户图片表，存储GitHub图片URL映射
 
 -- =====================================================
 -- 安全注意事项
@@ -225,3 +246,4 @@ SHOW TABLES;
 -- 6. 外键约束确保数据完整性
 -- 7. 登录失败次数记录用于账户锁定
 -- 8. 密码修改时间用于安全检查
+-- 9. 图片URL通过代理访问，隐藏真实GitHub链接

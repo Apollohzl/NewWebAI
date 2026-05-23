@@ -138,10 +138,14 @@ export default function AboutPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
             >
-              <h2 className="text-2xl font-semibold text-gray-800 mb-4">墨希の工作室</h2>
+              <h2 className="text-2xl font-semibold text-gray-800 mb-4">✨ 关于墨希</h2>
+              <p className="text-gray-600 leading-relaxed mb-4">
+                墨希 (Moxi)，源自对美好技术的向往与追求。我们相信，技术的本质是为了让生活更美好，
+                而人工智能正是实现这一愿景的核心力量。
+              </p>
               <p className="text-gray-600 leading-relaxed">
-                墨希の工作室致力于构建智能化的数字产品和服务。我们专注于人工智能、Web开发和创新技术，
-                为企业和个人提供高效、智能的解决方案。
+                墨希の工作室，一个充满热情与创造力的团队。我们不只是开发者，更是梦想家，
+                致力于用代码创造无限可能。
               </p>
             </motion.div>
 
@@ -151,11 +155,17 @@ export default function AboutPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.3 }}
             >
-              <h2 className="text-2xl font-semibold text-gray-800 mb-4">Moxi 项目</h2>
-              <p className="text-gray-600 leading-relaxed">
-                Moxi 是我们基于 Next.js 框架构建的智能网站平台，集成了先进的 AI 功能，
-                包括智能内容生成、数据分析、个性化推荐等。我们致力于为用户提供最佳的智能体验。
+              <h2 className="text-2xl font-semibold text-gray-800 mb-4">🚀 Moxi 平台</h2>
+              <p className="text-gray-600 leading-relaxed mb-4">
+                Moxi 是我们精心打造的智能 AI 平台，基于 Next.js 框架，融合了最前沿的人工智能技术。
+                在这里，你可以体验到：
               </p>
+              <ul className="text-gray-600 space-y-2 ml-4">
+                <li>• 智能 AI 对话，与 AI 畅快交流</li>
+                <li>• 图像生成与编辑，释放创意灵感</li>
+                <li>• 视频创作，让想象动起来</li>
+                <li>• 丰富的 API 接口，助力开发者</li>
+              </ul>
             </motion.div>
 
             <motion.div
@@ -164,10 +174,15 @@ export default function AboutPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.4 }}
             >
-              <h2 className="text-2xl font-semibold text-gray-800 mb-4">我们的使命</h2>
+              <h2 className="text-2xl font-semibold text-gray-800 mb-4">💡 我们的理念</h2>
+              <p className="text-gray-600 leading-relaxed mb-4">
+                <strong>创新驱动：</strong>不断探索 AI 技术的边界，为用户带来突破性的体验。
+              </p>
+              <p className="text-gray-600 leading-relaxed mb-4">
+                <strong>用户至上：</strong>以用户需求为核心，打造直观、易用、高效的产品。
+              </p>
               <p className="text-gray-600 leading-relaxed">
-                通过人工智能技术，简化复杂的工作流程，提升个人和企业的生产力。
-                我们相信技术应该让生活更简单、更高效、更智能。
+                <strong>开放协作：</strong>拥抱开源，与社区共同成长，推动 AI 技术的普及。
               </p>
             </motion.div>
 
@@ -177,9 +192,14 @@ export default function AboutPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.5 }}
             >
-              <h2 className="text-2xl font-semibold mb-4">联系我们</h2>
+              <h2 className="text-2xl font-semibold mb-4">📮 联系我们</h2>
+              <p className="text-white/90 leading-relaxed mb-2">
+                邮箱：<a href="mailto:959855534@qq.com" className="underline hover:text-white">959855534@qq.com</a>
+              </p>
+              <p className="text-white/90 leading-relaxed mb-2">
+                网址：<a href="https://hzliflow.ken520.top" target="_blank" className="underline hover:text-white">hzliflow.ken520.top</a>
+              </p>
               <p className="text-white/90 leading-relaxed">
-                邮箱：959855534@qq.com<br />
                 公司：墨希の工作室
               </p>
             </motion.div>

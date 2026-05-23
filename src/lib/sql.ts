@@ -40,7 +40,7 @@ const pool = mysql.createPool(poolConfig);
 
 // 数据库表初始化 SQL
 const createTablesSql = `
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE IF NOT EXISTS _user (
   id VARCHAR(255) PRIMARY KEY COMMENT '用户唯一标识',
   username VARCHAR(100) NOT NULL COMMENT '用户名',
   email VARCHAR(255) NOT NULL UNIQUE COMMENT '邮箱',
@@ -170,7 +170,7 @@ async function insertInitialUsers(): Promise<void> {
   for (const user of users) {
     try {
       await pool.execute(
-        `INSERT IGNORE INTO users (id, username, email, password, salt, avatar, sessionToken, shortId, emailVerified, mobilePhoneVerified, ACL, is_active)
+        `INSERT IGNORE INTO _user (id, username, email, password, salt, avatar, sessionToken, shortId, emailVerified, mobilePhoneVerified, ACL, is_active)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           user.id,

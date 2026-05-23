@@ -46,7 +46,7 @@ export const UserQueries = {
   // 查找用户（完整字段）
   async findByEmail(email: string): Promise<SingleResult<User>> {
     const results = await query(
-      'SELECT * FROM users WHERE email = ? LIMIT 1',
+      'SELECT * FROM _user WHERE email = ? LIMIT 1',
       [email]
     ) as any[];
     
@@ -67,7 +67,7 @@ export const UserQueries = {
   // 根据ID查找用户（完整字段）
   async findById(id: string): Promise<SingleResult<User>> {
     const results = await query(
-      'SELECT * FROM users WHERE id = ? LIMIT 1',
+      'SELECT * FROM _user WHERE id = ? LIMIT 1',
       [id]
     ) as any[];
     
@@ -90,7 +90,7 @@ export const UserQueries = {
     const id = Date.now().toString();
     
     await query(
-      `INSERT INTO users (id, username, email, password, avatar, role, is_active)
+      `INSERT INTO _user (id, username, email, password, avatar, role, is_active)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
@@ -130,7 +130,7 @@ export const UserQueries = {
   // 删除用户
   async delete(id: string): Promise<boolean> {
     const result = await query(
-      'DELETE FROM users WHERE id = ?',
+      'DELETE FROM _user WHERE id = ?',
       [id]
     ) as ResultSetHeader;
     return result.affectedRows > 0;
@@ -139,7 +139,7 @@ export const UserQueries = {
   // 获取所有用户
   async getAll(): Promise<User[]> {
     const results = await query(
-      'SELECT * FROM users ORDER BY id DESC'
+      'SELECT * FROM _user ORDER BY id DESC'
     ) as any[];
     
     return results.map((user: any) => ({
@@ -156,7 +156,7 @@ export const UserQueries = {
   // 根据ID查找用户（完整字段）
   async findByIdFull(id: string): Promise<SingleResult<User>> {
     const results = await query(
-      'SELECT * FROM users WHERE id = ? LIMIT 1',
+      'SELECT * FROM _user WHERE id = ? LIMIT 1',
       [id]
     ) as any[];
     

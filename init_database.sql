@@ -24,7 +24,7 @@ SET CHARACTER SET utf8mb4;
 -- =====================================================
 -- 用户表 (users)
 -- =====================================================
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE IF NOT EXISTS _user (
   id VARCHAR(255) PRIMARY KEY COMMENT '用户唯一标识',
   username VARCHAR(100) NOT NULL COMMENT '用户名',
   email VARCHAR(255) NOT NULL UNIQUE COMMENT '邮箱',

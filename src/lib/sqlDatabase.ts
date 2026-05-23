@@ -92,8 +92,8 @@ export const UserQueries = {
     const id = `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
     
     await query(
-      `INSERT INTO _user (id, username, email, password, avatar, role, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO _user (id, username, email, password, avatar, role, is_active, phoneNumber, emailVerified, mobilePhoneVerified)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         userData.username,
@@ -101,7 +101,10 @@ export const UserQueries = {
         userData.password,
         userData.avatar || null,
         userData.role || 'user',
-        userData.isActive !== undefined ? userData.isActive : true
+        userData.isActive !== undefined ? userData.isActive : true,
+        userData.phoneNumber || null,
+        userData.emailVerified !== undefined ? userData.emailVerified : false,
+        userData.mobilePhoneVerified !== undefined ? userData.mobilePhoneVerified : false
       ]
     );
 

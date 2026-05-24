@@ -34,7 +34,7 @@ export async function GET(
       [hash]
     );
 
-    const imageResponse = await fetch(imageRecord.github_url);
+    const imageResponse = await fetch("https://hzliflow.ken520.top/api/cors?url="+imageRecord.github_url);
 
     if (!imageResponse.ok) {
       return NextResponse.json(

@@ -1,6 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/sql';
 
+function generateHashId(length: number = 10): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
+async function isHashExists(hash: string): Promise<boolean> {
+  try {
+    const results = await query('SELECT id FROM user_images WHERE id = ?', [hash]);
+    return results.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function generateUniqueHash(): Promise<string> {
+  let hash = generateHashId(10);
+  let attempts = 0;
+  while (await isHashExists(hash) && attempts < 100) {
+    hash = generateHashId(10 + Math.floor(attempts / 10));
+    attempts++;
+  }
+  if (attempts >= 100) {
+    throw new Error('无法生成唯一哈希ID');
+  }
+  return hash;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
@@ -52,7 +83,7 @@ export async function POST(request: NextRequest) {
     const timestamp = Date.now();
     const randomStr = Math.random().toString(36).substring(2, 8);
     const ext = file.name.split('.').pop() || 'png';
-    const fileName = `avatar_${id}_${timestamp}_${randomStr}.${ext}`;
+    const fileName = `avatar_${timestamp}_${randomStr}.${ext}`;
 
     const githubToken = process.env.GITHUB_TOKEN;
     const githubOwner = process.env.GITHUB_OWNER || 'Apollohzl';
@@ -96,17 +127,30 @@ export async function POST(request: NextRequest) {
     const data = await response.json();
     const githubUrl = data.content.download_url;
 
-    const proxyUrl = `https://hzliflow.ken520.top/img/${fileName.replace(/\.[^.]+$/, '')}`;
+    const hashId = await generateUniqueHash();
+
+    const shortUrl = `https://hzliflow.ken520.top/img/${hashId}`;
+
+    const clientIp = request.headers.get('x-forwarded-for') ||
+                     request.headers.get('x-real-ip') ||
+                     'unknown';
+
+    await query(
+      `INSERT INTO user_images (id, github_url, proxy_url, original_name, file_size, mime_type, uploader_ip)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [hashId, githubUrl, shortUrl, file.name, file.size, file.type, clientIp]
+    );
 
     await query(
       'UPDATE _user SET avatar = ? WHERE id = ?',
-      [githubUrl, id]
+      [shortUrl, id]
     );
 
     return NextResponse.json({
       success: true,
       data: {
-        avatar: githubUrl,
+        avatar: shortUrl,
+        hashId: hashId,
         message: '头像上传成功'
       }
     });

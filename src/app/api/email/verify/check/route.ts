@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     }
 
     await query(
-      'UPDATE _user SET is_active = 1 WHERE email = ?',
+      'UPDATE _user SET is_active = 1, emailVerified = 1 WHERE email = ?',
       [email]
     );
 

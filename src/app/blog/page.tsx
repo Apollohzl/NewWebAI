@@ -224,7 +224,7 @@ export default function BlogPage() {
 
       <section className="py-8">
         <div className="container mx-auto px-4 lg:px-8">
-          <AdComponent />
+          <AdComponent placementId="blog_header" />
         </div>
       </section>
 
@@ -292,81 +292,86 @@ export default function BlogPage() {
           )}
 
           {!loading && !error && (
-            <div className="max-w-4xl mx-auto">
-              {posts.length === 0 ? (
-                <motion.div
-                  className="text-center py-20 bg-white rounded-2xl shadow-lg"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                >
-                  <p className="text-gray-500 text-lg mb-4">暂无博客文章</p>
-                  <Link href="/blog/write">
-                    <motion.button
-                      className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-full hover:shadow-lg transition-all"
-                      whileHover={{ scale: 1.05 }}
-                    >
-                      撰写第一篇文章
-                    </motion.button>
-                  </Link>
-                </motion.div>
-              ) : (
-                <div className="space-y-6">
-                  {posts.map((post, index) => (
-                    <motion.article
-                      key={post.objectId}
-                      initial={{ opacity: 0, y: 30 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.5, delay: index * 0.1 }}
-                      whileHover={{ y: -5 }}
-                    >
-                      <Link href={`/blog/${post.objectId}`}>
-                        <div className="group bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 border border-purple-100">
-                          <div className="p-8">
-                            <div className="flex flex-wrap justify-between items-center mb-4 gap-2">
-                              <div className="flex items-center gap-4 text-sm text-gray-500">
-                                <span className="flex items-center gap-1">
-                                  <FaCalendar className="text-purple-500" />
-                                  {new Date(post.createdAt).toLocaleDateString('zh-CN')}
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <FaUser className="text-purple-500" />
-                                  {post.author}
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <FaClock className="text-purple-500" />
-                                  {post.readTime}
-                                </span>
-                              </div>
-                              <span className="px-3 py-1 bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 text-xs font-medium rounded-full">
-                                {post.category || '未分类'}
-                              </span>
-                            </div>
-                            <h2 className="text-2xl font-bold text-gray-800 mb-4 group-hover:text-purple-600 transition-colors">
-                              {post.title}
-                            </h2>
-                            <p className="text-gray-600 mb-6 line-clamp-2">{post.excerpt}</p>
-                            <div className="flex justify-between items-center">
-                              <div className="flex gap-2">
-                                {post.tags?.slice(0, 3).map((tag, i) => (
-                                  <span key={i} className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded">
-                                    #{tag}
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+              <div className="lg:col-span-3">
+                {posts.length === 0 ? (
+                  <motion.div
+                    className="text-center py-20 bg-white rounded-2xl shadow-lg"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                  >
+                    <p className="text-gray-500 text-lg mb-4">暂无博客文章</p>
+                    <Link href="/blog/write">
+                      <motion.button
+                        className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-full hover:shadow-lg transition-all"
+                        whileHover={{ scale: 1.05 }}
+                      >
+                        撰写第一篇文章
+                      </motion.button>
+                    </Link>
+                  </motion.div>
+                ) : (
+                  <div className="space-y-6">
+                    {posts.map((post, index) => (
+                      <motion.article
+                        key={post.objectId}
+                        initial={{ opacity: 0, y: 30 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.5, delay: index * 0.1 }}
+                        whileHover={{ y: -5 }}
+                      >
+                        <Link href={`/blog/${post.objectId}`}>
+                          <div className="group bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 border border-purple-100">
+                            <div className="p-8">
+                              <div className="flex flex-wrap justify-between items-center mb-4 gap-2">
+                                <div className="flex items-center gap-4 text-sm text-gray-500">
+                                  <span className="flex items-center gap-1">
+                                    <FaCalendar className="text-purple-500" />
+                                    {new Date(post.createdAt).toLocaleDateString('zh-CN')}
                                   </span>
-                                ))}
+                                  <span className="flex items-center gap-1">
+                                    <FaUser className="text-purple-500" />
+                                    {post.author}
+                                  </span>
+                                  <span className="flex items-center gap-1">
+                                    <FaClock className="text-purple-500" />
+                                    {post.readTime}
+                                  </span>
+                                </div>
+                                <span className="px-3 py-1 bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 text-xs font-medium rounded-full">
+                                  {post.category || '未分类'}
+                                </span>
                               </div>
-                              <span className="text-purple-600 font-medium group-hover:translate-x-2 transition-transform inline-flex items-center gap-1">
-                                阅读更多
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                                </svg>
-                              </span>
+                              <h2 className="text-2xl font-bold text-gray-800 mb-4 group-hover:text-purple-600 transition-colors">
+                                {post.title}
+                              </h2>
+                              <p className="text-gray-600 mb-6 line-clamp-2">{post.excerpt}</p>
+                              <div className="flex justify-between items-center">
+                                <div className="flex gap-2">
+                                  {post.tags?.slice(0, 3).map((tag, i) => (
+                                    <span key={i} className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded">
+                                      #{tag}
+                                    </span>
+                                  ))}
+                                </div>
+                                <span className="text-purple-600 font-medium group-hover:translate-x-2 transition-transform inline-flex items-center gap-1">
+                                  阅读更多
+                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                                  </svg>
+                                </span>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </Link>
-                    </motion.article>
-                  ))}
-                </div>
-              )}
+                        </Link>
+                      </motion.article>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="space-y-6">
+                <AdComponent placementId="blog_sidebar" />
+              </div>
             </div>
           )}
 

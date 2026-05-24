@@ -329,7 +329,7 @@ export default function AIAudioPage() {
 
       {/* 广告组件 */}
       <div className="max-w-6xl mx-auto px-4 py-4">
-        <AdComponent />
+        <AdComponent placementId="home_header" />
       </div>
 
       <main className="max-w-6xl mx-auto px-4 pb-12">

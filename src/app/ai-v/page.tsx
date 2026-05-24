@@ -330,7 +330,7 @@ export default function VideoGenerationPage() {
       </header>
 
       <div className="max-w-5xl mx-auto px-4">
-        <AdComponent />
+        <AdComponent placementId="home_header" />
       </div>
 
       <div className="max-w-5xl mx-auto px-4 py-8">

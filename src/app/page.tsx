@@ -472,6 +472,12 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="py-8">
+        <div className="container mx-auto px-4 lg:px-8">
+          <AdComponent placementId="home_header" />
+        </div>
+      </section>
+
       <section className="py-20 relative">
         <div className="container mx-auto px-4 lg:px-8">
           <motion.div
@@ -490,10 +496,17 @@ export default function Home() {
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {products.map((product, index) => (
-              <ProductCard key={index} product={product} index={index} />
-            ))}
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <div className="lg:col-span-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {products.map((product, index) => (
+                  <ProductCard key={index} product={product} index={index} />
+                ))}
+              </div>
+            </div>
+            <div className="space-y-6">
+              <AdComponent placementId="home_sidebar" />
+            </div>
           </div>
         </div>
       </section>
@@ -539,9 +552,9 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-12">
+      <section className="py-8">
         <div className="container mx-auto px-4 lg:px-8">
-          <AdComponent />
+          <AdComponent placementId="home_footer" />
         </div>
       </section>
 

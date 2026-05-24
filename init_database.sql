@@ -214,6 +214,111 @@ CREATE TABLE IF NOT EXISTS user_images (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户图片表';
 
 -- =====================================================
+-- 广告投放位置表 (ad_placements)
+-- 定义网站各页面的广告位置
+-- =====================================================
+CREATE TABLE IF NOT EXISTS ad_placements (
+  id VARCHAR(50) PRIMARY KEY COMMENT '位置ID，如home_header、blog_sidebar等',
+  name VARCHAR(100) NOT NULL COMMENT '位置名称',
+  description TEXT COMMENT '位置描述',
+  page VARCHAR(100) NOT NULL COMMENT '所属页面',
+  position VARCHAR(50) NOT NULL COMMENT '位置类型：header/sidebar/footer/content',
+  max_ads INT DEFAULT 1 COMMENT '该位置最多显示广告数',
+  is_active BOOLEAN DEFAULT TRUE COMMENT '是否启用',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  INDEX idx_page (page),
+  INDEX idx_is_active (is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='广告投放位置表';
+
+-- =====================================================
+-- 广告表 (ads)
+-- 存储广告内容
+-- =====================================================
+CREATE TABLE IF NOT EXISTS ads (
+  id VARCHAR(36) PRIMARY KEY COMMENT '广告ID（UUID格式）',
+  title VARCHAR(255) NOT NULL COMMENT '广告标题',
+  description TEXT COMMENT '广告描述',
+  link_url TEXT NOT NULL COMMENT '广告链接',
+  image_url TEXT COMMENT '广告图片URL',
+  ad_type VARCHAR(50) DEFAULT 'banner' COMMENT '广告类型：banner/text/image/video',
+  placement_id VARCHAR(50) COMMENT '投放位置ID',
+  priority INT DEFAULT 0 COMMENT '优先级（数字越大越优先）',
+  start_time DATETIME COMMENT '开始时间',
+  end_time DATETIME COMMENT '结束时间',
+  is_active BOOLEAN DEFAULT TRUE COMMENT '是否启用',
+  is_premium BOOLEAN DEFAULT FALSE COMMENT '是否为高级广告',
+  views INT DEFAULT 0 COMMENT '展示次数',
+  clicks INT DEFAULT 0 COMMENT '点击次数',
+  ctr DECIMAL(5,2) DEFAULT 0.00 COMMENT '点击率',
+  advertiser_name VARCHAR(255) COMMENT '广告商名称',
+  advertiser_email VARCHAR(255) COMMENT '广告商邮箱',
+  budget DECIMAL(10,2) COMMENT '广告预算',
+  spent DECIMAL(10,2) DEFAULT 0.00 COMMENT '已花费',
+  created_by VARCHAR(36) COMMENT '创建者用户ID',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  INDEX idx_placement (placement_id),
+  INDEX idx_is_active (is_active),
+  INDEX idx_priority (priority DESC),
+  INDEX idx_start_end_time (start_time, end_time),
+  INDEX idx_created_at (created_at DESC),
+  FOREIGN KEY (placement_id) REFERENCES ad_placements(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='广告表';
+
+-- =====================================================
+-- 广告点击记录表 (ad_clicks)
+-- 记录每次广告点击详情
+-- =====================================================
+CREATE TABLE IF NOT EXISTS ad_clicks (
+  id VARCHAR(36) PRIMARY KEY COMMENT '点击记录ID（UUID格式）',
+  ad_id VARCHAR(36) NOT NULL COMMENT '广告ID',
+  user_id VARCHAR(36) COMMENT '用户ID（已登录）',
+  ip_address VARCHAR(50) COMMENT 'IP地址',
+  user_agent TEXT COMMENT '用户代理',
+  referrer TEXT COMMENT '来源页面',
+  clicked_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '点击时间',
+  INDEX idx_ad_id (ad_id),
+  INDEX idx_user_id (user_id),
+  INDEX idx_clicked_at (clicked_at DESC),
+  FOREIGN KEY (ad_id) REFERENCES ads(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='广告点击记录表';
+
+-- =====================================================
+-- 广告展示记录表 (ad_impressions)
+-- 记录广告展示（可选，用于详细统计）
+-- =====================================================
+CREATE TABLE IF NOT EXISTS ad_impressions (
+  id VARCHAR(36) PRIMARY KEY COMMENT '展示记录ID（UUID格式）',
+  ad_id VARCHAR(36) NOT NULL COMMENT '广告ID',
+  user_id VARCHAR(36) COMMENT '用户ID（已登录）',
+  ip_address VARCHAR(50) COMMENT 'IP地址',
+  user_agent TEXT COMMENT '用户代理',
+  page_url TEXT COMMENT '页面URL',
+  viewed_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '展示时间',
+  INDEX idx_ad_id (ad_id),
+  INDEX idx_user_id (user_id),
+  INDEX idx_viewed_at (viewed_at DESC),
+  FOREIGN KEY (ad_id) REFERENCES ads(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='广告展示记录表';
+
+-- =====================================================
+-- 初始化广告位置数据
+-- =====================================================
+INSERT INTO ad_placements (id, name, description, page, position, max_ads) VALUES
+  ('home_header', '首页顶部横幅', '首页顶部的横幅广告位置', 'home', 'header', 1),
+  ('home_sidebar', '首页侧边栏', '首页侧边栏广告位置', 'home', 'sidebar', 3),
+  ('home_footer', '首页底部', '首页底部广告位置', 'home', 'footer', 2),
+  ('blog_header', '博客页顶部', '博客页面顶部广告', 'blog', 'header', 1),
+  ('blog_sidebar', '博客侧边栏', '博客页面侧边栏广告', 'blog', 'sidebar', 2),
+  ('blog_content', '博客内容中', '博客文章内容中的广告', 'blog', 'content', 1),
+  ('ai_tools_header', 'AI工具页顶部', 'AI工具页面顶部广告', 'ai-tools', 'header', 1),
+  ('ai_tools_sidebar', 'AI工具页侧边栏', 'AI工具页面侧边栏广告', 'ai-tools', 'sidebar', 2),
+  ('chat_sidebar', '聊天页侧边栏', '聊天页面侧边栏广告', 'chat', 'sidebar', 2),
+  ('api_docs_sidebar', 'API文档页侧边栏', 'API文档页面侧边栏广告', 'api-docs', 'sidebar', 2)
+ON DUPLICATE KEY UPDATE updated_at = CURRENT_TIMESTAMP;
+
+-- =====================================================
 -- 验证表创建成功
 -- =====================================================
 SELECT '数据库初始化完成' as status, NOW() as current_time;
@@ -234,6 +339,10 @@ SHOW TABLES;
 -- products: 产品表，存储产品信息
 -- chat_messages: 聊天消息表，存储聊天记录
 -- user_images: 用户图片表，存储GitHub图片URL映射
+-- ad_placements: 广告投放位置表，定义各页面广告位置
+-- ads: 广告表，存储广告内容和统计数据
+-- ad_clicks: 广告点击记录表，详细记录每次点击
+-- ad_impressions: 广告展示记录表，详细记录每次展示
 
 -- =====================================================
 -- 安全注意事项

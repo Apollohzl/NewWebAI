@@ -248,7 +248,7 @@ export default function AIDrawPage() {
       </header>
 
       <div className="max-w-4xl mx-auto px-4 py-4">
-        <AdComponent />
+        <AdComponent placementId="home_header" />
       </div>
 
       <div className="max-w-4xl mx-auto px-4">

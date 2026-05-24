@@ -1146,7 +1146,7 @@ export default function AIChatPage() {
       </header>
 
       <div className="max-w-4xl mx-auto px-4 py-4">
-        <AdComponent />
+        <AdComponent placementId="chat_sidebar" />
       </div>
 
       <div className="flex-1 overflow-hidden p-4" style={{ paddingBottom: '128px' }}>

@@ -592,6 +592,340 @@ export const ApiQueries = {
 };
 
 /**
+ * 广告相关操作
+ */
+export interface Ad {
+  id: string;
+  title: string;
+  description?: string;
+  link_url: string;
+  image_url?: string;
+  ad_type: string;
+  placement_id?: string;
+  priority: number;
+  start_time?: string;
+  end_time?: string;
+  is_active: boolean;
+  is_premium: boolean;
+  views: number;
+  clicks: number;
+  ctr: number;
+  advertiser_name?: string;
+  advertiser_email?: string;
+  budget?: number;
+  spent: number;
+  created_by?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdPlacement {
+  id: string;
+  name: string;
+  description?: string;
+  page: string;
+  position: string;
+  max_ads: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export const AdQueries = {
+  // 获取所有广告投放位置
+  async getAllPlacements(): Promise<AdPlacement[]> {
+    const results = await query(
+      'SELECT * FROM ad_placements ORDER BY page, position'
+    ) as any[];
+    
+    return results.map((p: any) => ({
+      ...p,
+      createdAt: p.created_at || new Date().toISOString(),
+      updatedAt: p.updated_at || new Date().toISOString()
+    }));
+  },
+
+  // 获取启用的投放位置
+  async getActivePlacements(): Promise<AdPlacement[]> {
+    const results = await query(
+      'SELECT * FROM ad_placements WHERE is_active = TRUE ORDER BY page, position'
+    ) as any[];
+    
+    return results.map((p: any) => ({
+      ...p,
+      createdAt: p.created_at || new Date().toISOString(),
+      updatedAt: p.updated_at || new Date().toISOString()
+    }));
+  },
+
+  // 根据页面获取投放位置
+  async getPlacementsByPage(page: string): Promise<AdPlacement[]> {
+    const results = await query(
+      'SELECT * FROM ad_placements WHERE page = ? AND is_active = TRUE ORDER BY position',
+      [page]
+    ) as any[];
+    
+    return results.map((p: any) => ({
+      ...p,
+      createdAt: p.created_at || new Date().toISOString(),
+      updatedAt: p.updated_at || new Date().toISOString()
+    }));
+  },
+
+  // 创建广告
+  async create(adData: Omit<Ad, 'id' | 'created_at' | 'updated_at' | 'views' | 'clicks' | 'ctr' | 'spent'>): Promise<Ad> {
+    const id = crypto.randomUUID();
+    
+    await query(
+      `INSERT INTO ads (id, title, description, link_url, image_url, ad_type, placement_id, priority, start_time, end_time, is_active, is_premium, advertiser_name, advertiser_email, budget, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        adData.title,
+        adData.description || null,
+        adData.link_url,
+        adData.image_url || null,
+        adData.ad_type || 'banner',
+        adData.placement_id || null,
+        adData.priority || 0,
+        adData.start_time || null,
+        adData.end_time || null,
+        adData.is_active !== undefined ? adData.is_active : true,
+        adData.is_premium !== undefined ? adData.is_premium : false,
+        adData.advertiser_name || null,
+        adData.advertiser_email || null,
+        adData.budget || null,
+        adData.created_by || null
+      ]
+    );
+
+    return this.findById(id) as Promise<Ad>;
+  },
+
+  // 根据ID获取广告
+  async findById(id: string): Promise<SingleResult<Ad>> {
+    const results = await query(
+      'SELECT * FROM ads WHERE id = ? LIMIT 1',
+      [id]
+    ) as any[];
+    
+    if (results.length === 0) return null;
+    
+    const ad = results[0];
+    return {
+      ...ad,
+      createdAt: ad.created_at || new Date().toISOString(),
+      updatedAt: ad.updated_at || new Date().toISOString()
+    };
+  },
+
+  // 获取所有广告
+  async getAll(limit: number = 50, offset: number = 0): Promise<Ad[]> {
+    const results = await query(
+      'SELECT * FROM ads ORDER BY created_at DESC LIMIT ? OFFSET ?',
+      [limit, offset]
+    ) as any[];
+    
+    return results.map((ad: any) => ({
+      ...ad,
+      createdAt: ad.created_at || new Date().toISOString(),
+      updatedAt: ad.updated_at || new Date().toISOString()
+    }));
+  },
+
+  // 根据投放位置获取广告（按优先级排序）
+  async getAdsByPlacement(placementId: string, limit?: number): Promise<Ad[]> {
+    const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    
+    let sql = `
+      SELECT * FROM ads 
+      WHERE placement_id = ? 
+        AND is_active = TRUE 
+        AND (start_time IS NULL OR start_time <= ?)
+        AND (end_time IS NULL OR end_time >= ?)
+      ORDER BY priority DESC, created_at DESC
+    `;
+    
+    const params: any[] = [placementId, now, now];
+    
+    if (limit) {
+      sql += ' LIMIT ?';
+      params.push(limit);
+    }
+    
+    const results = await query(sql, params) as any[];
+    
+    return results.map((ad: any) => ({
+      ...ad,
+      createdAt: ad.created_at || new Date().toISOString(),
+      updatedAt: ad.updated_at || new Date().toISOString()
+    }));
+  },
+
+  // 更新广告
+  async update(id: string, updates: Partial<Ad>): Promise<SingleResult<Ad>> {
+    const updateFields: string[] = [];
+    const updateValues: any[] = [];
+    
+    if (updates.title !== undefined) {
+      updateFields.push('title = ?');
+      updateValues.push(updates.title);
+    }
+    if (updates.description !== undefined) {
+      updateFields.push('description = ?');
+      updateValues.push(updates.description);
+    }
+    if (updates.link_url !== undefined) {
+      updateFields.push('link_url = ?');
+      updateValues.push(updates.link_url);
+    }
+    if (updates.image_url !== undefined) {
+      updateFields.push('image_url = ?');
+      updateValues.push(updates.image_url);
+    }
+    if (updates.ad_type !== undefined) {
+      updateFields.push('ad_type = ?');
+      updateValues.push(updates.ad_type);
+    }
+    if (updates.placement_id !== undefined) {
+      updateFields.push('placement_id = ?');
+      updateValues.push(updates.placement_id);
+    }
+    if (updates.priority !== undefined) {
+      updateFields.push('priority = ?');
+      updateValues.push(updates.priority);
+    }
+    if (updates.start_time !== undefined) {
+      updateFields.push('start_time = ?');
+      updateValues.push(updates.start_time);
+    }
+    if (updates.end_time !== undefined) {
+      updateFields.push('end_time = ?');
+      updateValues.push(updates.end_time);
+    }
+    if (updates.is_active !== undefined) {
+      updateFields.push('is_active = ?');
+      updateValues.push(updates.is_active);
+    }
+    if (updates.is_premium !== undefined) {
+      updateFields.push('is_premium = ?');
+      updateValues.push(updates.is_premium);
+    }
+    if (updates.advertiser_name !== undefined) {
+      updateFields.push('advertiser_name = ?');
+      updateValues.push(updates.advertiser_name);
+    }
+    if (updates.advertiser_email !== undefined) {
+      updateFields.push('advertiser_email = ?');
+      updateValues.push(updates.advertiser_email);
+    }
+    if (updates.budget !== undefined) {
+      updateFields.push('budget = ?');
+      updateValues.push(updates.budget);
+    }
+    
+    if (updateFields.length === 0) {
+      return this.findById(id);
+    }
+    
+    updateFields.push('updated_at = CURRENT_TIMESTAMP');
+    updateValues.push(id);
+    
+    await query(
+      `UPDATE ads SET ${updateFields.join(', ')} WHERE id = ?`,
+      updateValues
+    );
+
+    return this.findById(id);
+  },
+
+  // 删除广告
+  async delete(id: string): Promise<boolean> {
+    const result = await query(
+      'DELETE FROM ads WHERE id = ?',
+      [id]
+    ) as ResultSetHeader;
+    return result.affectedRows > 0;
+  },
+
+  // 记录广告展示
+  async recordView(adId: string, userId?: string, ipAddress?: string, userAgent?: string, pageUrl?: string): Promise<void> {
+    await query('UPDATE ads SET views = views + 1 WHERE id = ?', [adId]);
+    
+    const impressionId = crypto.randomUUID();
+    await query(
+      `INSERT INTO ad_impressions (id, ad_id, user_id, ip_address, user_agent, page_url)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [impressionId, adId, userId || null, ipAddress || null, userAgent || null, pageUrl || null]
+    );
+    
+    await this.updateCTR(adId);
+  },
+
+  // 记录广告点击
+  async recordClick(adId: string, userId?: string, ipAddress?: string, userAgent?: string, referrer?: string): Promise<void> {
+    await query('UPDATE ads SET clicks = clicks + 1 WHERE id = ?', [adId]);
+    
+    const clickId = crypto.randomUUID();
+    await query(
+      `INSERT INTO ad_clicks (id, ad_id, user_id, ip_address, user_agent, referrer)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [clickId, adId, userId || null, ipAddress || null, userAgent || null, referrer || null]
+    );
+    
+    await this.updateCTR(adId);
+  },
+
+  // 更新点击率
+  async updateCTR(adId: string): Promise<void> {
+    await query(`
+      UPDATE ads 
+      SET ctr = CASE 
+        WHEN views > 0 THEN ROUND((clicks / views) * 100, 2)
+        ELSE 0 
+      END
+      WHERE id = ?
+    `, [adId]);
+  },
+
+  // 获取广告统计数据
+  async getStats(adId: string): Promise<any> {
+    const ad = await this.findById(adId);
+    if (!ad) return null;
+    
+    const clickStats = await query(`
+      SELECT 
+        COUNT(*) as total_clicks,
+        COUNT(DISTINCT ip_address) as unique_clicks,
+        DATE(clicked_at) as click_date
+      FROM ad_clicks 
+      WHERE ad_id = ?
+      GROUP BY DATE(clicked_at)
+      ORDER BY click_date DESC
+      LIMIT 30
+    `, [adId]) as any[];
+    
+    const viewStats = await query(`
+      SELECT 
+        COUNT(*) as total_views,
+        COUNT(DISTINCT ip_address) as unique_views,
+        DATE(viewed_at) as view_date
+      FROM ad_impressions 
+      WHERE ad_id = ?
+      GROUP BY DATE(viewed_at)
+      ORDER BY view_date DESC
+      LIMIT 30
+    `, [adId]) as any[];
+    
+    return {
+      ad,
+      clickStats,
+      viewStats
+    };
+  }
+};
+
+/**
  * 数据库初始化和健康检查
  */
 export const DatabaseUtils = {
@@ -609,7 +943,7 @@ export const DatabaseUtils = {
       const tablesResult = await query('SHOW TABLES') as any[];
       const tableNames = tablesResult.map((t: any) => Object.values(t)[0]);
       
-      const requiredTables = ['users', 'blogposts', 'chat_messages', 'products'];
+      const requiredTables = ['_user', 'blogposts', 'chat_messages', 'products', 'ads', 'ad_placements'];
       const missingTables = requiredTables.filter(t => !tableNames.includes(t));
       
       if (missingTables.length > 0) {

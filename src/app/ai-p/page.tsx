@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { IconType } from 'react-icons';
+import AdComponent from '@/components/AdComponent';
 import {
   FaInfinity,
   FaMicrochip,
@@ -311,6 +312,13 @@ export default function AIPage() {
               释放你的创造力，让 AI 成为你的创意伙伴
             </p>
           </motion.div>
+        </div>
+      </section>
+
+      {/* Ad Section */}
+      <section className="relative z-10 px-6 pb-8">
+        <div className="max-w-6xl mx-auto">
+          <AdComponent placementId="ai_tools_header" />
         </div>
       </section>
 

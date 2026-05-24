@@ -13,7 +13,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // 先检查用户是否存在
     const existingUser = await UserQueries.findByEmail(email);
     if (!existingUser) {
       return NextResponse.json(
@@ -22,7 +21,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // 检查账户是否未激活
     if (!existingUser.isActive) {
       return NextResponse.json(
         { error: '账户未激活，请先验证邮箱后再登录' },
@@ -30,8 +28,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 获取客户端IP地址
-    const ipAddress = request.headers.get('x-forwarded-for') || 
+    const ipAddress = request.headers.get('x-forwarded-for') ||
                       request.headers.get('x-real-ip') ||
                       'unknown';
 
@@ -45,10 +42,25 @@ export async function POST(request: Request) {
     }
 
     const { user, token } = result;
-    const { password: _, ...userWithoutPassword } = user;
+
+    const safeUser = {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      avatar: user.avatar || null,
+      sessionToken: user.sessionToken,
+      shortId: user.shortId || null,
+      emailVerified: user.emailVerified || false,
+      mobilePhoneVerified: user.mobilePhoneVerified || false,
+      phoneNumber: user.phoneNumber || null,
+      is_active: user.isActive,
+      isActive: user.isActive,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt
+    };
 
     return NextResponse.json({
-      user: userWithoutPassword,
+      user: safeUser,
       token
     });
   } catch (error) {

@@ -6,9 +6,16 @@ interface User {
   id: string;
   username: string;
   email: string;
-  createdAt: string;
   avatar?: string;
+  sessionToken?: string;
+  shortId?: string;
   emailVerified?: boolean;
+  mobilePhoneVerified?: boolean;
+  phoneNumber?: string;
+  is_active: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 interface AuthContextType {

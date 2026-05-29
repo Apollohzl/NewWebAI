@@ -26,9 +26,19 @@ export async function GET(request: NextRequest) {
     
     const ads = await AdQueries.getAll();
     return NextResponse.json(ads);
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching ads:', error);
-    return NextResponse.json({ error: 'Failed to fetch ads' }, { status: 500 });
+    console.error('Error details:', {
+      message: error.message,
+      code: error.code,
+      sqlState: error.sqlState,
+      sqlMessage: error.sqlMessage
+    });
+    return NextResponse.json({ 
+      error: 'Failed to fetch ads',
+      details: error.message || 'Unknown error',
+      code: error.code || 'UNKNOWN'
+    }, { status: 500 });
   }
 }
 
@@ -38,8 +48,11 @@ export async function POST(request: NextRequest) {
     
     const ad = await AdQueries.create(data);
     return NextResponse.json(ad, { status: 201 });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error creating ad:', error);
-    return NextResponse.json({ error: 'Failed to create ad' }, { status: 500 });
+    return NextResponse.json({ 
+      error: 'Failed to create ad',
+      details: error.message || 'Unknown error'
+    }, { status: 500 });
   }
 }

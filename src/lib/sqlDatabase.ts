@@ -850,7 +850,7 @@ export const AdQueries = {
 
   // 记录广告展示
   async recordView(adId: string, userId?: string, ipAddress?: string, userAgent?: string, pageUrl?: string): Promise<void> {
-    await query('UPDATE ads SET views = views + 1 WHERE id = ?', [adId]);
+    await query('UPDATE ads SET views = views + 1 WHERE id = ?', [String(adId)]);
     
     const impressionId = crypto.randomUUID();
     await query(
@@ -864,7 +864,7 @@ export const AdQueries = {
 
   // 记录广告点击
   async recordClick(adId: string, userId?: string, ipAddress?: string, userAgent?: string, referrer?: string): Promise<void> {
-    await query('UPDATE ads SET clicks = clicks + 1 WHERE id = ?', [adId]);
+    await query('UPDATE ads SET clicks = clicks + 1 WHERE id = ?', [String(adId)]);
     
     const clickId = crypto.randomUUID();
     await query(
@@ -885,7 +885,7 @@ export const AdQueries = {
         ELSE 0 
       END
       WHERE id = ?
-    `, [adId]);
+    `, [String(adId)]);
   },
 
   // 获取广告统计数据

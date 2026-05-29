@@ -723,7 +723,7 @@ export const AdQueries = {
   async getAll(limit: number = 50, offset: number = 0): Promise<Ad[]> {
     const results = await query(
       'SELECT * FROM ads ORDER BY created_at DESC LIMIT ? OFFSET ?',
-      [limit, offset]
+      [String(limit), String(offset)]
     ) as any[];
     
     return results.map((ad: any) => ({
@@ -750,7 +750,7 @@ export const AdQueries = {
     
     if (limit) {
       sql += ' LIMIT ?';
-      params.push(limit);
+      params.push(String(limit));
     }
     
     const results = await query(sql, params) as any[];

@@ -17,7 +17,7 @@ export async function GET(
 
     const results = await query(
       'SELECT * FROM user_images WHERE id = ? LIMIT 1',
-      [hash]
+      [String(hash)]
     );
 
     if (!results || results.length === 0) {
@@ -31,7 +31,7 @@ export async function GET(
 
     await query(
       'UPDATE user_images SET views = views + 1 WHERE id = ?',
-      [hash]
+      [String(hash)]
     );
 
     const imageResponse = await fetch("https://hzliflow.ken520.top/api/cors?url="+imageRecord.github_url);

@@ -240,7 +240,7 @@ export default function AIPage() {
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center gap-8">
             <Link href="/" className="text-gray-600 hover:text-purple-600 transition-colors">首页</Link>
-            <Link href="/ai-tools" className="text-gray-600 hover:text-purple-600 transition-colors">AI 工具</Link>
+            <Link href="/ai-p" className="text-gray-600 hover:text-purple-600 transition-colors">AI 工具</Link>
             <Link href="/blog" className="text-gray-600 hover:text-purple-600 transition-colors">博客</Link>
             <Link href="/products" className="text-gray-600 hover:text-purple-600 transition-colors">产品</Link>
             <Link href="/api-docs" className="text-gray-600 hover:text-purple-600 transition-colors">API</Link>

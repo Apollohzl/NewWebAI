@@ -762,8 +762,8 @@ const response = await client.chat.completions.create({
               <h4 className="text-lg font-semibold mb-4">产品</h4>
               <ul className="space-y-2 text-gray-400">
                 <li><Link href="/ai-chat" className="hover:text-white transition">AI聊天</Link></li>
-                <li><Link href="/ai-p" className="hover:text-white transition">AI绘画</Link></li>
-                <li><Link href="/ai-tools" className="hover:text-white transition">AI工具</Link></li>
+                
+                <li><Link href="/ai-p" className="hover:text-white transition">AI工具</Link></li>
                 <li><Link href="/api-docs" className="hover:text-white transition">API服务</Link></li>
               </ul>
             </div>

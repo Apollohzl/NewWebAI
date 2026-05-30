@@ -218,8 +218,8 @@ export default function BlogPostPage() {
                 >
                   <Link
                     href={
-                      item === '首页' ? '/' :
-                      item === 'AI工具' ? '/ai-tools' :
+                        item === '首页' ? '/' :
+                      item === 'AI工具' ? '/ai-p' :
                       item === '博客' ? '/blog' :
                       item === '产品' ? '/products' :
                       item === 'API文档' ? '/api-docs' :

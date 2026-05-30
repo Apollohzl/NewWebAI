@@ -132,7 +132,7 @@ const Navigation = () => {
 
   const navLinks = [
     { name: '首页', href: '/' },
-    { name: 'AI工具', href: '/ai-tools' },
+    { name: 'AI工具', href: '/ai-p' },
     { name: '博客', href: '/blog' },
     { name: '产品', href: '/products' },
     { name: 'API文档', href: '/api-docs' },

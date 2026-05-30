@@ -233,8 +233,8 @@ export default function BlogWritePage() {
           <div className="hidden md:flex space-x-6">
             <Link href="/" className="text-black hover:text-blue-600">首页</Link>
             <Link href="/blog" className="text-blue-600 font-medium">博客</Link>
-            <Link href="/store" className="text-black hover:text-blue-600">产品</Link>
-            <Link href="/ai-tools" className="text-black hover:text-blue-600">AI工具</Link>
+            <Link href="/products" className="text-black hover:text-blue-600">产品</Link>
+            <Link href="/ai-p" className="text-black hover:text-blue-600">AI工具</Link>
           </div>
         </div>
       </nav>

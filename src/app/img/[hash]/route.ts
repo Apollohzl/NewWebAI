@@ -89,7 +89,7 @@ export async function GET(
         } catch (githubError) {
           console.error('GitHub获取图片失败:', githubError);
           return NextResponse.json(
-            { error: '从GitHub获取图片失败' },
+            { error: '从GitHub获取图片失败'+githubError},
             { status: 500 }
           );
         }

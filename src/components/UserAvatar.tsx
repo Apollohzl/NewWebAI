@@ -103,7 +103,7 @@ export default function UserAvatar() {
           {/* 开发者选项 - 仅对特定邮箱显示 */}
           {user.email === '959855534@qq.com' && (
             <Link
-              href="/admin/developer"
+              href="/admin"
               className="block px-4 py-2 text-sm text-green-600 hover:bg-green-50 transition-colors"
               onClick={handleMenuClick}
             >

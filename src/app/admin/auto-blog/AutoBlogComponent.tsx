@@ -29,6 +29,7 @@ export default function AutoBlogComponent() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error'>('success');
+  const [customPrompt, setCustomPrompt] = useState('');
   const [previewData, setPreviewData] = useState<any>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [temperature, setTemperature] = useState<number>(1.0);
@@ -148,7 +149,10 @@ export default function AutoBlogComponent() {
     setPreviewData(null);
     
     try {
+      const userPrompt = customPrompt || '现在你是一个帖子智能编辑员，你每次输出都需要以json纯文本格式输出，禁止换行，禁止使用md格式。内容要求，需要提供category : "文章类型分类，如音乐，艺术，生活"，excerpt : "摘要"，tags :["标签1","标签2"]，title : "标题"，content : "创建一个html页面，不准使用js，页面好看一点，可以引入图片，只支持a标签跳转，你这个帖子是镶嵌在一个帖子页面里的一个容器里的，用来展示这个帖子的内容的所以请编写时不要修改其他的会影响其他东西的程序，里面的内容可以自己发挥，想些什么都可以，这是一个公开的帖子系统，面向的是全世界"。';
+      
       setMessage(`正在调用${selectedModel}模型生成内容(创造性: ${temperature})...`);
+      
       const aiResponse = await fetch('/api/ai-chat', {
         method: 'POST',
         headers: {
@@ -157,65 +161,145 @@ export default function AutoBlogComponent() {
         body: JSON.stringify({
           messages: [
             ...conversationHistory,
-            { 
-              role: 'user', 
-              content: '现在你是一个帖子智能编辑员，你每次输出都需要以json纯文本格式输出，禁止换行，禁止使用md格式。内容要求，需要提供category : "文章类型分类，如音乐，艺术，生活"，excerpt : "摘要"，tags :["标签1","标签2"]，title : "标题"，content : "创建一个html页面，不准使用js，页面好看一点，可以引入图片，只支持a标签跳转，你这个帖子是镶嵌在一个帖子页面里的一个容器里的，用来展示这个帖子的内容的所以请编写时不要修改其他的会影响其他东西的程序，里面的内容可以自己发挥，想些什么都可以，这是一个公开的帖子系统，面向的是全世界"。'
-            }
+            { role: 'user', content: userPrompt }
           ],
           model: selectedModel,
           temperature: temperature,
-          max_tokens: maxTokens
+          max_tokens: maxTokens,
+          stream: true,
+          stream_options: { include_usage: true }
         })
       });
 
-      const aiData = await aiResponse.json();
-      
       if (!aiResponse.ok) {
-        let errorMessage = 'AI生成失败';
-        if (aiData && aiData.details) {
-          try {
-            const details = JSON.parse(aiData.details);
-            if (details.error && details.error.message) {
-              errorMessage = details.error.message;
-            } else {
-              errorMessage = JSON.stringify(details, null, 2);
-            }
-          } catch {
-            errorMessage = aiData.details;
-          }
-        } else if (aiData && aiData.message) {
-          errorMessage = aiData.message;
-        }
-        throw new Error(errorMessage);
+        throw new Error('API request failed');
       }
 
-      if (!aiData.success || !aiData.data) {
-        throw new Error('AI返回数据格式错误');
+      // 处理流式响应
+      const reader = aiResponse.body?.getReader();
+      if (!reader) {
+        throw new Error('Failed to get response reader');
       }
 
-      let aiResponseContent = aiData.data.message || aiData.data;
-      const cleanResponse = aiResponseContent.replace(/```json\n?|```/g, '').trim();
+      const decoder = new TextDecoder('utf-8');
+      let accumulatedContent = '';
+      let buffer = '';
       
-      let parsedData;
-      try {
-        parsedData = JSON.parse(cleanResponse);
-      } catch {
-        console.error('JSON解析失败');
-        console.error('AI返回内容:', cleanResponse);
-        throw new Error('AI返回的内容不是有效的JSON格式');
+      // 初始化预览数据
+      let currentPreview = {
+        title: '',
+        category: '',
+        excerpt: '',
+        tags: [] as string[],
+        content: ''
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        
+        if (done) break;
+
+        // 将新的chunk追加到buffer
+        buffer += decoder.decode(value);
+        
+        // 按换行符分割buffer
+        let lines = buffer.split('\n');
+        
+        // 最后一行可能是不完整的，保留到下一次处理
+        buffer = lines.pop() || '';
+        
+        // 处理完整的行
+        for (const line of lines) {
+          const trimmedLine = line.trim();
+          if (!trimmedLine || !trimmedLine.startsWith('data: ')) continue;
+          
+          const dataStr = trimmedLine.slice(6);
+          if (dataStr === '[DONE]') continue;
+          
+          try {
+            const data = JSON.parse(dataStr);
+            const delta = data.choices?.[0]?.delta;
+            const content = delta?.content || '';
+            
+            if (content) {
+              accumulatedContent += content;
+              
+              // 实时JSON解析（创新方案）
+              let parsedSuccessfully = false;
+              let attempts = 0;
+              const maxAttempts = 4;
+              
+              while (!parsedSuccessfully && attempts < maxAttempts) {
+                try {
+                  const parsed = JSON.parse(accumulatedContent);
+                  
+                  // 成功解析，提取数据
+                  if (parsed.title) currentPreview.title = parsed.title;
+                  if (parsed.category) currentPreview.category = parsed.category;
+                  if (parsed.excerpt) currentPreview.excerpt = parsed.excerpt;
+                  if (parsed.tags && Array.isArray(parsed.tags)) currentPreview.tags = parsed.tags;
+                  if (parsed.content) currentPreview.content = parsed.content;
+                  
+                  // 实时更新预览
+                  setPreviewData({ ...currentPreview });
+                  parsedSuccessfully = true;
+                  
+                } catch (e) {
+                  attempts++;
+                  
+                  if (attempts === 1) {
+                    // 第一次尝试：加上}
+                    accumulatedContent += '}';
+                  } else if (attempts === 2) {
+                    // 第二次尝试：改为加上"]
+                    accumulatedContent = accumulatedContent.slice(0, -1) + '"]';
+                  } else if (attempts === 3) {
+                    // 第三次尝试：删除结尾的,加上}
+                    if (accumulatedContent.endsWith(',')) {
+                      accumulatedContent = accumulatedContent.slice(0, -1) + '}';
+                    } else {
+                      accumulatedContent += '}';
+                    }
+                  } else {
+                    // 第四次尝试：跳过，等待下一次数据
+                    break;
+                  }
+                }
+              }
+            }
+          } catch (e) {
+            console.error('Error parsing stream data:', e);
+          }
+        }
       }
 
-      const currentUserMessage = '生成博客内容';
+      // 最终尝试解析完整内容
+      if (accumulatedContent) {
+        try {
+          const finalParsed = JSON.parse(accumulatedContent);
+          currentPreview = {
+            title: finalParsed.title || currentPreview.title,
+            category: finalParsed.category || currentPreview.category,
+            excerpt: finalParsed.excerpt || currentPreview.excerpt,
+            tags: finalParsed.tags || currentPreview.tags,
+            content: finalParsed.content || currentPreview.content
+          };
+          setPreviewData(currentPreview);
+        } catch (e) {
+          console.error('Final JSON parse failed:', e);
+          throw new Error('AI返回的内容不是有效的JSON格式');
+        }
+      }
+
       const updatedHistory = [
         ...conversationHistory,
-        { role: 'user', content: currentUserMessage },
-        { role: 'assistant', content: aiResponseContent }
+        { role: 'user', content: userPrompt },
+        { role: 'assistant', content: accumulatedContent }
       ];
       
       const limitedHistory = updatedHistory.slice(-20);
       saveConversationHistory(limitedHistory);
 
-      setPreviewData(parsedData);
       setMessage('AI生成内容成功，请预览并确认发布');
       setMessageType('success');
     } catch (error: any) {
@@ -428,6 +512,16 @@ export default function AutoBlogComponent() {
             </button>
           </div>
 
+          <div>
+            <textarea
+              value={customPrompt}
+              onChange={(e) => setCustomPrompt(e.target.value)}
+              placeholder="可以要求生成的内容及方向哦~（可为空）"
+              className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:border-purple-500 focus:outline-none resize-none"
+              rows={3}
+            />
+          </div>
+
           <button
             onClick={generateBlog}
             disabled={loading}
@@ -448,32 +542,66 @@ export default function AutoBlogComponent() {
         </div>
 
         <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-          <h3 className="text-lg font-semibold text-white mb-4">最近生成的博客</h3>
-          {recentPosts.length === 0 ? (
-            <div className="text-center py-12 text-gray-500">
-              暂无自动生成的博客
+          <h3 className="text-lg font-semibold text-white mb-4">预览</h3>
+          {previewData ? (
+            <div className="space-y-4">
+              {/* 文章名 */}
+              <div>
+                <h4 className="text-xl font-bold text-white mb-2">文章名</h4>
+                <div className="bg-gray-900/50 p-3 rounded-lg text-gray-300 whitespace-pre-wrap break-words">
+                  {previewData.title || '等待生成...'}
+                </div>
+              </div>
+
+              {/* 摘要 */}
+              <div>
+                <h4 className="text-xl font-bold text-white mb-2">摘要</h4>
+                <div className="bg-gray-900/50 p-3 rounded-lg text-gray-300 whitespace-pre-wrap break-words">
+                  {previewData.excerpt || '等待生成...'}
+                </div>
+              </div>
+
+              {/* 文章类型 */}
+              <div>
+                <h4 className="text-xl font-bold text-white mb-2">文章类型</h4>
+                <div className="bg-gray-900/50 p-3 rounded-lg text-gray-300 whitespace-pre-wrap break-words">
+                  {previewData.category || '等待生成...'}
+                </div>
+              </div>
+
+              {/* 标签 */}
+              <div>
+                <h4 className="text-xl font-bold text-white mb-2">标签</h4>
+                <div className="bg-gray-900/50 p-3 rounded-lg">
+                  {previewData.tags && previewData.tags.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {previewData.tags.map((tag: string, index: number) => (
+                        <span 
+                          key={index} 
+                          className="px-3 py-1 bg-blue-500/30 text-blue-300 rounded-full text-sm font-medium"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-gray-500">等待生成...</span>
+                  )}
+                </div>
+              </div>
+
+              {/* 文章内容（HTML） */}
+              <div>
+                <h4 className="text-xl font-bold text-white mb-2">文章内容</h4>
+                <div 
+                  className="bg-gray-900/50 p-4 rounded-lg min-h-[300px] overflow-auto"
+                  dangerouslySetInnerHTML={{ __html: previewData.content || '<div class="text-gray-500">等待生成...</div>' }} 
+                />
+              </div>
             </div>
           ) : (
-            <div className="space-y-3 max-h-96 overflow-y-auto">
-              {recentPosts.map((post) => (
-                <div key={post.id} className="p-4 bg-gray-700/30 rounded-xl border border-gray-600/30">
-                  <div className="flex items-start justify-between">
-                    <h4 className="font-medium text-white">{post.title}</h4>
-                    <span className="px-2 py-1 bg-blue-500/20 text-blue-300 text-xs rounded-full">
-                      {post.category}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-4 mt-2 text-sm text-gray-400">
-                    <span>{post.readTime}</span>
-                    <span>•</span>
-                    <span>{new Date(post.generatedAt).toLocaleDateString('zh-CN')}</span>
-                    <span>•</span>
-                    <span className={post.isAutoGenerated ? 'text-green-400' : 'text-purple-400'}>
-                      {post.isAutoGenerated ? '自动生成' : '手动创建'}
-                    </span>
-                  </div>
-                </div>
-              ))}
+            <div className="text-center py-12 text-gray-500">
+              暂无预览内容
             </div>
           )}
         </div>

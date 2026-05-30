@@ -23,6 +23,20 @@ interface Model {
   created: number;
 }
 
+interface Message {
+  role: 'developer' | 'assistant';
+  content: string;
+}
+
+interface PreviewData {
+  title: string;
+  category: string;
+  excerpt: string;
+  tags: string[];
+  content: string;
+  step: number; // 0: idle, 1: generating content, 2: generating title, 3: generating excerpt, 4: generating category, 5: generating tags, 6: complete
+}
+
 export default function AutoBlogComponent() {
   const [status, setStatus] = useState<SchedulerStatus | null>(null);
   const [recentPosts, setRecentPosts] = useState<BlogPost[]>([]);
@@ -30,13 +44,35 @@ export default function AutoBlogComponent() {
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error'>('success');
   const [customPrompt, setCustomPrompt] = useState('');
-  const [previewData, setPreviewData] = useState<any>(null);
+  const [previewData, setPreviewData] = useState<PreviewData | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [temperature, setTemperature] = useState<number>(1.0);
   const [intervalMinutes, setIntervalMinutes] = useState<number>(60);
   const [maxTokens, setMaxTokens] = useState<number>(6000);
   const [selectedModel, setSelectedModel] = useState<string>('kimi');
   const [models, setModels] = useState<Model[]>([]);
+  const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
+
+  useEffect(() => {
+    const savedHistory = localStorage.getItem('autoBlogConversationHistory');
+    if (savedHistory) {
+      try {
+        setConversationHistory(JSON.parse(savedHistory));
+      } catch (error) {
+        console.error('解析对话历史失败:', error);
+        setConversationHistory([]);
+      }
+    }
+  }, []);
+
+  const saveConversationHistory = (history: Message[]) => {
+    try {
+      localStorage.setItem('autoBlogConversationHistory', JSON.stringify(history));
+      setConversationHistory(history);
+    } catch (error) {
+      console.error('保存对话历史失败:', error);
+    }
+  };
 
   const fetchModels = async () => {
     try {
@@ -120,160 +156,146 @@ export default function AutoBlogComponent() {
     }
   };
 
+  const streamRequest = async (
+    messages: Message[], 
+    onChunk: (content: string) => void, 
+    isLivePreview: boolean = false
+  ): Promise<string> => {
+    const aiResponse = await fetch('/api/ai-chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        messages: messages,
+        model: selectedModel,
+        temperature: temperature,
+        max_tokens: maxTokens,
+        stream: true,
+        stream_options: { include_usage: true }
+      })
+    });
+
+    if (!aiResponse.ok) {
+      throw new Error('API request failed');
+    }
+
+    const reader = aiResponse.body?.getReader();
+    if (!reader) {
+      throw new Error('Failed to get response reader');
+    }
+
+    const decoder = new TextDecoder('utf-8');
+    let accumulatedContent = '';
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      
+      if (done) break;
+
+      buffer += decoder.decode(value);
+      let lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        const trimmedLine = line.trim();
+        if (!trimmedLine || !trimmedLine.startsWith('data: ')) continue;
+        
+        const dataStr = trimmedLine.slice(6);
+        if (dataStr === '[DONE]') continue;
+        
+        try {
+          const data = JSON.parse(dataStr);
+          const delta = data.choices?.[0]?.delta;
+          const content = delta?.content || '';
+          
+          if (content) {
+            accumulatedContent += content;
+            if (isLivePreview) {
+              onChunk(accumulatedContent);
+            }
+          }
+        } catch (e) {
+          console.error('Error parsing stream data:', e);
+        }
+      }
+    }
+
+    return accumulatedContent;
+  };
+
   const generateBlog = async () => {
     setLoading(true);
     setIsGenerating(true);
     setMessage('');
-    setPreviewData(null);
     
     try {
-      // 固定的系统提示词
-      const basePrompt = '现在你是一个帖子智能编辑员，你每次输出都需要以json纯文本格式输出，禁止换行，禁止使用md格式。内容要求，需要提供category : "文章类型分类，如音乐，艺术，生活"，excerpt : "摘要"，tags :["标签1","标签2"]，title : "标题"，content : "创建一个html页面，不准使用js，页面好看一点，可以引入图片，只支持a标签跳转，你这个帖子是镶嵌在一个帖子页面里的一个容器里的，用来展示这个帖子的内容的所以请编写时不要修改其他的会影响其他东西的程序，里面的内容可以自己发挥，想些什么都可以，这是一个公开的帖子系统，面向的是全世界"。';
-      
-      // 组合完整提示词
-      const userPrompt = customPrompt 
-        ? `${basePrompt}\n\n生成方向（为空则无限制）：${customPrompt}`
-        : basePrompt;
-      
-      setMessage(`正在调用${selectedModel}模型生成内容(创造性: ${temperature})...`);
-      
-      const aiResponse = await fetch('/api/ai-chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messages: [
-            
-            { role: 'user', content: userPrompt }
-          ],
-          model: selectedModel,
-          temperature: temperature,
-          max_tokens: maxTokens,
-          stream: true,
-          stream_options: { include_usage: true }
-        })
-      });
+      const basePrompt = `------------
+现在你是一个帖子智能编辑员，你每次输出都需要以纯文本格式输出，禁止换行，禁止使用md格式，要求直接输出代码，内容要求：创建一个html页面，不准使用js，页面好看一点，带上css，可以引入图片视频等，支持a标签跳转（不准跳转到假的链接），你这个帖子是镶嵌在一个帖子页面里的一个容器里的，用来展示这个帖子的内容的所以请编写时不要修改其他的会影响其他东西的程序，里面的内容可以自己发挥（或者按照后面的用户要求，除非为空），想写什么都可以，这是一个公开的帖子系统，面向的是全世界。用户要求（为空则随便发挥）：
+------------`;
 
-      if (!aiResponse.ok) {
-        throw new Error('API request failed');
-      }
+      const userRequest = customPrompt || '';
+      const fullPrompt = userRequest ? `${basePrompt}\n${userRequest}` : basePrompt;
 
-      // 处理流式响应
-      const reader = aiResponse.body?.getReader();
-      if (!reader) {
-        throw new Error('Failed to get response reader');
-      }
-
-      const decoder = new TextDecoder('utf-8');
-      let accumulatedContent = '';
-      let buffer = '';
-      
-      // 初始化预览数据
-      let currentPreview = {
+      const initialPreview: PreviewData = {
         title: '',
         category: '',
         excerpt: '',
-        tags: [] as string[],
-        content: ''
+        tags: [],
+        content: '',
+        step: 1
       };
+      setPreviewData(initialPreview);
 
-      while (true) {
-        const { done, value } = await reader.read();
-        
-        if (done) break;
+      let newHistory: Message[] = [
+        { role: 'developer', content: fullPrompt }
+      ];
 
-        // 将新的chunk追加到buffer
-        buffer += decoder.decode(value);
-        
-        // 按换行符分割buffer
-        let lines = buffer.split('\n');
-        
-        // 最后一行可能是不完整的，保留到下一次处理
-        buffer = lines.pop() || '';
-        
-        // 处理完整的行
-        for (const line of lines) {
-          const trimmedLine = line.trim();
-          if (!trimmedLine || !trimmedLine.startsWith('data: ')) continue;
-          
-          const dataStr = trimmedLine.slice(6);
-          if (dataStr === '[DONE]') continue;
-          
-          try {
-            const data = JSON.parse(dataStr);
-            const delta = data.choices?.[0]?.delta;
-            const content = delta?.content || '';
-            
-            if (content) {
-              accumulatedContent += content;
-              
-              // 实时JSON解析（创新方案）
-              let parsedSuccessfully = false;
-              let attempts = 0;
-              const maxAttempts = 4;
-              
-              while (!parsedSuccessfully && attempts < maxAttempts) {
-                try {
-                  const parsed = JSON.parse(accumulatedContent);
-                  
-                  // 成功解析，提取数据
-                  if (parsed.title) currentPreview.title = parsed.title;
-                  if (parsed.category) currentPreview.category = parsed.category;
-                  if (parsed.excerpt) currentPreview.excerpt = parsed.excerpt;
-                  if (parsed.tags && Array.isArray(parsed.tags)) currentPreview.tags = parsed.tags;
-                  if (parsed.content) currentPreview.content = parsed.content;
-                  
-                  // 实时更新预览
-                  setPreviewData({ ...currentPreview });
-                  parsedSuccessfully = true;
-                  
-                } catch (e) {
-                  attempts++;
-                  
-                  if (attempts === 1) {
-                    // 第一次尝试：加上}
-                    accumulatedContent += '}';
-                  } else if (attempts === 2) {
-                    // 第二次尝试：改为加上"]
-                    accumulatedContent = accumulatedContent.slice(0, -1) + '"]';
-                  } else if (attempts === 3) {
-                    // 第三次尝试：删除结尾的,加上}
-                    if (accumulatedContent.endsWith(',')) {
-                      accumulatedContent = accumulatedContent.slice(0, -1) + '}';
-                    } else {
-                      accumulatedContent += '}';
-                    }
-                  } else {
-                    // 第四次尝试：跳过，等待下一次数据
-                    break;
-                  }
-                }
-              }
-            }
-          } catch (e) {
-            console.error('Error parsing stream data:', e);
-          }
-        }
-      }
+      setMessage('正在生成HTML内容...');
+      const contentResult = await streamRequest(
+        newHistory,
+        (content) => {
+          setPreviewData(prev => prev ? { ...prev, content } : null);
+        },
+        true
+      );
+      newHistory.push({ role: 'assistant', content: contentResult });
+      saveConversationHistory(newHistory);
 
-      // 最终尝试解析完整内容
-      if (accumulatedContent) {
-        try {
-          const finalParsed = JSON.parse(accumulatedContent);
-          currentPreview = {
-            title: finalParsed.title || currentPreview.title,
-            category: finalParsed.category || currentPreview.category,
-            excerpt: finalParsed.excerpt || currentPreview.excerpt,
-            tags: finalParsed.tags || currentPreview.tags,
-            content: finalParsed.content || currentPreview.content
-          };
-          setPreviewData(currentPreview);
-        } catch (e) {
-          console.error('Final JSON parse failed:', e);
-          throw new Error('AI返回的内容不是有效的JSON格式');
-        }
-      }
+      setMessage('正在生成文章名...');
+      setPreviewData(prev => prev ? { ...prev, step: 2 } : null);
+      newHistory.push({ role: 'developer', content: '现在请以纯文本格式输出这个文章的文章名以配置文章名' });
+      const titleResult = await streamRequest(newHistory, () => {}, false);
+      newHistory.push({ role: 'assistant', content: titleResult });
+      saveConversationHistory(newHistory);
+      setPreviewData(prev => prev ? { ...prev, title: titleResult.trim() } : null);
+
+      setMessage('正在生成摘要...');
+      setPreviewData(prev => prev ? { ...prev, step: 3 } : null);
+      newHistory.push({ role: 'developer', content: '现在请以纯文本格式输出这个文章的摘要以配置文章的摘要' });
+      const excerptResult = await streamRequest(newHistory, () => {}, false);
+      newHistory.push({ role: 'assistant', content: excerptResult });
+      saveConversationHistory(newHistory);
+      setPreviewData(prev => prev ? { ...prev, excerpt: excerptResult.trim() } : null);
+
+      setMessage('正在生成文章类型...');
+      setPreviewData(prev => prev ? { ...prev, step: 4 } : null);
+      newHistory.push({ role: 'developer', content: '现在请以纯文本格式输出这个文章的文章类型分类，如音乐，艺术，生活以配置文章的分类' });
+      const categoryResult = await streamRequest(newHistory, () => {}, false);
+      newHistory.push({ role: 'assistant', content: categoryResult });
+      saveConversationHistory(newHistory);
+      setPreviewData(prev => prev ? { ...prev, category: categoryResult.trim() } : null);
+
+      setMessage('正在生成标签...');
+      setPreviewData(prev => prev ? { ...prev, step: 5 } : null);
+      newHistory.push({ role: 'developer', content: '现在请以纯文本格式输出这个文章的标签，每个标签以/分开，建议提供3-5个' });
+      const tagsResult = await streamRequest(newHistory, () => {}, false);
+      newHistory.push({ role: 'assistant', content: tagsResult });
+      saveConversationHistory(newHistory);
+      
+      const tags = tagsResult.split('/').map(tag => tag.trim()).filter(tag => tag);
+      setPreviewData(prev => prev ? { ...prev, tags, step: 6 } : null);
 
       setMessage('AI生成内容成功，请预览并确认发布');
       setMessageType('success');
@@ -288,8 +310,8 @@ export default function AutoBlogComponent() {
   };
 
   const confirmPublish = async () => {
-    if (!previewData) {
-      setMessage('没有预览数据可发布');
+    if (!previewData || previewData.step !== 6) {
+      setMessage('没有完整的预览数据可发布');
       setMessageType('error');
       return;
     }
@@ -344,6 +366,19 @@ export default function AutoBlogComponent() {
     
     return () => clearInterval(interval);
   }, []);
+
+  const getStepMessage = () => {
+    if (!previewData) return '';
+    switch (previewData.step) {
+      case 1: return '正在生成HTML内容...';
+      case 2: return '正在生成文章名...';
+      case 3: return '正在生成摘要...';
+      case 4: return '正在生成文章类型...';
+      case 5: return '正在生成标签...';
+      case 6: return '生成完成！';
+      default: return '';
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -499,13 +534,13 @@ export default function AutoBlogComponent() {
 
           <button
             onClick={generateBlog}
-            disabled={loading}
+            disabled={loading || isGenerating}
             className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-xl font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isGenerating ? '生成中...' : '手动生成博客'}
+            {isGenerating ? getStepMessage() || '生成中...' : '手动生成博客'}
           </button>
 
-          {previewData && (
+          {previewData && previewData.step === 6 && (
             <button
               onClick={confirmPublish}
               disabled={loading}
@@ -581,41 +616,6 @@ export default function AutoBlogComponent() {
           )}
         </div>
       </div>
-
-      {previewData && (
-        <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-white">内容预览</h3>
-            <button
-              onClick={() => setPreviewData(null)}
-              className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-sm transition-colors"
-            >
-              取消预览
-            </button>
-          </div>
-          <div className="mb-4">
-            <h4 className="text-xl font-bold text-white">{previewData.title}</h4>
-            <div className="flex flex-wrap gap-2 mt-2">
-              <span className="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-sm">
-                {previewData.category || '生活'}
-              </span>
-              {previewData.tags && previewData.tags.map((tag: string, index: number) => (
-                <span key={index} className="px-3 py-1 bg-green-500/20 text-green-300 rounded-full text-sm">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-          <p className="text-gray-300 mb-4">{previewData.excerpt}</p>
-          <div className="border-t border-gray-700 pt-4">
-            <h5 className="font-medium text-white mb-2">正文预览:</h5>
-            <div 
-              className="preview-content bg-gray-900/50 p-4 rounded-xl text-gray-200"
-              dangerouslySetInnerHTML={{ __html: previewData.content }} 
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 }

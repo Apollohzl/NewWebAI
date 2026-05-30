@@ -37,28 +37,6 @@ export default function AutoBlogComponent() {
   const [maxTokens, setMaxTokens] = useState<number>(6000);
   const [selectedModel, setSelectedModel] = useState<string>('kimi');
   const [models, setModels] = useState<Model[]>([]);
-  const [conversationHistory, setConversationHistory] = useState<any[]>([]);
-
-  useEffect(() => {
-    const savedHistory = localStorage.getItem('autoBlogConversationHistory');
-    if (savedHistory) {
-      try {
-        setConversationHistory(JSON.parse(savedHistory));
-      } catch (error) {
-        console.error('解析对话历史失败:', error);
-        setConversationHistory([]);
-      }
-    }
-  }, []);
-
-  const saveConversationHistory = (history: any[]) => {
-    try {
-      localStorage.setItem('autoBlogConversationHistory', JSON.stringify(history));
-      setConversationHistory(history);
-    } catch (error) {
-      console.error('保存对话历史失败:', error);
-    }
-  };
 
   const fetchModels = async () => {
     try {
@@ -166,7 +144,7 @@ export default function AutoBlogComponent() {
         },
         body: JSON.stringify({
           messages: [
-            ...conversationHistory,
+            
             { role: 'user', content: userPrompt }
           ],
           model: selectedModel,
@@ -296,15 +274,6 @@ export default function AutoBlogComponent() {
           throw new Error('AI返回的内容不是有效的JSON格式');
         }
       }
-
-      const updatedHistory = [
-        ...conversationHistory,
-        { role: 'user', content: userPrompt },
-        { role: 'assistant', content: accumulatedContent }
-      ];
-      
-      const limitedHistory = updatedHistory.slice(-20);
-      saveConversationHistory(limitedHistory);
 
       setMessage('AI生成内容成功，请预览并确认发布');
       setMessageType('success');

@@ -308,7 +308,7 @@ export const BlogQueries = {
     
     // 插入文章基本信息
     await query(
-      `INSERT INTO blogposts (id, title, content, excerpt, category, author, read_time, status)
+      `INSERT INTO blogposts (id, title, content, excerpt, category, author, readTime, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
@@ -365,7 +365,7 @@ export const BlogQueries = {
     // 更新文章基本信息
     await query(
       `UPDATE blogposts 
-       SET title = ?, content = ?, excerpt = ?, category = ?, author = ?, read_time = ?, status = ?
+       SET title = ?, content = ?, excerpt = ?, category = ?, author = ?, readTime = ?, status = ?
        WHERE id = ?`,
       [
         updates.title,

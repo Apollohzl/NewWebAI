@@ -6,6 +6,8 @@ async function getGitHubDownloadUrl(owner: string, repo: string, path: string, b
   
   const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${branch}`;
   
+  console.log('正在获取GitHub下载链接:', { owner, repo, path, branch, url });
+  
   const headers: HeadersInit = {
     'Accept': 'application/vnd.github.v3+json'
   };
@@ -17,10 +19,17 @@ async function getGitHubDownloadUrl(owner: string, repo: string, path: string, b
   const response = await fetch(url, { headers });
   
   if (!response.ok) {
-    throw new Error(`GitHub API error: ${response.status} + ${url}`);
+    const errorText = await response.text();
+    console.error('GitHub API错误:', {
+      status: response.status,
+      url,
+      error: errorText
+    });
+    throw new Error(`GitHub API error: ${response.status}`);
   }
   
   const data = await response.json();
+  console.log('GitHub API响应成功，download_url:', data.download_url);
   return data.download_url;
 }
 
@@ -59,16 +68,28 @@ export async function GET(
 
     if (imageRecord.github_path) {
       const pathParts = imageRecord.github_path.split('/');
+      
+      console.log('解析github_path:', {
+        fullPath: imageRecord.github_path,
+        parts: pathParts
+      });
+      
       if (pathParts.length >= 3) {
         const owner = pathParts[0];
         const repo = pathParts[1];
         const filePath = pathParts.slice(2).join('/');
+        
+        console.log('提取的信息:', { owner, repo, filePath });
         
         try {
           const downloadUrl = await getGitHubDownloadUrl(owner, repo, filePath);
           const imageResponse = await fetch(downloadUrl);
 
           if (!imageResponse.ok) {
+            console.error('下载图片失败:', {
+              status: imageResponse.status,
+              downloadUrl
+            });
             return NextResponse.json(
               { error: '获取图片失败' },
               { status: 500 }
@@ -86,10 +107,10 @@ export async function GET(
               'X-Image-ID': hash
             }
           });
-        } catch (githubError) {
+        } catch (githubError: any) {
           console.error('GitHub获取图片失败:', githubError);
           return NextResponse.json(
-            { error: '从GitHub获取图片失败'+githubError},
+            { error: `从GitHub获取图片失败: ${githubError.message}` },
             { status: 500 }
           );
         }

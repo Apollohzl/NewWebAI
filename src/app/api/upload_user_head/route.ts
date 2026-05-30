@@ -154,6 +154,8 @@ export async function POST(request: NextRequest) {
     
     const githubPath = `${githubOwner}/${githubRepo}/${path}`;
 
+    console.log('存储github_path:', githubPath);
+
     const clientIp = request.headers.get('x-forwarded-for') ||
                      request.headers.get('x-real-ip') ||
                      'unknown';

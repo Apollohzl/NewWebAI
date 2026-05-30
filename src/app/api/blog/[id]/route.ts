@@ -19,10 +19,7 @@ export async function GET(
     }
 
     return NextResponse.json({
-      post: {
-        ...post,
-        content: undefined // 不返回文章内容
-      }
+      post
     });
   } catch (error: any) {
     console.error('获取博客文章失败:', error);

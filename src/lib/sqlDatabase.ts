@@ -229,7 +229,7 @@ export const BlogQueries = {
     const posts = await query(
       `SELECT * FROM blogposts
        WHERE status = '正常'
-       ORDER BY id DESC 
+       ORDER BY created_at DESC
        LIMIT ${safeLimit} OFFSET ${safeSkip}`
     ) as any[];
     
@@ -440,7 +440,7 @@ export const BlogQueries = {
       const posts = await query(
         `SELECT * FROM blogposts
          WHERE author = '${safeAuthor}' AND status = '正常'
-         ORDER BY id DESC
+         ORDER BY created_at DESC
          LIMIT ${safeLimit}`
       ) as any[];
     

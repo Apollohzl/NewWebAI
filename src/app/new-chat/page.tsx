@@ -1014,18 +1014,31 @@ export default function NewChatPage() {
     const toolCallsMap: Map<number, { id: string; name: string; arguments: string }> = new Map();
     let currentToolCallIndex: number | null = null;
     let currentToolCallArguments = '';
+    
+    // 用于累积不完整的流数据的buffer
+    let buffer = '';
 
     while (true) {
       const { done, value } = await reader.read();
       
       if (done) break;
 
-      const chunk = decoder.decode(value);
-      const lines = chunk.split('\n').filter(line => line.trim());
-
+      // 将新的chunk追加到buffer
+      buffer += decoder.decode(value);
+      
+      // 按换行符分割buffer
+      let lines = buffer.split('\n');
+      
+      // 最后一行可能是不完整的，保留到下一次处理
+      buffer = lines.pop() || '';
+      
+      // 处理完整的行
       for (const line of lines) {
-        if (line.startsWith('data: ')) {
-          const dataStr = line.slice(6);
+        const trimmedLine = line.trim();
+        if (!trimmedLine) continue;
+        
+        if (trimmedLine.startsWith('data: ')) {
+          const dataStr = trimmedLine.slice(6);
           if (dataStr === '[DONE]') continue;
           
           try {
@@ -1080,6 +1093,45 @@ export default function NewChatPage() {
             }
           } catch (e) {
             console.error('Error parsing stream data:', e);
+          }
+        }
+      }
+    }
+    
+    // 循环结束后处理buffer中剩余的内容
+    if (buffer.trim()) {
+      const trimmedBuffer = buffer.trim();
+      if (trimmedBuffer.startsWith('data: ')) {
+        const dataStr = trimmedBuffer.slice(6);
+        if (dataStr !== '[DONE]') {
+          // 最后尝试解析剩余buffer
+          try {
+            const data = JSON.parse(dataStr);
+            const delta = data.choices?.[0]?.delta;
+            const content = delta?.content || '';
+            const reasoning = delta?.reasoning || delta?.reasoning_content || '';
+            
+            if (content) {
+              accumulatedContent += content;
+            }
+            if (reasoning) {
+              accumulatedThinking += reasoning;
+            }
+            
+            if (content || reasoning) {
+              setMessages(prev => prev.map(m => 
+                m.id === assistantMessageId
+                  ? { 
+                      ...m, 
+                      content: accumulatedContent, 
+                      thinking: accumulatedThinking,
+                      isComplete: false
+                    }
+                  : m
+              ));
+            }
+          } catch (e) {
+            console.error('Error parsing final buffer data:', e);
           }
         }
       }

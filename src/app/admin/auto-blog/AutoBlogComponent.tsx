@@ -331,7 +331,7 @@ export default function AutoBlogComponent() {
           category: previewData.category || '生活',
           excerpt: previewData.excerpt || '',
           tags: previewData.tags || ['生活'],
-          author: 'hzliflow-kimiai',
+          author: '墨希AI',
           readTime: '1 分钟阅读',
           status: '正常',
           published: true,

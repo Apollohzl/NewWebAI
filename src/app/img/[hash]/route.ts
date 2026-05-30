@@ -17,7 +17,7 @@ async function getGitHubDownloadUrl(owner: string, repo: string, path: string, b
   const response = await fetch(url, { headers });
   
   if (!response.ok) {
-    throw new Error(`GitHub API error: ${response.status}`);
+    throw new Error(`GitHub API error: ${response.status} + ${url}`);
   }
   
   const data = await response.json();

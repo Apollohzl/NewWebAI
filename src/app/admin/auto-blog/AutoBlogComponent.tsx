@@ -149,7 +149,13 @@ export default function AutoBlogComponent() {
     setPreviewData(null);
     
     try {
-      const userPrompt = customPrompt || '现在你是一个帖子智能编辑员，你每次输出都需要以json纯文本格式输出，禁止换行，禁止使用md格式。内容要求，需要提供category : "文章类型分类，如音乐，艺术，生活"，excerpt : "摘要"，tags :["标签1","标签2"]，title : "标题"，content : "创建一个html页面，不准使用js，页面好看一点，可以引入图片，只支持a标签跳转，你这个帖子是镶嵌在一个帖子页面里的一个容器里的，用来展示这个帖子的内容的所以请编写时不要修改其他的会影响其他东西的程序，里面的内容可以自己发挥，想些什么都可以，这是一个公开的帖子系统，面向的是全世界"。';
+      // 固定的系统提示词
+      const basePrompt = '现在你是一个帖子智能编辑员，你每次输出都需要以json纯文本格式输出，禁止换行，禁止使用md格式。内容要求，需要提供category : "文章类型分类，如音乐，艺术，生活"，excerpt : "摘要"，tags :["标签1","标签2"]，title : "标题"，content : "创建一个html页面，不准使用js，页面好看一点，可以引入图片，只支持a标签跳转，你这个帖子是镶嵌在一个帖子页面里的一个容器里的，用来展示这个帖子的内容的所以请编写时不要修改其他的会影响其他东西的程序，里面的内容可以自己发挥，想些什么都可以，这是一个公开的帖子系统，面向的是全世界"。';
+      
+      // 组合完整提示词
+      const userPrompt = customPrompt 
+        ? `${basePrompt}\n\n生成方向（为空则无限制）：${customPrompt}`
+        : basePrompt;
       
       setMessage(`正在调用${selectedModel}模型生成内容(创造性: ${temperature})...`);
       

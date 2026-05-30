@@ -101,15 +101,18 @@ async function getTotalBlogCount(): Promise<number> {
 
 // 辅助函数：格式化博客数据
 function formatPosts(posts: any[]): any[] {
-  return posts.map((post: any) => ({
-    ...post,
-    id: post.id.toString(),
-    objectId: post.id.toString(),
-    published: post.status === '正常',
-    tags: Array.isArray(post.tags) ? post.tags : (post.tags ? post.tags.split(',') : []),
-    createdAt: post.created_at || post.createdAt || new Date().toISOString(),
-    updatedAt: post.updated_at || post.updatedAt || new Date().toISOString()
-  }));
+  return posts.map((post: any) => {
+    const { content, ...postWithoutContent } = post;
+    return {
+      ...postWithoutContent,
+      id: post.id.toString(),
+      objectId: post.id.toString(),
+      published: post.status === '正常',
+      tags: Array.isArray(post.tags) ? post.tags : (post.tags ? post.tags.split(',') : []),
+      createdAt: post.created_at || post.createdAt || new Date().toISOString(),
+      updatedAt: post.updated_at || post.updatedAt || new Date().toISOString()
+    };
+  });
 }
 
 export async function POST(request: NextRequest) {

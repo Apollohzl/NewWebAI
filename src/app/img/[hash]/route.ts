@@ -22,7 +22,7 @@ export async function GET(
 
     if (!results || results.length === 0) {
       return NextResponse.json(
-        { error: '图片不存在' },
+        { error: '图片不存在', hash: hash },
         { status: 404 }
       );
     }

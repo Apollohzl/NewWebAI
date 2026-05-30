@@ -227,7 +227,7 @@ export const BlogQueries = {
     
     // 先获取文章列表（不带标签）- 直接拼接参数避免参数化问题
     const posts = await query(
-      `SELECT * FROM blogposts
+      `SELECT * FROM blog_posts
        WHERE status = '正常'
        ORDER BY id DESC 
        LIMIT ${safeLimit} OFFSET ${safeSkip}`
@@ -275,7 +275,7 @@ export const BlogQueries = {
   async findById(id: string): Promise<SingleResult<BlogPost>> {
     // 获取文章基本信息
     const results = await query(
-      `SELECT * FROM blogposts WHERE id = '${id.replace(/'/g, "\\'")}' LIMIT 1`
+      `SELECT * FROM blog_posts WHERE id = '${id.replace(/'/g, "\\'")}' LIMIT 1`
     ) as any[];
     
     if (results.length === 0) return null;
@@ -308,7 +308,7 @@ export const BlogQueries = {
     
     // 插入文章基本信息
     await query(
-      `INSERT INTO blogposts (id, title, content, excerpt, category, author, read_time, status)
+      `INSERT INTO blog_posts (id, title, content, excerpt, category, author, read_time, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
@@ -364,7 +364,7 @@ export const BlogQueries = {
   async update(id: string, updates: Partial<BlogPost>): Promise<SingleResult<BlogPost>> {
     // 更新文章基本信息
     await query(
-      `UPDATE blogposts 
+      `UPDATE blog_posts 
        SET title = ?, content = ?, excerpt = ?, category = ?, author = ?, read_time = ?, status = ?
        WHERE id = ?`,
       [
@@ -426,7 +426,7 @@ export const BlogQueries = {
   // 删除博客文章
   async delete(id: string): Promise<boolean> {
     const result = await query(
-      'DELETE FROM blogposts WHERE id = ?',
+      'DELETE FROM blog_posts WHERE id = ?',
       [id]
     ) as ResultSetHeader;
     return result.affectedRows > 0;
@@ -438,7 +438,7 @@ export const BlogQueries = {
       const safeAuthor = author.replace(/'/g, "\\'");
       
       const posts = await query(
-        `SELECT * FROM blogposts
+        `SELECT * FROM blog_posts
          WHERE author = '${safeAuthor}' AND status = '正常'
          ORDER BY id DESC 
          LIMIT ${safeLimit}`
@@ -943,7 +943,7 @@ export const DatabaseUtils = {
       const tablesResult = await query('SHOW TABLES') as any[];
       const tableNames = tablesResult.map((t: any) => Object.values(t)[0]);
       
-      const requiredTables = ['_user', 'blogposts', 'chat_messages', 'products', 'ads', 'ad_placements'];
+      const requiredTables = ['_user', 'blog_posts', 'chat_messages', 'products', 'ads', 'ad_placements'];
       const missingTables = requiredTables.filter(t => !tableNames.includes(t));
       
       if (missingTables.length > 0) {

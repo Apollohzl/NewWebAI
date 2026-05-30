@@ -1,6 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/sql';
 
+async function getGitHubDownloadUrl(owner: string, repo: string, path: string, branch: string = 'main'): Promise<string> {
+  const token = process.env.GITHUB_TOKEN;
+  
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${branch}`;
+  
+  const headers: HeadersInit = {
+    'Accept': 'application/vnd.github.v3+json'
+  };
+  
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  
+  const response = await fetch(url, { headers });
+  
+  if (!response.ok) {
+    throw new Error(`GitHub API error: ${response.status}`);
+  }
+  
+  const data = await response.json();
+  return data.download_url;
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ hash: string }> }
@@ -22,7 +45,7 @@ export async function GET(
 
     if (!results || results.length === 0) {
       return NextResponse.json(
-        { error: '图片不存在', hash: hash },
+        { error: '图片不存在' },
         { status: 404 }
       );
     }
@@ -34,26 +57,64 @@ export async function GET(
       [String(hash)]
     );
 
-    const imageResponse = await fetch("https://hzliflow.ken520.top/api/cors?url="+imageRecord.github_url);
+    if (imageRecord.github_path) {
+      const pathParts = imageRecord.github_path.split('/');
+      if (pathParts.length >= 3) {
+        const owner = pathParts[0];
+        const repo = pathParts[1];
+        const filePath = pathParts.slice(2).join('/');
+        
+        try {
+          const downloadUrl = await getGitHubDownloadUrl(owner, repo, filePath);
+          const imageResponse = await fetch(downloadUrl);
 
-    if (!imageResponse.ok) {
-      return NextResponse.json(
-        { error: '获取图片失败' },
-        { status: 500 }
-      );
+          if (!imageResponse.ok) {
+            return NextResponse.json(
+              { error: '获取图片失败' },
+              { status: 500 }
+            );
+          }
+
+          const imageBuffer = await imageResponse.arrayBuffer();
+
+          return new NextResponse(imageBuffer, {
+            status: 200,
+            headers: {
+              'Content-Type': imageRecord.mime_type || 'image/png',
+              'Cache-Control': 'public, max-age=31536000, immutable',
+              'Content-Disposition': `inline; filename="${imageRecord.original_name || hash}"`,
+              'X-Image-ID': hash
+            }
+          });
+        } catch (githubError) {
+          console.error('GitHub获取图片失败:', githubError);
+          return NextResponse.json(
+            { error: '从GitHub获取图片失败' },
+            { status: 500 }
+          );
+        }
+      }
     }
 
-    const imageBuffer = await imageResponse.arrayBuffer();
+    if (imageRecord.image_data) {
+      const imageBuffer = Buffer.from(imageRecord.image_data, 'base64');
 
-    return new NextResponse(imageBuffer, {
-      status: 200,
-      headers: {
-        'Content-Type': imageRecord.mime_type || 'image/png',
-        'Cache-Control': 'public, max-age=31536000, immutable',
-        'Content-Disposition': `inline; filename="${imageRecord.original_name || hash}"`,
-        'X-Image-ID': hash
-      }
-    });
+      return new NextResponse(imageBuffer, {
+        status: 200,
+        headers: {
+          'Content-Type': imageRecord.mime_type || 'image/png',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+          'Content-Disposition': `inline; filename="${imageRecord.original_name || hash}"`,
+          'Content-Length': imageBuffer.length.toString(),
+          'X-Image-ID': hash
+        }
+      });
+    }
+
+    return NextResponse.json(
+      { error: '图片数据不可用' },
+      { status: 500 }
+    );
   } catch (error: any) {
     console.error('图片获取错误:', error);
     return NextResponse.json(

@@ -32,6 +32,29 @@ async function generateUniqueHash(): Promise<string> {
   return hash;
 }
 
+async function getGitHubDownloadUrl(owner: string, repo: string, path: string, branch: string = 'main'): Promise<string> {
+  const token = process.env.GITHUB_TOKEN;
+  
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${branch}`;
+  
+  const headers: HeadersInit = {
+    'Accept': 'application/vnd.github.v3+json'
+  };
+  
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  
+  const response = await fetch(url, { headers });
+  
+  if (!response.ok) {
+    throw new Error(`GitHub API error: ${response.status}`);
+  }
+  
+  const data = await response.json();
+  return data.download_url;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
@@ -63,7 +86,7 @@ export async function POST(request: NextRequest) {
 
     const userResults = await query(
       'SELECT * FROM _user WHERE id = ? AND username = ? AND email = ?',
-      [id, username, email]
+      [String(id), username, email]
     );
 
     if (!userResults || userResults.length === 0) {
@@ -80,11 +103,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const timestamp = Date.now();
-    const randomStr = Math.random().toString(36).substring(2, 8);
-    const ext = file.name.split('.').pop() || 'png';
-    const fileName = `avatar_${timestamp}_${randomStr}.${ext}`;
-
     const githubToken = process.env.GITHUB_TOKEN;
     const githubOwner = process.env.GITHUB_OWNER || 'Apollohzl';
     const githubRepo = process.env.GITHUB_REPO || 'UserImg';
@@ -97,6 +115,11 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+
+    const timestamp = Date.now();
+    const randomStr = Math.random().toString(36).substring(2, 8);
+    const ext = file.name.split('.').pop() || 'png';
+    const fileName = `avatar_${timestamp}_${randomStr}.${ext}`;
 
     const arrayBuffer = await file.arrayBuffer();
     const base64Content = Buffer.from(arrayBuffer).toString('base64');
@@ -125,25 +148,25 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await response.json();
-    const githubUrl = data.content.download_url;
-
+    
     const hashId = await generateUniqueHash();
-
     const shortUrl = `https://hzliflow.ken520.top/img/${hashId}`;
+    
+    const githubPath = `${githubOwner}/${githubRepo}/${path}`;
 
     const clientIp = request.headers.get('x-forwarded-for') ||
                      request.headers.get('x-real-ip') ||
                      'unknown';
 
     await query(
-      `INSERT INTO user_images (id, github_url, proxy_url, original_name, file_size, mime_type, uploader_ip)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [hashId, githubUrl, shortUrl, file.name, file.size, file.type, clientIp]
+      `INSERT INTO user_images (id, github_path, proxy_url, original_name, file_size, mime_type, uploader_ip, storage_type)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [hashId, githubPath, shortUrl, file.name, file.size, file.type, clientIp, 'github']
     );
 
     await query(
       'UPDATE _user SET avatar = ? WHERE id = ?',
-      [shortUrl, id]
+      [String(shortUrl), String(id)]
     );
 
     return NextResponse.json({

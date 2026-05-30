@@ -196,11 +196,13 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 
 -- =====================================================
 -- 用户图片表 (user_images)
--- 用于存储上传到GitHub的图片URL映射
+-- 用于存储用户上传的图片（支持本地数据库存储和GitHub存储）
 -- =====================================================
 CREATE TABLE IF NOT EXISTS user_images (
   id VARCHAR(16) PRIMARY KEY COMMENT '图片哈希ID（8-16位随机字符串）',
-  github_url TEXT NOT NULL COMMENT 'GitHub原始链接',
+  image_data LONGTEXT COMMENT '图片base64数据（存储在数据库中）',
+  storage_type VARCHAR(20) DEFAULT 'database' COMMENT '存储类型：database/github',
+  github_url TEXT COMMENT 'GitHub原始链接（备用）',
   proxy_url TEXT NOT NULL COMMENT '代理链接（通过我们的API访问）',
   original_name VARCHAR(255) COMMENT '原始文件名',
   file_size INT COMMENT '文件大小（字节）',
@@ -210,7 +212,8 @@ CREATE TABLE IF NOT EXISTS user_images (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   INDEX idx_id (id),
   INDEX idx_created_at (created_at DESC),
-  INDEX idx_views (views DESC)
+  INDEX idx_views (views DESC),
+  INDEX idx_storage_type (storage_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户图片表';
 
 -- =====================================================

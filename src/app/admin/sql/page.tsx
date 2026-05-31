@@ -343,7 +343,7 @@ export default function SQLManager() {
       {/* 主内容区域 */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         {/* 左侧：数据库树 */}
-        <div className="lg:w-80 border-b lg:border-b-0 lg:border-r border-gray-800 overflow-hidden flex flex-col">
+        <div className="lg:w-80 border-b lg:border-b-0 lg:border-r border-gray-800 overflow-hidden flex flex-col max-h-[35vh] lg:max-h-none">
           <div className="bg-gray-900/50 px-4 py-2 border-b border-gray-800">
             <h2 className="text-sm font-semibold text-gray-300">数据库结构</h2>
           </div>
@@ -485,7 +485,7 @@ export default function SQLManager() {
         </div>
 
         {/* 右侧：SQL 编辑器和结果 */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 flex flex-col overflow-hidden min-h-[50vh] lg:min-h-0">
           {/* SQL 编辑器 */}
           <div className="bg-gray-900 border-b border-gray-800 p-4">
             <div className="flex items-center justify-between mb-2">

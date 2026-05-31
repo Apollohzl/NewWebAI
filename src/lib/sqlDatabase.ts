@@ -670,6 +670,20 @@ export const AdQueries = {
     }));
   },
 
+  // 转换 ISO 8601 日期为 MySQL DATETIME 格式
+  formatDateForMySQL(dateString?: string): string | null {
+    if (!dateString) return null;
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return null;
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  },
+  
   // 创建广告
   async create(adData: Omit<Ad, 'id' | 'created_at' | 'updated_at' | 'views' | 'clicks' | 'ctr' | 'spent'>): Promise<Ad> {
     const id = crypto.randomUUID();
@@ -686,8 +700,8 @@ export const AdQueries = {
         adData.ad_type || 'banner',
         adData.placement_id || null,
         adData.priority || 0,
-        adData.start_time || null,
-        adData.end_time || null,
+        this.formatDateForMySQL(adData.start_time),
+        this.formatDateForMySQL(adData.end_time),
         adData.is_active !== undefined ? adData.is_active : true,
         adData.is_premium !== undefined ? adData.is_premium : false,
         adData.advertiser_name || null,
@@ -795,11 +809,11 @@ export const AdQueries = {
     }
     if (updates.start_time !== undefined) {
       updateFields.push('start_time = ?');
-      updateValues.push(updates.start_time);
+      updateValues.push(this.formatDateForMySQL(updates.start_time));
     }
     if (updates.end_time !== undefined) {
       updateFields.push('end_time = ?');
-      updateValues.push(updates.end_time);
+      updateValues.push(this.formatDateForMySQL(updates.end_time));
     }
     if (updates.is_active !== undefined) {
       updateFields.push('is_active = ?');

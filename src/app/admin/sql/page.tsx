@@ -220,7 +220,7 @@ export default function SQLManager() {
           messages: [
             { role: 'user', content: userMessage }
           ],
-          model: 'kimi',
+          model: 'openai',
           temperature: 0.7,
           max_tokens: 2000,
           stream: true,

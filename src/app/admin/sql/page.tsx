@@ -320,6 +320,11 @@ export default function SQLManager() {
                                     {column.isUnique && !column.isPrimaryKey && (
                                       <span className="text-xs bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded">UQ</span>
                                     )}
+                                    {column.comment && (
+                                      <span className="text-xs text-purple-400 truncate max-w-[120px]" title={column.comment}>
+                                        — {column.comment}
+                                      </span>
+                                    )}
                                   </div>
                                   <div className="text-xs text-gray-500 truncate">
                                     {column.dataType}

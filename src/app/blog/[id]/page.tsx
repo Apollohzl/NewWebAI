@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import AdComponent from '@/components/AdComponent';
 import { motion } from 'framer-motion';
 import { FaCalendar, FaUser, FaClock, FaArrowLeft, FaArrowRight, FaTags } from 'react-icons/fa';
 
@@ -258,6 +259,12 @@ export default function BlogPostPage() {
         </div>
       </section>
 
+      <section className="py-8">
+        <div className="container mx-auto px-4 lg:px-8">
+          <AdComponent placementId="blog_header" />
+        </div>
+      </section>
+
       <section className="relative py-8">
         <div className="container mx-auto px-4 lg:px-8 max-w-4xl">
           <motion.article
@@ -331,6 +338,12 @@ export default function BlogPostPage() {
               />
             </div>
           </motion.article>
+
+          <section className="py-8">
+            <div className="container mx-auto px-4 lg:px-8">
+              <AdComponent placementId="blog_content" />
+            </div>
+          </section>
 
           <motion.div
             className="mt-12 flex flex-col lg:flex-row justify-between items-center gap-6"

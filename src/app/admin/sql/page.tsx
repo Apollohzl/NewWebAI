@@ -412,15 +412,15 @@ export default function SQLManager() {
             )}
 
             {queryResult && (
-              <div className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+              <div className="bg-black border border-white rounded-lg overflow-hidden">
                 {/* 结果头部 */}
-                <div className="bg-gray-800/50 px-4 py-3 border-b border-gray-700 flex items-center justify-between">
+                <div className="bg-black px-4 py-3 border-b border-white flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <span className="text-sm font-semibold text-gray-300">
+                    <span className="text-sm font-semibold text-white">
                       {queryResult.type === 'table' ? '查询结果' : '执行结果'}
                     </span>
                     {queryResult.type === 'table' && (
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-gray-400">
                         {queryResult.totalRows} 行
                       </span>
                     )}
@@ -431,18 +431,19 @@ export default function SQLManager() {
                 <div className="overflow-x-auto">
                   {queryResult.type === 'table' && queryResult.rows && queryResult.rows.length > 0 ? (
                     <>
-                      <table className="w-full text-sm">
-                        <thead className="bg-gray-800/30">
+                      <table className="w-full text-sm border-collapse">
+                        <thead className="bg-black">
                           <tr>
-                            <th className="px-4 py-3 text-left font-semibold text-gray-300 border-b border-gray-700 sticky top-0 bg-gray-800/30">
+                            <th className="px-4 py-3 text-left font-semibold text-white border border-white sticky top-0 bg-black">
                               #
                             </th>
                             {queryResult.fields?.map((field, idx) => (
                               <th 
                                 key={idx} 
-                                className="px-4 py-3 text-left font-semibold text-gray-300 border-b border-gray-700 sticky top-0 bg-gray-800/30 cursor-pointer hover:text-purple-400"
+                                className="px-4 py-3 text-left font-semibold text-white border border-white sticky top-0 bg-black cursor-pointer hover:text-purple-400 select-none"
                                 onClick={() => copyToClipboard(field)}
-                                title="点击复制字段名"
+                                onTouchStart={() => copyToClipboard(field)}
+                                title="点击/长按复制字段名"
                               >
                                 {field}
                               </th>
@@ -451,18 +452,19 @@ export default function SQLManager() {
                         </thead>
                         <tbody>
                           {paginatedRows.map((row, rowIdx) => (
-                            <tr key={rowIdx} className="hover:bg-gray-800/30 border-b border-gray-800">
-                              <td className="px-4 py-3 text-gray-500 border-r border-gray-800">
+                            <tr key={rowIdx} className="bg-black border-b border-white">
+                              <td className="px-4 py-3 text-white border border-white select-none">
                                 {(currentPage - 1) * pageSize + rowIdx + 1}
                               </td>
                               {queryResult.fields?.map((field, colIdx) => (
                                 <td 
                                   key={colIdx} 
-                                  className="px-4 py-3 font-mono text-sm text-gray-300 max-w-xs truncate hover:bg-gray-800/20 cursor-pointer"
+                                  className="px-4 py-3 font-mono text-sm text-white border border-white max-w-xs truncate hover:bg-gray-900 cursor-pointer select-none"
                                   onClick={() => copyToClipboard(formatCellValue(row[field]))}
+                                  onTouchStart={() => copyToClipboard(formatCellValue(row[field]))}
                                   title={formatCellValue(row[field])}
                                 >
-                                  <span className={row[field] === null ? 'text-gray-600 italic' : ''}>
+                                  <span className={row[field] === null ? 'text-gray-500 italic' : ''}>
                                     {formatCellValue(row[field])}
                                   </span>
                                 </td>
@@ -474,7 +476,7 @@ export default function SQLManager() {
 
                       {/* 分页控制 */}
                       {totalPages > 1 && (
-                        <div className="bg-gray-800/30 px-4 py-3 border-t border-gray-700 flex items-center justify-between">
+                        <div className="bg-black px-4 py-3 border-t border-white flex items-center justify-between">
                           <div className="text-sm text-gray-400">
                             显示 {(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, queryResult.totalRows || 0)} / {queryResult.totalRows} 行
                           </div>
@@ -482,7 +484,7 @@ export default function SQLManager() {
                             <button
                               onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                               disabled={currentPage === 1}
-                              className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:text-gray-600 disabled:cursor-not-allowed rounded transition-colors flex items-center gap-1"
+                              className="px-3 py-1.5 bg-black border border-white text-white hover:bg-gray-900 disabled:bg-gray-900 disabled:text-gray-600 disabled:cursor-not-allowed rounded transition-colors flex items-center gap-1"
                             >
                               <FaArrowLeft />
                               上一页
@@ -503,10 +505,10 @@ export default function SQLManager() {
                                   <button
                                     key={pageNum}
                                     onClick={() => setCurrentPage(pageNum)}
-                                    className={`px-3 py-1.5 rounded transition-colors ${
+                                    className={`px-3 py-1.5 rounded transition-colors border border-white ${
                                       currentPage === pageNum
-                                        ? 'bg-purple-600 text-white'
-                                        : 'bg-gray-700 hover:bg-gray-600'
+                                        ? 'bg-white text-black'
+                                        : 'bg-black text-white hover:bg-gray-900'
                                     }`}
                                   >
                                     {pageNum}
@@ -517,7 +519,7 @@ export default function SQLManager() {
                             <button
                               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                               disabled={currentPage === totalPages}
-                              className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:text-gray-600 disabled:cursor-not-allowed rounded transition-colors flex items-center gap-1"
+                              className="px-3 py-1.5 bg-black border border-white text-white hover:bg-gray-900 disabled:bg-gray-900 disabled:text-gray-600 disabled:cursor-not-allowed rounded transition-colors flex items-center gap-1"
                             >
                               下一页
                               <FaArrowRight />

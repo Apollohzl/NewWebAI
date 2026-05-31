@@ -6,6 +6,8 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import mermaid from 'mermaid';
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
 
 // 工具类型定义
 interface ToolCall {
@@ -235,6 +237,47 @@ const processContentWithCitations = (
     }
     return match;
   });
+};
+
+// LaTeX 数学公式渲染函数
+const renderMathInText = (text: string) => {
+  if (!text) return text;
+
+  // 渲染块级公式 $$...$$ 或 \[...\]
+  let result = text.replace(
+    /(\$\$|\\\[)([\s\S]*?)(\$\$|\\\])/g,
+    (_, start, content, end) => {
+      try {
+        const html = katex.renderToString(content.trim(), {
+          displayMode: true,
+          throwOnError: false,
+          strict: 'ignore',
+        });
+        return `<div class="my-4 flex justify-center overflow-x-auto">${html}</div>`;
+      } catch (e) {
+        return start + content + end;
+      }
+    }
+  );
+
+  // 渲染行内公式 $...$ 或 \(...\)
+  result = result.replace(
+    /(\$|\\\()(.*?)(\$|\\\))/g,
+    (_, start, content, end) => {
+      try {
+        const html = katex.renderToString(content.trim(), {
+          displayMode: false,
+          throwOnError: false,
+          strict: 'ignore',
+        });
+        return `<span class="inline-flex items-center">${html}</span>`;
+      } catch (e) {
+        return start + content + end;
+      }
+    }
+  );
+
+  return result;
 };
 
 // 工具调用执行函数
@@ -1535,7 +1578,7 @@ export default function NewChatPage() {
                                       a: ({ href, children }: any) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-300 hover:text-blue-200 underline text-xs">{children}</a>,
                                     }}
                                   >
-                                    {message.thinking}
+                                    {renderMathInText(message.thinking)}
                                   </ReactMarkdown>
                                 </div>
                               )}
@@ -2334,7 +2377,7 @@ export default function NewChatPage() {
                                   blockquote: ({ children }: any) => <blockquote className="border-l-2 border-blue-500/50 pl-4 py-1 my-3 bg-blue-500/10 rounded">{children}</blockquote>,
                                 }}
                               >
-                                {processContentWithCitations(message.content, message.citations)}
+                                {renderMathInText(processContentWithCitations(message.content, message.citations))}
                               </ReactMarkdown>
                             </div>
                           )}

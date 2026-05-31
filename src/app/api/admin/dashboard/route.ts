@@ -30,12 +30,12 @@ export async function GET(request: NextRequest) {
 
     // 获取最近 7 天的博客文章
     const recentPostsResult = await query(
-      'SELECT id, title, created_at FROM blogposts ORDER BY created_at DESC LIMIT 5'
+      'SELECT id, title FROM blogposts ORDER BY id DESC LIMIT 5'
     ) as any[];
 
     // 获取最近的广告
     const recentAdsResult = await query(
-      'SELECT id, title, is_active, created_at FROM ads ORDER BY created_at DESC LIMIT 5'
+      'SELECT id, title, is_active FROM ads ORDER BY id DESC LIMIT 5'
     ) as any[];
 
     // 获取数据库健康状态

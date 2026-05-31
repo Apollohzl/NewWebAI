@@ -2375,6 +2375,12 @@ export default function NewChatPage() {
                                   ol: ({ children }: any) => <ol className="list-decimal list-inside mb-3 space-y-1">{children}</ol>,
                                   li: ({ children }: any) => <li className="text-sm">{children}</li>,
                                   blockquote: ({ children }: any) => <blockquote className="border-l-2 border-blue-500/50 pl-4 py-1 my-3 bg-blue-500/10 rounded">{children}</blockquote>,
+                                  table: ({ children }: any) => <table className="my-3 w-full border-collapse border border-white bg-black">{children}</table>,
+                                  thead: ({ children }: any) => <thead className="border-b border-white">{children}</thead>,
+                                  tbody: ({ children }: any) => <tbody>{children}</tbody>,
+                                  tr: ({ children }: any) => <tr className="border-b border-white/50 last:border-b-0">{children}</tr>,
+                                  th: ({ children }: any) => <th className="px-4 py-2 text-left font-bold text-white border-r border-white/50 last:border-r-0 bg-black">{children}</th>,
+                                  td: ({ children }: any) => <td className="px-4 py-2 text-white border-r border-white/50 last:border-r-0 bg-black">{children}</td>,
                                 }}
                               >
                                 {renderMathInText(processContentWithCitations(message.content, message.citations))}

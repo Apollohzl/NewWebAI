@@ -148,6 +148,8 @@ export default function SQLManager() {
     const sql = sqlToExecute || sqlInput.trim();
     if (!sql) return;
     
+    let data: any;
+    
     try {
       setExecuting(true);
       setQueryError(null);
@@ -159,7 +161,7 @@ export default function SQLManager() {
         body: JSON.stringify({ sql })
       });
       
-      const data = await response.json();
+      data = await response.json();
       
       if (data.success) {
         setQueryResult(data.data);

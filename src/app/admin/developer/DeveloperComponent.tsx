@@ -22,7 +22,6 @@ import {
   FaArrowLeft,
   FaCopy,
   FaShieldAlt,
-  FaBox,
   FaPlug,
   FaTachometerAlt,
   FaMicrochip,
@@ -47,19 +46,6 @@ interface BlogPost {
   views?: number;
 }
 
-interface Product {
-  objectId: string;
-  name: string;
-  price: number;
-  category: string;
-  description?: string;
-  originalPrice?: number;
-  features?: string[];
-  tags?: string[];
-  rating?: number;
-  image?: string;
-}
-
 interface ApiConfig {
   objectId: string;
   name: string;
@@ -70,17 +56,15 @@ interface ApiConfig {
 
 interface DashboardData {
   blogPosts: BlogPost[];
-  products: Product[];
   apis: ApiConfig[];
   stats: {
     totalBlogPosts: number;
-    totalProducts: number;
     totalApis: number;
     todayNewUsers: number;
   };
 }
 
-type TabType = 'overview' | 'blogs' | 'products' | 'apis' | 'tools';
+type TabType = 'overview' | 'blogs' | 'apis' | 'tools';
 
 const StatusBadge = ({ status }: { status: string }) => {
   const isActive = status === '正常' || status === 'active';
@@ -203,8 +187,8 @@ const QuickAction = ({
 
 const Skeleton = () => (
   <div className="animate-pulse space-y-6">
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {[1, 2, 3, 4].map(i => (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {[1, 2, 3].map(i => (
         <div key={i} className="h-32 bg-gray-800 rounded-2xl" />
       ))}
     </div>
@@ -226,7 +210,6 @@ export default function DeveloperComponent() {
   const [updateResult, setUpdateResult] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   useEffect(() => {
     checkAuthStatus();
@@ -378,7 +361,7 @@ export default function DeveloperComponent() {
     );
   }
 
-  const stats = dashboardData?.stats || { totalBlogPosts: 0, totalProducts: 0, totalApis: 0, todayNewUsers: 0 };
+  const stats = dashboardData?.stats || { totalBlogPosts: 0, totalApis: 0, todayNewUsers: 0 };
   const filteredPosts = (dashboardData?.blogPosts || []).filter(post =>
     post.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     post.author?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -388,7 +371,6 @@ export default function DeveloperComponent() {
   const tabs = [
     { id: 'overview' as TabType, label: '概览', icon: FaTachometerAlt },
     { id: 'blogs' as TabType, label: '博客文章', icon: FaFileAlt },
-    { id: 'products' as TabType, label: '产品管理', icon: FaBox },
     { id: 'apis' as TabType, label: 'API配置', icon: FaPlug },
     { id: 'tools' as TabType, label: '开发工具', icon: FaWrench },
   ];
@@ -463,7 +445,7 @@ export default function DeveloperComponent() {
               <Skeleton />
             ) : activeTab === 'overview' ? (
               <div className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <StatCard
                     title="今日新增用户"
                     value={stats.todayNewUsers}
@@ -477,13 +459,6 @@ export default function DeveloperComponent() {
                     icon={FaFileAlt}
                     gradient="linear-gradient(135deg, #ec4899, #f472b6)"
                     trend={`共 ${stats.totalBlogPosts} 篇`}
-                  />
-                  <StatCard
-                    title="产品数量"
-                    value={stats.totalProducts}
-                    icon={FaBox}
-                    gradient="linear-gradient(135deg, #3b82f6, #60a5fa)"
-                    trend={`共 ${stats.totalProducts} 个`}
                   />
                   <StatCard
                     title="API配置"
@@ -585,89 +560,6 @@ export default function DeveloperComponent() {
                     {searchTerm ? '没有找到匹配的文章' : '暂无博客文章'}
                   </div>
                 )}
-              </div>
-            ) : activeTab === 'products' ? (
-              <div className="rounded-2xl bg-gray-900/50 border border-gray-800 p-6">
-                <h3 className="text-lg font-semibold mb-6 flex items-center gap-2">
-                  <FaBox className="w-5 h-5 text-blue-400" />
-                  产品管理
-                </h3>
-
-                {(dashboardData?.products || []).length === 0 ? (
-                  <div className="text-center py-12 text-gray-400">暂无产品</div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {(dashboardData?.products || []).map((product) => (
-                      <motion.div
-                        key={product.objectId}
-                        whileHover={{ scale: 1.02 }}
-                        onClick={() => setSelectedProduct(product)}
-                        className="p-5 rounded-xl bg-gray-800/50 border border-gray-700/50 cursor-pointer hover:border-purple-500/50 transition-all"
-                      >
-                        <h4 className="font-medium text-white mb-2">{product.name}</h4>
-                        <p className="text-2xl font-bold text-purple-400 mb-2">¥{product.price}</p>
-                        <p className="text-sm text-gray-400">{product.category}</p>
-                      </motion.div>
-                    ))}
-                  </div>
-                )}
-
-                <AnimatePresence>
-                  {selectedProduct && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => setSelectedProduct(null)}>
-                      <motion.div
-                        initial={{ scale: 0.95, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.95, opacity: 0 }}
-                        onClick={(e) => e.stopPropagation()}
-                        className="w-full max-w-2xl rounded-2xl bg-gray-900 border border-gray-800 p-6"
-                      >
-                        <div className="flex items-start justify-between mb-6">
-                          <h3 className="text-xl font-bold text-white">{selectedProduct.name}</h3>
-                          <button onClick={() => setSelectedProduct(null)} className="p-2 hover:bg-gray-800 rounded-lg transition-colors text-2xl">
-                            ×
-                          </button>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                          <div className="aspect-square rounded-xl bg-gray-800 flex items-center justify-center">
-                            {selectedProduct.image ? (
-                              <img src={selectedProduct.image} alt={selectedProduct.name} className="w-full h-full object-cover rounded-xl" />
-                            ) : (
-                              <FaBox className="w-16 h-16 text-gray-600" />
-                            )}
-                          </div>
-                          <div className="space-y-4">
-                            <div className="flex items-baseline gap-2">
-                              <span className="text-3xl font-bold text-red-500">¥{selectedProduct.price}</span>
-                              {selectedProduct.originalPrice && (
-                                <span className="text-lg text-gray-500 line-through">¥{selectedProduct.originalPrice}</span>
-                              )}
-                            </div>
-                            <p className="text-gray-300">{selectedProduct.description}</p>
-                            <span className="inline-block px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-sm">{selectedProduct.category}</span>
-                            {selectedProduct.features && (
-                              <div className="space-y-2">
-                                {selectedProduct.features.map((feature, idx) => (
-                                  <div key={idx} className="flex items-center text-sm text-gray-300">
-                                    <FaCheckCircle className="w-4 h-4 text-green-400 mr-2" />
-                                    {feature}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                            {selectedProduct.tags && (
-                              <div className="flex flex-wrap gap-2">
-                                {selectedProduct.tags.map((tag, idx) => (
-                                  <span key={idx} className="px-2 py-1 bg-gray-800 text-gray-300 rounded text-xs">{tag}</span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </motion.div>
-                    </div>
-                  )}
-                </AnimatePresence>
               </div>
             ) : activeTab === 'apis' ? (
               <div className="rounded-2xl bg-gray-900/50 border border-gray-800 p-6">

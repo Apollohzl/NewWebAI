@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { UserQueries, BlogQueries, ProductQueries, ApiQueries } from '@/lib/sqlDatabase';
+import { UserQueries, BlogQueries, ApiQueries } from '@/lib/sqlDatabase';
 import { verifyToken } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
@@ -23,23 +23,20 @@ export async function GET(request: NextRequest) {
     }
 
     // 获取数据
-    const [blogPosts, products, apis] = await Promise.all([
+    const [blogPosts, apis] = await Promise.all([
       BlogQueries.getList(20, 0),
-      ProductQueries.getAll(),
       ApiQueries.getAll()
     ]);
 
     // 统计数据
     const stats = {
       totalBlogPosts: blogPosts.length,
-      totalProducts: products.length,
       totalApis: apis.length,
       todayNewUsers: 0 // 暂时返回0，实际应该查询今天新增的用户
     };
 
     return NextResponse.json({
       blogPosts,
-      products,
       apis,
       stats
     });

@@ -14,6 +14,7 @@ import {
   FaArrowLeft,
   FaArrowRight
 } from 'react-icons/fa';
+import SQLAutocomplete from '@/components/SQLAutocomplete';
 
 // 类型定义
 interface ColumnInfo {
@@ -64,8 +65,14 @@ export default function SQLManager() {
   const [totalPages, setTotalPages] = useState(1);
   const [paginatedRows, setPaginatedRows] = useState<any[]>([]);
   
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  
+  // 自动补全所需的表名和列名
+  const tableNames = tables.map(t => t.tableName);
+  const columnNames = tables.reduce((acc, table) => {
+    acc[table.tableName] = table.columns.map(c => c.columnName);
+    return acc;
+  }, {} as Record<string, string[]>);
 
   // 加载数据库结构
   const loadDatabaseStructure = async () => {
@@ -375,26 +382,13 @@ export default function SQLManager() {
                 {executing ? '执行中...' : '执行'}
               </button>
             </div>
-            <textarea
-              ref={textareaRef}
+            <SQLAutocomplete
               value={sqlInput}
-              onChange={(e) => setSqlInput(e.target.value)}
-              placeholder="输入 SQL 查询语句...
-              
-示例：
-• SELECT * FROM table_name LIMIT 100
-• SHOW TABLES
-• DESCRIBE table_name"
-              className="w-full h-32 bg-gray-800 border border-gray-700 rounded-lg p-3 text-sm font-mono text-gray-100 placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                  executeQuery();
-                }
-              }}
+              onChange={setSqlInput}
+              tables={tableNames}
+              columns={columnNames}
+              onExecute={executeQuery}
             />
-            <div className="text-xs text-gray-500 mt-2">
-              按 Ctrl + Enter 执行查询
-            </div>
           </div>
 
           {/* 查询结果 */}

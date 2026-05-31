@@ -254,7 +254,7 @@ const renderMathInText = (text: string) => {
           throwOnError: false,
           strict: 'ignore',
         });
-        return `<div class="my-4 bg-black rounded-lg p-4 overflow-x-auto overflow-y-hidden whitespace-nowrap scrollbar-thin scrollbar-thumb-purple-500 scrollbar-track-transparent" style="-webkit-overflow-scrolling: touch;"><div class="inline-block min-w-full">${html}</div></div>`;
+        return `<div class="my-4 bg-black rounded-lg p-4 overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-purple-500 scrollbar-track-transparent" style="-webkit-overflow-scrolling: touch;"><div class="inline-block min-w-full">${html}</div></div>`;
       } catch (e) {
         return start + content + end;
       }

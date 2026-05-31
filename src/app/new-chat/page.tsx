@@ -254,7 +254,7 @@ const renderMathInText = (text: string) => {
           throwOnError: false,
           strict: 'ignore',
         });
-        return `<div class="my-4 flex justify-center overflow-x-auto">${html}</div>`;
+        return `<div class="my-4 bg-black rounded-lg p-4 overflow-x-auto overflow-y-hidden whitespace-nowrap scrollbar-thin scrollbar-thumb-purple-500 scrollbar-track-transparent" style="-webkit-overflow-scrolling: touch;"><div class="inline-block min-w-full">${html}</div></div>`;
       } catch (e) {
         return start + content + end;
       }
@@ -271,7 +271,7 @@ const renderMathInText = (text: string) => {
           throwOnError: false,
           strict: 'ignore',
         });
-        return `<span class="inline-flex items-center">${html}</span>`;
+        return `<span class="inline-flex items-center bg-black/30 px-1 rounded">${html}</span>`;
       } catch (e) {
         return start + content + end;
       }

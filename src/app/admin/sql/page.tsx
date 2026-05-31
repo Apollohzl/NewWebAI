@@ -1,0 +1,577 @@
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { 
+  FaDatabase, 
+  FaTable, 
+  FaColumns, 
+  FaPlay, 
+  FaSync, 
+  FaChevronDown, 
+  FaChevronRight,
+  FaKey,
+  FaInfoCircle,
+  FaArrowLeft,
+  FaArrowRight
+} from 'react-icons/fa';
+
+// 类型定义
+interface ColumnInfo {
+  columnName: string;
+  dataType: string;
+  columnType: string;
+  nullable: boolean;
+  isPrimaryKey: boolean;
+  isUnique: boolean;
+  defaultValue: any;
+  extra: string;
+  comment: string;
+}
+
+interface TableInfo {
+  tableName: string;
+  tableComment: string;
+  rowCount: number;
+  columns: ColumnInfo[];
+}
+
+interface QueryResult {
+  type: 'table' | 'result';
+  rows?: any[];
+  fields?: string[];
+  totalRows?: number;
+  affectedRows?: number;
+  insertId?: number | null;
+  warningCount?: number;
+  message?: string;
+}
+
+export default function SQLManager() {
+  const [tables, setTables] = useState<TableInfo[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expandedTables, setExpandedTables] = useState<Set<string>>(new Set());
+  const [expandedColumns, setExpandedColumns] = useState<Set<string>>(new Set());
+  
+  const [sqlInput, setSqlInput] = useState('');
+  const [executing, setExecuting] = useState(false);
+  const [queryResult, setQueryResult] = useState<QueryResult | null>(null);
+  const [queryError, setQueryError] = useState<string | null>(null);
+  
+  // 分页状态
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
+  const [paginatedRows, setPaginatedRows] = useState<any[]>([]);
+  
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // 加载数据库结构
+  const loadDatabaseStructure = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetch('/api/admin/sql');
+      const data = await response.json();
+      
+      if (data.success) {
+        setTables(data.data.tables);
+      } else {
+        throw new Error(data.error?.message || '获取数据库结构失败');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDatabaseStructure();
+  }, []);
+
+  // 切换表展开/折叠
+  const toggleTable = (tableName: string) => {
+    const newExpanded = new Set(expandedTables);
+    if (newExpanded.has(tableName)) {
+      newExpanded.delete(tableName);
+    } else {
+      newExpanded.add(tableName);
+    }
+    setExpandedTables(newExpanded);
+  };
+
+  // 切换列展开/折叠
+  const toggleColumn = (columnKey: string) => {
+    const newExpanded = new Set(expandedColumns);
+    if (newExpanded.has(columnKey)) {
+      newExpanded.delete(columnKey);
+    } else {
+      newExpanded.add(columnKey);
+    }
+    setExpandedColumns(newExpanded);
+  };
+
+  // 处理树节点点击
+  const handleNodeClick = (type: 'database' | 'table' | 'column', name: string, tableName?: string) => {
+    let sql = '';
+    
+    if (type === 'database') {
+      sql = `SELECT * FROM ${name} LIMIT 100`;
+    } else if (type === 'table') {
+      sql = `SELECT * FROM \`${name}\` LIMIT 100`;
+    } else if (type === 'column' && tableName) {
+      sql = `SELECT ${name} FROM \`${tableName}\` LIMIT 100`;
+    }
+    
+    if (sql) {
+      setSqlInput(sql);
+      executeQuery(sql);
+    }
+  };
+
+  // 执行 SQL 查询
+  const executeQuery = async (sqlToExecute?: string) => {
+    const sql = sqlToExecute || sqlInput.trim();
+    if (!sql) return;
+    
+    try {
+      setExecuting(true);
+      setQueryError(null);
+      setQueryResult(null);
+      
+      const response = await fetch('/api/admin/sql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sql })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        setQueryResult(data.data);
+        
+        // 处理分页
+        if (data.data.type === 'table' && data.data.rows) {
+          const total = data.data.rows.length;
+          const totalPages = Math.ceil(total / pageSize);
+          setTotalPages(totalPages);
+          setCurrentPage(1);
+          setPaginatedRows(data.data.rows.slice(0, pageSize));
+        }
+        
+        // 滚动到结果区域
+        setTimeout(() => {
+          resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+      } else {
+        throw new Error(data.error?.message || 'SQL 执行失败');
+      }
+    } catch (err) {
+      setQueryError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setExecuting(false);
+    }
+  };
+
+  // 分页处理
+  useEffect(() => {
+    if (queryResult?.type === 'table' && queryResult.rows) {
+      const start = (currentPage - 1) * pageSize;
+      const end = start + pageSize;
+      setPaginatedRows(queryResult.rows.slice(start, end));
+    }
+  }, [currentPage, queryResult, pageSize]);
+
+  // 格式化单元格值
+  const formatCellValue = (value: any): string => {
+    if (value === null || value === undefined) {
+      return 'NULL';
+    }
+    if (typeof value === 'object') {
+      return JSON.stringify(value);
+    }
+    return String(value);
+  };
+
+  // 复制到剪贴板
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+  };
+
+  return (
+    <div className="h-screen bg-gray-950 text-white flex flex-col">
+      {/* 顶部标题栏 */}
+      <div className="bg-gray-900 border-b border-gray-800 px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <FaDatabase className="text-purple-400 text-xl" />
+          <h1 className="text-xl font-bold">数据库管理器</h1>
+          <span className="text-sm text-gray-400">
+            {tables.length} 个表
+          </span>
+        </div>
+        <button
+          onClick={loadDatabaseStructure}
+          disabled={loading}
+          className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-700 disabled:cursor-not-allowed rounded-lg transition-colors"
+        >
+          <FaSync className={`${loading ? 'animate-spin' : ''}`} />
+          刷新
+        </button>
+      </div>
+
+      {/* 主内容区域 */}
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        {/* 左侧：数据库树 */}
+        <div className="lg:w-80 border-b lg:border-b-0 lg:border-r border-gray-800 overflow-hidden flex flex-col">
+          <div className="bg-gray-900/50 px-4 py-2 border-b border-gray-800">
+            <h2 className="text-sm font-semibold text-gray-300">数据库结构</h2>
+          </div>
+          
+          <div className="flex-1 overflow-y-auto p-4 space-y-1">
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-2 border-purple-500 border-t-transparent"></div>
+              </div>
+            ) : error ? (
+              <div className="text-red-400 text-sm p-4 bg-red-500/10 rounded-lg">
+                {error}
+              </div>
+            ) : (
+              <>
+                {/* 数据库节点 */}
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-purple-500/10 hover:bg-purple-500/20 rounded-lg cursor-pointer transition-colors">
+                    <FaDatabase className="text-purple-400" />
+                    <span className="font-semibold text-purple-300">数据库</span>
+                  </div>
+                  
+                  {/* 表节点 */}
+                  {tables.map((table) => (
+                    <div key={table.tableName} className="ml-4">
+                      <div 
+                        className="flex items-center gap-2 px-3 py-2 hover:bg-gray-800/50 rounded-lg cursor-pointer transition-colors group"
+                        onClick={() => toggleTable(table.tableName)}
+                      >
+                        {expandedTables.has(table.tableName) ? (
+                          <FaChevronDown className="text-xs text-gray-500" />
+                        ) : (
+                          <FaChevronRight className="text-xs text-gray-500" />
+                        )}
+                        <FaTable className="text-blue-400 text-sm" />
+                        <div className="flex-1 min-w-0">
+                          <div 
+                            className="font-medium text-sm truncate hover:text-blue-400"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleNodeClick('table', table.tableName);
+                            }}
+                          >
+                            {table.tableName}
+                          </div>
+                          <div className="text-xs text-gray-500 flex items-center gap-2">
+                            <span>{table.rowCount} 行</span>
+                            {table.tableComment && (
+                              <span className="truncate">{table.tableComment}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* 列节点 */}
+                      {expandedTables.has(table.tableName) && (
+                        <div className="ml-4 space-y-1 mt-1">
+                          {table.columns.map((column) => (
+                            <div key={column.columnName}>
+                              <div 
+                                className="flex items-center gap-2 px-3 py-1.5 hover:bg-gray-800/30 rounded cursor-pointer transition-colors"
+                                onClick={() => toggleColumn(`${table.tableName}.${column.columnName}`)}
+                              >
+                                {expandedColumns.has(`${table.tableName}.${column.columnName}`) ? (
+                                  <FaChevronDown className="text-xs text-gray-500" />
+                                ) : (
+                                  <FaChevronRight className="text-xs text-gray-500" />
+                                )}
+                                {column.isPrimaryKey ? (
+                                  <FaKey className="text-yellow-400 text-xs" />
+                                ) : (
+                                  <FaColumns className="text-gray-500 text-xs" />
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <div 
+                                    className="text-sm truncate hover:text-blue-400 flex items-center gap-2"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleNodeClick('column', column.columnName, table.tableName);
+                                    }}
+                                  >
+                                    {column.columnName}
+                                    {column.isPrimaryKey && (
+                                      <span className="text-xs bg-yellow-500/20 text-yellow-400 px-1.5 py-0.5 rounded">PK</span>
+                                    )}
+                                    {column.isUnique && !column.isPrimaryKey && (
+                                      <span className="text-xs bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded">UQ</span>
+                                    )}
+                                  </div>
+                                  <div className="text-xs text-gray-500 truncate">
+                                    {column.dataType}
+                                    {column.nullable && <span className="text-gray-600"> | NULL</span>}
+                                  </div>
+                                </div>
+                              </div>
+                              
+                              {/* 列详情 */}
+                              {expandedColumns.has(`${table.tableName}.${column.columnName}`) && (
+                                <div className="ml-12 p-3 bg-gray-900/50 rounded-lg text-xs space-y-2">
+                                  {column.comment && (
+                                    <div className="flex items-start gap-2">
+                                      <FaInfoCircle className="text-blue-400 mt-0.5" />
+                                      <span className="text-gray-400">{column.comment}</span>
+                                    </div>
+                                  )}
+                                  <div className="grid grid-cols-2 gap-2 text-gray-400">
+                                    <div>
+                                      <span className="text-gray-500">类型：</span>
+                                      <span className="font-mono">{column.columnType}</span>
+                                    </div>
+                                    <div>
+                                      <span className="text-gray-500">默认值：</span>
+                                      <span className="font-mono">{column.defaultValue ?? 'NULL'}</span>
+                                    </div>
+                                    {column.extra && (
+                                      <div className="col-span-2">
+                                        <span className="text-gray-500">额外：</span>
+                                        <span className="font-mono text-purple-400">{column.extra}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* 右侧：SQL 编辑器和结果 */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* SQL 编辑器 */}
+          <div className="bg-gray-900 border-b border-gray-800 p-4">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-sm font-semibold text-gray-300">SQL 查询</h2>
+              <button
+                onClick={() => executeQuery()}
+                disabled={executing || !sqlInput.trim()}
+                className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-700 disabled:cursor-not-allowed rounded-lg transition-colors"
+              >
+                <FaPlay className={executing ? 'animate-pulse' : ''} />
+                {executing ? '执行中...' : '执行'}
+              </button>
+            </div>
+            <textarea
+              ref={textareaRef}
+              value={sqlInput}
+              onChange={(e) => setSqlInput(e.target.value)}
+              placeholder="输入 SQL 查询语句...
+              
+示例：
+• SELECT * FROM table_name LIMIT 100
+• SHOW TABLES
+• DESCRIBE table_name"
+              className="w-full h-32 bg-gray-800 border border-gray-700 rounded-lg p-3 text-sm font-mono text-gray-100 placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                  executeQuery();
+                }
+              }}
+            />
+            <div className="text-xs text-gray-500 mt-2">
+              按 Ctrl + Enter 执行查询
+            </div>
+          </div>
+
+          {/* 查询结果 */}
+          <div ref={resultRef} className="flex-1 overflow-auto p-4">
+            {queryError && (
+              <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 mb-4">
+                <div className="flex items-start gap-3">
+                  <div className="text-red-400 text-xl">✕</div>
+                  <div className="flex-1">
+                    <h3 className="text-red-400 font-semibold mb-1">查询错误</h3>
+                    <p className="text-red-300 text-sm">{queryError}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {queryResult && (
+              <div className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+                {/* 结果头部 */}
+                <div className="bg-gray-800/50 px-4 py-3 border-b border-gray-700 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-semibold text-gray-300">
+                      {queryResult.type === 'table' ? '查询结果' : '执行结果'}
+                    </span>
+                    {queryResult.type === 'table' && (
+                      <span className="text-xs text-gray-500">
+                        {queryResult.totalRows} 行
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* 结果内容 */}
+                <div className="overflow-x-auto">
+                  {queryResult.type === 'table' && queryResult.rows && queryResult.rows.length > 0 ? (
+                    <>
+                      <table className="w-full text-sm">
+                        <thead className="bg-gray-800/30">
+                          <tr>
+                            <th className="px-4 py-3 text-left font-semibold text-gray-300 border-b border-gray-700 sticky top-0 bg-gray-800/30">
+                              #
+                            </th>
+                            {queryResult.fields?.map((field, idx) => (
+                              <th 
+                                key={idx} 
+                                className="px-4 py-3 text-left font-semibold text-gray-300 border-b border-gray-700 sticky top-0 bg-gray-800/30 cursor-pointer hover:text-purple-400"
+                                onClick={() => copyToClipboard(field)}
+                                title="点击复制字段名"
+                              >
+                                {field}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedRows.map((row, rowIdx) => (
+                            <tr key={rowIdx} className="hover:bg-gray-800/30 border-b border-gray-800">
+                              <td className="px-4 py-3 text-gray-500 border-r border-gray-800">
+                                {(currentPage - 1) * pageSize + rowIdx + 1}
+                              </td>
+                              {queryResult.fields?.map((field, colIdx) => (
+                                <td 
+                                  key={colIdx} 
+                                  className="px-4 py-3 font-mono text-sm text-gray-300 max-w-xs truncate hover:bg-gray-800/20 cursor-pointer"
+                                  onClick={() => copyToClipboard(formatCellValue(row[field]))}
+                                  title={formatCellValue(row[field])}
+                                >
+                                  <span className={row[field] === null ? 'text-gray-600 italic' : ''}>
+                                    {formatCellValue(row[field])}
+                                  </span>
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+
+                      {/* 分页控制 */}
+                      {totalPages > 1 && (
+                        <div className="bg-gray-800/30 px-4 py-3 border-t border-gray-700 flex items-center justify-between">
+                          <div className="text-sm text-gray-400">
+                            显示 {(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, queryResult.totalRows || 0)} / {queryResult.totalRows} 行
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                              disabled={currentPage === 1}
+                              className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:text-gray-600 disabled:cursor-not-allowed rounded transition-colors flex items-center gap-1"
+                            >
+                              <FaArrowLeft />
+                              上一页
+                            </button>
+                            <div className="flex items-center gap-1">
+                              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                let pageNum;
+                                if (totalPages <= 5) {
+                                  pageNum = i + 1;
+                                } else if (currentPage <= 3) {
+                                  pageNum = i + 1;
+                                } else if (currentPage >= totalPages - 2) {
+                                  pageNum = totalPages - 4 + i;
+                                } else {
+                                  pageNum = currentPage - 2 + i;
+                                }
+                                return (
+                                  <button
+                                    key={pageNum}
+                                    onClick={() => setCurrentPage(pageNum)}
+                                    className={`px-3 py-1.5 rounded transition-colors ${
+                                      currentPage === pageNum
+                                        ? 'bg-purple-600 text-white'
+                                        : 'bg-gray-700 hover:bg-gray-600'
+                                    }`}
+                                  >
+                                    {pageNum}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <button
+                              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                              disabled={currentPage === totalPages}
+                              className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:text-gray-600 disabled:cursor-not-allowed rounded transition-colors flex items-center gap-1"
+                            >
+                              下一页
+                              <FaArrowRight />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : queryResult.type === 'table' && queryResult.rows?.length === 0 ? (
+                    <div className="text-center py-12 text-gray-400">
+                      <div className="text-4xl mb-4">📭</div>
+                      <p>查询结果为空</p>
+                    </div>
+                  ) : (
+                    <div className="p-6">
+                      <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-4">
+                        <div className="flex items-start gap-3">
+                          <div className="text-green-400 text-xl">✓</div>
+                          <div className="flex-1 space-y-2">
+                            <h3 className="text-green-400 font-semibold">执行成功</h3>
+                            {queryResult.affectedRows !== undefined && (
+                              <p className="text-green-300 text-sm">
+                                影响行数：{queryResult.affectedRows}
+                              </p>
+                            )}
+                            {queryResult.insertId !== null && queryResult.insertId !== undefined && (
+                              <p className="text-green-300 text-sm">
+                                新增 ID：{queryResult.insertId}
+                              </p>
+                            )}
+                            {queryResult.message && (
+                              <p className="text-green-300 text-sm font-mono">
+                                {queryResult.message}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {!queryResult && !queryError && (
+              <div className="flex flex-col items-center justify-center h-full text-gray-500">
+                <div className="text-6xl mb-4 opacity-50">🗄️</div>
+                <p className="text-lg">输入 SQL 语句并点击执行</p>
+                <p className="text-sm mt-2">或在左侧点击表名查看数据</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

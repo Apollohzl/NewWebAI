@@ -20,7 +20,8 @@ import {
   FaCheckCircle,
   FaExclamationTriangle,
   FaLock,
-  FaArrowLeft
+  FaArrowLeft,
+  FaDatabase
 } from 'react-icons/fa';
 
 // 引入各个功能组件
@@ -28,10 +29,25 @@ import AutoBlogComponent from './auto-blog/AutoBlogComponent';
 import AdsComponent from './ads/AdsComponent';
 import DeveloperComponent from './developer/DeveloperComponent';
 import TestApiComponent from './test-api/TestApiComponent';
+import dynamic from 'next/dynamic';
+
+// 动态导入 SQL 管理器组件（避免 SSR 问题）
+const SQLManager = dynamic(() => import('./sql/page'), {
+  ssr: false,
+  loading: () => (
+    <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-500 border-t-transparent mx-auto mb-4"></div>
+        <p className="text-white text-lg">加载数据库管理器...</p>
+      </div>
+    </div>
+  )
+});
 
 // 导航项配置
 const navigationItems = [
   { id: 'dashboard', label: '仪表板', icon: FaHome },
+  { id: 'sql', label: 'SQL 管理', icon: FaDatabase },
   { id: 'auto-blog', label: '自动博客', icon: FaBlog },
   { id: 'ads', label: '广告管理', icon: FaAd },
   { id: 'developer', label: '开发者控制台', icon: FaCode },
@@ -253,6 +269,8 @@ export default function AdminPage() {
     switch (activeTab) {
       case 'dashboard':
         return <Dashboard />;
+      case 'sql':
+        return <SQLManager />;
       case 'auto-blog':
         return <AutoBlogComponent />;
       case 'ads':

@@ -321,36 +321,67 @@ export const BlogQueries = {
       ]
     );
 
-    // 处理标签
+    // 处理标签 - 添加容错处理
     if (postData.tags && Array.isArray(postData.tags) && postData.tags.length > 0) {
       for (const tagName of postData.tags) {
         if (typeof tagName !== 'string' || !tagName.trim()) continue;
         
-        // 检查标签是否存在
-        const tagResults = await query(
-          'SELECT id FROM blog_tags WHERE tag_name = ? LIMIT 1',
-          [tagName.trim()]
-        ) as any[];
+        const cleanTagName = tagName.trim();
+        console.log('处理标签:', cleanTagName);
         
-        let tagId: number;
-        
-        if (tagResults.length === 0) {
-          // 创建新标签
-          const insertResult = await query(
-            'INSERT INTO blog_tags (tag_name) VALUES (?)',
-            [tagName.trim()]
-          ) as any;
-          tagId = insertResult.insertId;
-        } else {
-          tagId = tagResults[0].id;
+        try {
+          // 检查标签是否存在
+          let tagResults: any[] = [];
+          try {
+            tagResults = await query(
+              'SELECT id FROM blog_tags WHERE tag_name = ? LIMIT 1',
+              [cleanTagName]
+            ) as any[];
+          } catch (checkError) {
+            console.warn('检查标签表失败，可能表不存在:', checkError);
+            continue;
+          }
+          
+          let tagId: number;
+          
+          if (tagResults.length === 0) {
+            console.log('标签不存在，创建新标签:', cleanTagName);
+            try {
+              // 创建新标签
+              const insertResult = await query(
+                'INSERT INTO blog_tags (tag_name) VALUES (?)',
+                [cleanTagName]
+              ) as any;
+              tagId = insertResult.insertId;
+              console.log('创建标签成功，ID:', tagId);
+            } catch (insertError) {
+              console.error('创建标签失败:', insertError);
+              continue;
+            }
+          } else {
+            tagId = tagResults[0].id;
+            console.log('找到现有标签，ID:', tagId);
+          }
+          
+          // 创建文章-标签关联
+          try {
+            await query(
+              'INSERT INTO blog_post_tags (post_id, tag_id) VALUES (?, ?)',
+              [id, tagId]
+            );
+            console.log('标签关联成功:', id, tagId);
+          } catch (associateError) {
+            console.error('关联标签失败:', associateError);
+            continue;
+          }
+        } catch (tagError) {
+          console.error('处理标签失败:', cleanTagName, tagError);
+          // 单个标签失败不阻止整体创建
+          continue;
         }
-        
-        // 创建文章-标签关联
-        await query(
-          'INSERT INTO blog_post_tags (post_id, tag_id) VALUES (?, ?)',
-          [id, tagId]
-        );
       }
+    } else {
+      console.log('没有标签需要处理:', postData.tags);
     }
 
     return {

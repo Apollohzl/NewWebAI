@@ -1,14 +1,45 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { BlogQueries } from '@/lib/sqlDatabase';
+import { query } from '@/lib/sql';
 
 // 移除HTML标签的辅助函数
 function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, '');
 }
 
+// 初始化标签表的函数
+async function initTagTables() {
+  try {
+    console.log('检查标签表...');
+    await query(`
+      CREATE TABLE IF NOT EXISTS blog_tags (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        tag_name VARCHAR(255) NOT NULL UNIQUE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    
+    await query(`
+      CREATE TABLE IF NOT EXISTS blog_post_tags (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        post_id VARCHAR(255) NOT NULL,
+        tag_id INT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_post_id (post_id),
+        INDEX idx_tag_id (tag_id)
+      )
+    `);
+    console.log('标签表初始化完成');
+  } catch (error) {
+    console.error('初始化标签表失败:', error);
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { title, content, excerpt, category, tags, author, readTime } = await request.json();
+    
+    console.log('收到创建博客请求:', { title, author, tags });
 
     // 验证必填字段
     if (!title || !content || !author) {
@@ -17,6 +48,9 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 初始化标签表
+    await initTagTables();
 
     // 创建博客文章
     const blogPost = {
@@ -31,6 +65,7 @@ export async function POST(request: NextRequest) {
       published: true
     };
 
+    console.log('准备创建博客，tags:', blogPost.tags);
     const newPost = await BlogQueries.create(blogPost);
 
     if (!newPost) {

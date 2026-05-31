@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { FaPlus, FaEdit, FaTrash, FaEye, FaChartBar, FaToggleOn, FaToggleOff } from 'react-icons/fa';
+import { useRouter } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '@/context/SimpleAuthContext';
+import { FaPlus, FaEdit, FaTrash, FaEye, FaChartBar, FaToggleOn, FaToggleOff, FaLock, FaArrowLeft } from 'react-icons/fa';
 
 interface Ad {
   id: string;
@@ -39,6 +41,8 @@ interface AdPlacement {
 }
 
 export default function AdManagement() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const [ads, setAds] = useState<Ad[]>([]);
   const [placements, setPlacements] = useState<AdPlacement[]>([]);
   const [showModal, setShowModal] = useState(false);
@@ -56,9 +60,62 @@ export default function AdManagement() {
   });
   const [loading, setLoading] = useState(true);
 
+  // 检查用户权限
   useEffect(() => {
-    fetchData();
-  }, []);
+    if (!authLoading) {
+      if (!user || user.username !== 'admin') {
+        router.push('/');
+      }
+    }
+  }, [user, authLoading, router]);
+
+  useEffect(() => {
+    if (user && user.username === 'admin') {
+      fetchData();
+    }
+  }, [user]);
+
+  // 如果正在加载认证状态，显示加载中
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-500 border-t-transparent mx-auto mb-4"></div>
+          <p className="text-gray-800 text-lg">验证权限中...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // 如果没有权限，显示无权限页面
+  if (!user || user.username !== 'admin') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50 flex items-center justify-center">
+        <AnimatePresence>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="text-center max-w-md p-8 bg-white rounded-2xl shadow-xl"
+          >
+            <div className="w-20 h-20 mx-auto mb-6 bg-red-500/20 rounded-full flex items-center justify-center">
+              <FaLock className="w-10 h-10 text-red-500" />
+            </div>
+            <h1 className="text-2xl font-bold text-gray-900 mb-2">无权限访问</h1>
+            <p className="text-gray-600 mb-6">
+              只有管理员账户可以访问此页面。
+            </p>
+            <button
+              onClick={() => router.push('/')}
+              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl hover:shadow-lg transition-all mx-auto"
+            >
+              <FaArrowLeft />
+              返回首页
+            </button>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    );
+  }
 
   const fetchData = async () => {
     try {
@@ -112,15 +169,12 @@ export default function AdManagement() {
     setShowModal(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('确定要删除这个广告吗？')) return;
-    
-    try {
-      await fetch(`/api/ads/${id}`, { method: 'DELETE' });
-      fetchData();
-    } catch (error) {
-      console.error('Error deleting ad:', error);
-    }
+  const handleViewDetail = (ad: Ad) => {
+    router.push(`/admin/ads/${ad.id}`);
+  };
+
+  const handleDelete = (id: string) => {
+    alert('暂无权限');
   };
 
   const handleToggleActive = async (ad: Ad) => {
@@ -281,6 +335,15 @@ export default function AdManagement() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleViewDetail(ad)}
+                          className="p-2 text-purple-600 hover:bg-purple-100 rounded-lg transition-colors"
+                          title="查看详情"
+                        >
+                          <svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 576 512" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M402.6 83.2l90.2 90.2c3.8 3.8 3.8 10 0 13.8L274.4 405.6l-92.8 10.3c-12.4 1.4-22.9-9.1-21.5-21.5l10.3-92.8L388.8 83.2c3.8-3.8 10-3.8 13.8 0zm162-22.9l-48.8-48.8c-15.2-15.2-39.9-15.2-55.2 0l-35.4 35.4c-3.8 3.8-3.8 10 0 13.8l90.2 90.2c3.8 3.8 10 3.8 13.8 0l35.4-35.4c15.2-15.3 15.2-40 0-55.2zM384 346.2V448H64V128h229.8c3.2 0 6.2-1.3 8.5-3.5l40-40c7.6-7.6 2.2-20.5-8.5-20.5H48C21.5 64 0 85.5 0 112v352c0 26.5 21.5 48 48 48h352c26.5 0 48-21.5 48-48V306.2c0-10.7-12.9-16-20.5-8.5l-40 40c-2.2 2.3-3.5 5.3-3.5 8.5z"></path>
+                          </svg>
+                        </button>
                         <button
                           onClick={() => handleEdit(ad)}
                           className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"

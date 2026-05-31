@@ -905,6 +905,7 @@ export const AdQueries = {
     const ad = await this.findById(adId);
     if (!ad) return null;
     
+    // 基本统计
     const clickStats = await query(`
       SELECT 
         COUNT(*) as total_clicks,
@@ -929,10 +930,140 @@ export const AdQueries = {
       LIMIT 30
     `, [adId]) as any[];
     
+    // 详细统计 - 点击设备分布
+    const clickDevices = await query(`
+      SELECT 
+        CASE 
+          WHEN user_agent LIKE '%Mobile%' OR user_agent LIKE '%Android%' OR user_agent LIKE '%iPhone%' THEN 'mobile'
+          WHEN user_agent LIKE '%Tablet%' OR user_agent LIKE '%iPad%' THEN 'tablet'
+          ELSE 'desktop'
+        END as device_type,
+        COUNT(*) as count
+      FROM ad_clicks 
+      WHERE ad_id = ?
+      GROUP BY device_type
+    `, [adId]) as any[];
+    
+    // 详细统计 - 展示设备分布
+    const viewDevices = await query(`
+      SELECT 
+        CASE 
+          WHEN user_agent LIKE '%Mobile%' OR user_agent LIKE '%Android%' OR user_agent LIKE '%iPhone%' THEN 'mobile'
+          WHEN user_agent LIKE '%Tablet%' OR user_agent LIKE '%iPad%' THEN 'tablet'
+          ELSE 'desktop'
+        END as device_type,
+        COUNT(*) as count
+      FROM ad_impressions 
+      WHERE ad_id = ?
+      GROUP BY device_type
+    `, [adId]) as any[];
+    
+    // 点击时间分布（按小时）
+    const clickByHour = await query(`
+      SELECT 
+        HOUR(clicked_at) as hour,
+        COUNT(*) as count
+      FROM ad_clicks 
+      WHERE ad_id = ?
+      GROUP BY HOUR(clicked_at)
+      ORDER BY hour
+    `, [adId]) as any[];
+    
+    // 展示时间分布（按小时）
+    const viewByHour = await query(`
+      SELECT 
+        HOUR(viewed_at) as hour,
+        COUNT(*) as count
+      FROM ad_impressions 
+      WHERE ad_id = ?
+      GROUP BY HOUR(viewed_at)
+      ORDER BY hour
+    `, [adId]) as any[];
+    
+    // 浏览器分布
+    const clickBrowsers = await query(`
+      SELECT 
+        CASE
+          WHEN user_agent LIKE '%Chrome%' THEN 'Chrome'
+          WHEN user_agent LIKE '%Firefox%' THEN 'Firefox'
+          WHEN user_agent LIKE '%Safari%' THEN 'Safari'
+          WHEN user_agent LIKE '%Edge%' THEN 'Edge'
+          ELSE 'Other'
+        END as browser,
+        COUNT(*) as count
+      FROM ad_clicks 
+      WHERE ad_id = ?
+      GROUP BY browser
+      ORDER BY count DESC
+      LIMIT 10
+    `, [adId]) as any[];
+    
+    // 来源页面分布
+    const clickReferrers = await query(`
+      SELECT 
+        COALESCE(referrer, 'Direct') as referrer,
+        COUNT(*) as count
+      FROM ad_clicks 
+      WHERE ad_id = ?
+      GROUP BY referrer
+      ORDER BY count DESC
+      LIMIT 10
+    `, [adId]) as any[];
+    
+    // 最近点击记录
+    const recentClicks = await query(`
+      SELECT 
+        id,
+        ip_address,
+        user_agent,
+        referrer,
+        clicked_at
+      FROM ad_clicks 
+      WHERE ad_id = ?
+      ORDER BY clicked_at DESC
+      LIMIT 50
+    `, [adId]) as any[];
+    
+    // 最近展示记录
+    const recentViews = await query(`
+      SELECT 
+        id,
+        ip_address,
+        user_agent,
+        page_url,
+        viewed_at
+      FROM ad_impressions 
+      WHERE ad_id = ?
+      ORDER BY viewed_at DESC
+      LIMIT 50
+    `, [adId]) as any[];
+    
+    // 汇总统计
+    const totalClicks = clickStats.reduce((sum: number, stat: any) => sum + (stat.total_clicks || 0), 0);
+    const totalViews = viewStats.reduce((sum: number, stat: any) => sum + (stat.total_views || 0), 0);
+    const uniqueClicks = clickStats.reduce((sum: number, stat: any) => sum + (stat.unique_clicks || 0), 0);
+    const uniqueViews = viewStats.reduce((sum: number, stat: any) => sum + (stat.unique_views || 0), 0);
+    const avgCTR = totalViews > 0 ? ((totalClicks / totalViews) * 100).toFixed(2) : '0.00';
+    
     return {
       ad,
+      summary: {
+        totalClicks,
+        totalViews,
+        uniqueClicks,
+        uniqueViews,
+        avgCTR
+      },
       clickStats,
-      viewStats
+      viewStats,
+      clickDevices,
+      viewDevices,
+      clickByHour,
+      viewByHour,
+      clickBrowsers,
+      clickReferrers,
+      recentClicks,
+      recentViews
     };
   }
 };

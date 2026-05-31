@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '@/context/SimpleAuthContext';
 import {
   FaHome,
   FaBlog,
@@ -16,7 +18,9 @@ import {
   FaRobot,
   FaChartBar,
   FaCheckCircle,
-  FaExclamationTriangle
+  FaExclamationTriangle,
+  FaLock,
+  FaArrowLeft
 } from 'react-icons/fa';
 
 // 引入各个功能组件
@@ -175,9 +179,21 @@ const Settings = () => {
 };
 
 export default function AdminPage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
+
+  // 检查用户权限
+  useEffect(() => {
+    if (!authLoading) {
+      if (!user || user.username !== 'admin') {
+        // 用户未登录或不是admin，跳转到首页
+        router.push('/');
+      }
+    }
+  }, [user, authLoading, router]);
 
   // 检测屏幕尺寸
   useEffect(() => {
@@ -191,6 +207,46 @@ export default function AdminPage() {
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
+
+  // 如果正在加载认证状态，显示加载中
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-500 border-t-transparent mx-auto mb-4"></div>
+          <p className="text-white text-lg">验证权限中...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // 如果没有权限，显示无权限页面
+  if (!user || user.username !== 'admin') {
+    return (
+      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center max-w-md p-8 bg-gray-900 rounded-2xl border border-gray-800"
+        >
+          <div className="w-20 h-20 mx-auto mb-6 bg-red-500/20 rounded-full flex items-center justify-center">
+            <FaLock className="w-10 h-10 text-red-400" />
+          </div>
+          <h1 className="text-2xl font-bold text-white mb-2">无权限访问</h1>
+          <p className="text-gray-400 mb-6">
+            只有管理员账户可以访问此页面。
+          </p>
+          <button
+            onClick={() => router.push('/')}
+            className="flex items-center gap-2 px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl transition-colors mx-auto"
+          >
+            <FaArrowLeft />
+            返回首页
+          </button>
+        </motion.div>
+      </div>
+    );
+  }
 
   // 渲染当前活动的组件
   const renderContent = () => {

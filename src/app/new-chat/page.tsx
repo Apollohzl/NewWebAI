@@ -1341,13 +1341,9 @@ export default function NewChatPage() {
             {messages.length === 0 ? (
               <div className="text-center py-12 sm:py-16">
                 <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-6 sm:mb-8 bg-gradient-to-br from-blue-500/20 to-purple-600/20 rounded-3xl flex items-center justify-center">
-                  <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-xl">
-                    <svg className="w-8 h-8 sm:w-10 sm:h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012-2v8a2 2 0 01-2 2h-4l-4 4" />
-                    </svg>
-                  </div>
+                  <img src="/logo.png" alt="Logo" className="w-16 h-16 sm:w-20 sm:h-20 object-contain" />
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-white mb-3 sm:mb-4">欢迎使用 AI Chat</h1>
+                <h1 className="text-2xl sm:text-3xl font-bold text-white mb-3 sm:mb-4">欢迎使用 墨希（Moxi）AI</h1>
                 <p className="text-slate-400 mb-4 sm:mb-6 max-w-md mx-auto text-sm sm:text-base px-4">
                   使用最新的 API v1 接口，体验智能 AI 对话服务，支持工具调用生成图片和视频
                 </p>

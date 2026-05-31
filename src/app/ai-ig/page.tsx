@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import AdComponent from '../../components/AdComponent';
 
 interface ImageModel {
   name: string;
@@ -283,6 +284,11 @@ export default function ImageGenerationPage() {
           <div className="w-20"></div>
         </div>
       </header>
+
+      {/* 广告区域 */}
+      <div className="max-w-5xl mx-auto px-4 py-4">
+        <AdComponent placementId="image_generation_top" />
+      </div>
 
       <div className="max-w-5xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

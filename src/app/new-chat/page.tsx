@@ -8,6 +8,7 @@ import rehypeRaw from 'rehype-raw';
 import mermaid from 'mermaid';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import AdComponent from '../../components/AdComponent';
 
 // 工具类型定义
 interface ToolCall {
@@ -1347,9 +1348,12 @@ export default function NewChatPage() {
                   </div>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-bold text-white mb-3 sm:mb-4">欢迎使用 AI Chat</h1>
-                <p className="text-slate-400 mb-6 sm:mb-8 max-w-md mx-auto text-sm sm:text-base px-4">
+                <p className="text-slate-400 mb-4 sm:mb-6 max-w-md mx-auto text-sm sm:text-base px-4">
                   使用最新的 API v1 接口，体验智能 AI 对话服务，支持工具调用生成图片和视频
                 </p>
+                <div className="mb-6 sm:mb-8 max-w-lg mx-auto">
+                  <AdComponent placementId="chat_welcome" />
+                </div>
               </div>
             ) : (
               <div className="space-y-4 sm:space-y-6">

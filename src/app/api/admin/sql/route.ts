@@ -4,7 +4,7 @@
 // =====================================================
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getConnection } from '@/lib/sql';
+import { query } from '@/lib/sql';
 
 interface TableInfo {
   table_name: string;
@@ -26,36 +26,46 @@ interface ColumnInfo {
 // 获取数据库所有表和列信息
 export async function GET(request: NextRequest) {
   try {
-    const connection = await getConnection();
+    const dbName = process.env.SQL_DATABASE;
     
     // 获取所有表信息
-    const [tables] = await connection.execute(
+    const tables = await query(
       `SELECT table_name, table_comment 
        FROM information_schema.tables 
-       WHERE table_schema = DATABASE() 
-       ORDER BY table_name`
-    ) as [TableInfo[], any];
+       WHERE table_schema = ? 
+       ORDER BY table_name`,
+      [dbName]
+    ) as TableInfo[];
 
     // 获取每个表的列信息
     const tablesWithColumns = await Promise.all(
       tables.map(async (table) => {
-        const [columns] = await connection.execute(
+        const safeTableName = table.table_name || '';
+        
+        const columns = await query(
           `SELECT column_name, data_type, column_type, is_nullable, column_key, column_default, extra, column_comment
            FROM information_schema.columns 
-           WHERE table_schema = DATABASE() AND table_name = ?
+           WHERE table_schema = ? AND table_name = ?
            ORDER BY ordinal_position`,
-          [table.table_name]
-        ) as [ColumnInfo[], any];
+          [dbName, safeTableName]
+        ) as ColumnInfo[];
 
         // 获取表的行数
-        const [countResult] = await connection.execute(
-          `SELECT COUNT(*) as row_count FROM \`${table.table_name}\``
-        ) as [any[], any];
+        let rowCount = 0;
+        try {
+          const countResult = await query(
+            `SELECT COUNT(*) as row_count FROM \`${safeTableName}\``
+          ) as any[];
+          rowCount = countResult[0]?.row_count || 0;
+        } catch (e) {
+          // 忽略获取行数的错误
+          rowCount = 0;
+        }
 
         return {
-          tableName: table.table_name,
+          tableName: safeTableName,
           tableComment: table.table_comment || '',
-          rowCount: countResult[0]?.row_count || 0,
+          rowCount,
           columns: columns.map(col => ({
             columnName: col.column_name,
             dataType: col.data_type,
@@ -71,12 +81,10 @@ export async function GET(request: NextRequest) {
       })
     );
 
-    connection.release();
-
     return NextResponse.json({
       success: true,
       data: {
-        database: process.env.SQL_DATABASE,
+        database: dbName,
         tables: tablesWithColumns,
         totalTables: tablesWithColumns.length
       }
@@ -108,48 +116,35 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
-    const connection = await getConnection();
-
     // 判断 SQL 类型
     const sqlTrimmed = sql.trim().toUpperCase();
     const isSelect = sqlTrimmed.startsWith('SELECT') || sqlTrimmed.startsWith('SHOW') || sqlTrimmed.startsWith('DESCRIBE') || sqlTrimmed.startsWith('EXPLAIN');
-    const isDescribe = sqlTrimmed.startsWith('DESCRIBE') || sqlTrimmed.startsWith('SHOW COLUMNS FROM');
 
-    let result: any;
-    let columns: any[] = [];
-
-    if (isDescribe) {
-      // DESCRIBE/SHOW COLUMNS 命令
-      const [rows, fields] = await connection.execute(sql) as [any[], any];
-      columns = fields.map((f: any) => f.name);
-      result = { rows, fields: columns, type: 'table' };
-    } else if (isSelect) {
-      // SELECT 查询
-      const [rows, fields] = await connection.execute(sql) as [any[], any];
-      columns = fields.map((f: any) => f.name);
-      result = { 
-        rows, 
-        fields: columns, 
+    const result = await query(sql);
+    
+    let responseData: any;
+    if (isSelect && Array.isArray(result)) {
+      const fields = result.length > 0 ? Object.keys(result[0]) : [];
+      responseData = {
         type: 'table',
-        totalRows: Array.isArray(rows) ? rows.length : 0
+        rows: result,
+        fields,
+        totalRows: result.length
       };
     } else {
-      // INSERT/UPDATE/DELETE 等
-      const [info] = await connection.execute(sql) as [any, any];
-      result = {
+      const info = result as any;
+      responseData = {
         type: 'result',
-        affectedRows: info.affectedRows || 0,
-        insertId: info.insertId || null,
-        warningCount: info.warningCount || 0,
-        message: info.message || ''
+        affectedRows: info?.affectedRows || 0,
+        insertId: info?.insertId || null,
+        warningCount: info?.warningCount || 0,
+        message: info?.message || ''
       };
     }
 
-    connection.release();
-
     return NextResponse.json({
       success: true,
-      data: result
+      data: responseData
     });
   } catch (error) {
     console.error('执行 SQL 失败:', error);

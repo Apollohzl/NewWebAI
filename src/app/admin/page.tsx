@@ -217,6 +217,75 @@ const Dashboard = () => {
             ))}
           </div>
         </motion.div>
+
+        {/* 最近博客文章 */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.6 }}
+          className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6"
+        >
+          <h3 className="text-xl font-bold text-white mb-4">最近博客文章</h3>
+          {recentPosts.length > 0 ? (
+            <div className="space-y-3">
+              {recentPosts.map((post, index) => (
+                <div key={post.id || index} className="p-3 rounded-lg bg-gray-700/30 hover:bg-gray-700/50 transition-colors">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-white font-medium truncate">{post.title || '无标题'}</h4>
+                      <p className="text-gray-400 text-xs mt-1">
+                        {post.created_at ? new Date(post.created_at).toLocaleString('zh-CN') : '未知时间'}
+                      </p>
+                    </div>
+                    <span className="text-purple-400 text-xs ml-2">#{post.id || index + 1}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-gray-500 text-center py-4">
+              {stats.loading ? '加载中...' : '暂无博客文章'}
+            </p>
+          )}
+        </motion.div>
+
+        {/* 最近广告 */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.7 }}
+          className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6"
+        >
+          <h3 className="text-xl font-bold text-white mb-4">最近广告</h3>
+          {recentAds.length > 0 ? (
+            <div className="space-y-3">
+              {recentAds.map((ad, index) => (
+                <div key={ad.id || index} className="p-3 rounded-lg bg-gray-700/30 hover:bg-gray-700/50 transition-colors">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-white font-medium truncate">{ad.title || '无标题'}</h4>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className={`px-2 py-0.5 rounded-full text-xs ${
+                          ad.is_active ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'
+                        }`}>
+                          {ad.is_active ? '活跃' : '停用'}
+                        </span>
+                        <span className="text-gray-400 text-xs">
+                          {ad.created_at ? new Date(ad.created_at).toLocaleString('zh-CN') : '未知时间'}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-blue-400 text-xs ml-2">#{ad.id || index + 1}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-gray-500 text-center py-4">
+              {stats.loading ? '加载中...' : '暂无广告'}
+            </p>
+          )}
+        </motion.div>
       </div>
     </div>
   );

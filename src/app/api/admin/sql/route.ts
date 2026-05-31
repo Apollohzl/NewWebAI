@@ -26,15 +26,14 @@ interface ColumnInfo {
 // 获取数据库所有表和列信息
 export async function GET(request: NextRequest) {
   try {
-    const dbName = process.env.SQL_DATABASE;
+    const dbName = process.env.SQL_DATABASE || 'hzliflow';
     
-    // 获取所有表信息
+    // 获取所有表信息 - 不使用参数绑定，避免 undefined 问题
     const tables = await query(
       `SELECT table_name, table_comment 
        FROM information_schema.tables 
-       WHERE table_schema = ? 
-       ORDER BY table_name`,
-      [dbName]
+       WHERE table_schema = '${dbName}' 
+       ORDER BY table_name`
     ) as TableInfo[];
 
     // 获取每个表的列信息
@@ -45,9 +44,8 @@ export async function GET(request: NextRequest) {
         const columns = await query(
           `SELECT column_name, data_type, column_type, is_nullable, column_key, column_default, extra, column_comment
            FROM information_schema.columns 
-           WHERE table_schema = ? AND table_name = ?
-           ORDER BY ordinal_position`,
-          [dbName, safeTableName]
+           WHERE table_schema = '${dbName}' AND table_name = '${safeTableName}'
+           ORDER BY ordinal_position`
         ) as ColumnInfo[];
 
         // 获取表的行数

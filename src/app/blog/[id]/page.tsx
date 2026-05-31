@@ -19,6 +19,12 @@ interface BlogPost {
   updatedAt: string;
 }
 
+const truncateTitle = (title: string, maxLength: number = 10): string => {
+  if (!title) return '';
+  if (title.length <= maxLength) return title;
+  return title.substring(0, maxLength) + '...';
+};
+
 export default function BlogPostPage() {
   const params = useParams();
   const [post, setPost] = useState<BlogPost | null>(null);
@@ -343,8 +349,8 @@ export default function BlogPostPage() {
                       <FaArrowLeft className="text-purple-500" />
                       <div className="text-left">
                         <span className="text-sm text-gray-400">上一篇</span>
-                        <p className="font-medium text-gray-800 truncate">
-                          {getPreviousPost()?.title}
+                        <p className="font-medium text-gray-800">
+                          {truncateTitle(getPreviousPost()?.title || '')}
                         </p>
                       </div>
                     </div>
@@ -381,8 +387,8 @@ export default function BlogPostPage() {
                     <div className="flex items-center gap-3 text-gray-600 justify-end">
                       <div className="text-right">
                         <span className="text-sm text-gray-400">下一篇</span>
-                        <p className="font-medium text-gray-800 truncate">
-                          {getNextPost()?.title}
+                        <p className="font-medium text-gray-800">
+                          {truncateTitle(getNextPost()?.title || '')}
                         </p>
                       </div>
                       <FaArrowRight className="text-purple-500" />

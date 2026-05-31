@@ -9,12 +9,11 @@ import {
   FaSync, 
   FaChevronDown, 
   FaChevronRight,
+  FaChevronUp,
   FaKey,
   FaInfoCircle,
   FaArrowLeft,
-  FaArrowRight,
-  FaChevronLeft,
-  FaChevronRight as FaChevronRightIcon
+  FaArrowRight
 } from 'react-icons/fa';
 import SQLAutocomplete from '@/components/SQLAutocomplete';
 
@@ -508,7 +507,7 @@ export default function SQLManager() {
                 onClick={() => setTreeCollapsed(false)}
                 className="w-full p-3 bg-gray-800 hover:bg-gray-700 rounded-lg text-gray-400 hover:text-white flex flex-col items-center gap-2"
               >
-                <FaChevronRightIcon className="text-lg" />
+                <FaChevronRight className="text-lg" />
                 <span className="text-xs">显示</span>
               </button>
             </div>

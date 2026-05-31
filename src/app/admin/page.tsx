@@ -61,24 +61,60 @@ const Dashboard = () => {
     totalPosts: 0,
     activeAds: 0,
     apiRequests: 0,
-    uptime: '99.9%'
+    uptime: '99.9%',
+    loading: true
   });
+  const [recentPosts, setRecentPosts] = useState<any[]>([]);
+  const [recentAds, setRecentAds] = useState<any[]>([]);
+  const [dbStatus, setDbStatus] = useState('正常');
 
   useEffect(() => {
-    // 模拟数据加载
-    setStats({
-      totalPosts: 128,
-      activeAds: 15,
-      apiRequests: 45230,
-      uptime: '99.9%'
-    });
+    // 从 API 获取真实数据
+    const fetchDashboardData = async () => {
+      try {
+        const response = await fetch('/api/admin/dashboard');
+        const data = await response.json();
+        
+        if (data.success) {
+          setStats({
+            totalPosts: data.data.totalPosts || 0,
+            activeAds: data.data.activeAds || 0,
+            apiRequests: data.data.totalTables || 0,
+            uptime: data.data.uptime || '99.9%',
+            loading: false
+          });
+          setRecentPosts(data.data.recentPosts || []);
+          setRecentAds(data.data.recentAds || []);
+          setDbStatus(data.data.dbStatus || '正常');
+        } else {
+          setStats({
+            totalPosts: 0,
+            activeAds: 0,
+            apiRequests: 0,
+            uptime: '0%',
+            loading: false
+          });
+        }
+      } catch (error) {
+        console.error('获取仪表盘数据失败:', error);
+        setStats({
+          totalPosts: 0,
+          activeAds: 0,
+          apiRequests: 0,
+          uptime: '0%',
+          loading: false
+        });
+      }
+    };
+
+    fetchDashboardData();
   }, []);
 
   const statCards = [
-    { label: '博客文章', value: stats.totalPosts, icon: FaBlog, color: 'from-purple-500 to-pink-500' },
-    { label: '活跃广告', value: stats.activeAds, icon: FaAd, color: 'from-blue-500 to-cyan-500' },
-    { label: 'API请求', value: stats.apiRequests.toLocaleString(), icon: FaCode, color: 'from-green-500 to-emerald-500' },
-    { label: '系统可用性', value: stats.uptime, icon: FaCheckCircle, color: 'from-orange-500 to-amber-500' }
+    { label: '博客文章', value: stats.loading ? '...' : stats.totalPosts, icon: FaBlog, color: 'from-purple-500 to-pink-500' },
+    { label: '活跃广告', value: stats.loading ? '...' : stats.activeAds, icon: FaAd, color: 'from-blue-500 to-cyan-500' },
+    { label: '数据库表', value: stats.loading ? '...' : stats.apiRequests, icon: FaDatabase, color: 'from-green-500 to-emerald-500' },
+    { label: '系统可用性', value: stats.loading ? '...' : stats.uptime, icon: FaCheckCircle, color: 'from-orange-500 to-amber-500' }
   ];
 
   return (
@@ -161,9 +197,9 @@ const Dashboard = () => {
           <div className="space-y-4">
             {[
               { label: '前端服务', status: '正常', icon: FaCheckCircle, color: 'text-green-400' },
-              { label: '数据库连接', status: '正常', icon: FaCheckCircle, color: 'text-green-400' },
-              { label: 'API服务', status: '正常', icon: FaCheckCircle, color: 'text-green-400' },
-              { label: 'AI模型', status: '警告', icon: FaExclamationTriangle, color: 'text-yellow-400' }
+              { label: '数据库连接', status: dbStatus, icon: dbStatus === '正常' ? FaCheckCircle : FaExclamationTriangle, color: dbStatus === '正常' ? 'text-green-400' : 'text-red-400' },
+              { label: '活跃广告', status: `${stats.activeAds} 个`, icon: FaAd, color: 'text-blue-400' },
+              { label: '博客文章', status: `${stats.totalPosts} 篇`, icon: FaBlog, color: 'text-purple-400' }
             ].map((item, index) => (
               <div key={item.label} className="flex items-center justify-between p-3 rounded-lg bg-gray-700/30">
                 <div className="flex items-center gap-3">
@@ -171,7 +207,9 @@ const Dashboard = () => {
                   <span className="text-gray-300">{item.label}</span>
                 </div>
                 <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  item.status === '正常' ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'
+                  item.status === '正常' ? 'bg-green-500/20 text-green-400' : 
+                  item.status === '警告' ? 'bg-yellow-500/20 text-yellow-400' :
+                  'bg-red-500/20 text-red-400'
                 }`}>
                   {item.status}
                 </span>

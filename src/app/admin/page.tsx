@@ -99,7 +99,7 @@ const Dashboard = () => {
         
         <div className="relative z-10">
           <h2 className="text-3xl font-bold text-white mb-2">欢迎回来！</h2>
-          <p className="text-gray-300">管理您的 NewWebAI 平台，一切尽在掌控。</p>
+          <p className="text-gray-300">管理您的 墨希 平台，一切尽在掌控。</p>
         </div>
       </motion.div>
 

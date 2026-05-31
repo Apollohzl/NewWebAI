@@ -1,7 +1,34 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  FaTerminal,
+  FaDatabase,
+  FaChartBar,
+  FaCog,
+  FaSync,
+  FaCheckCircle,
+  FaExclamationTriangle,
+  FaGlobe,
+  FaUsers,
+  FaFileAlt,
+  FaServer,
+  FaBolt,
+  FaTrash,
+  FaWrench,
+  FaSearch,
+  FaArrowLeft,
+  FaCopy,
+  FaShieldAlt,
+  FaBox,
+  FaPlug,
+  FaTachometerAlt,
+  FaMicrochip,
+  FaStar,
+  FaRobot
+} from 'react-icons/fa';
 
 interface User {
   objectId: string;
@@ -10,10 +37,41 @@ interface User {
   name?: string;
 }
 
+interface BlogPost {
+  objectId: string;
+  title: string;
+  author: string;
+  category: string;
+  status: string;
+  createdAt: string;
+  views?: number;
+}
+
+interface Product {
+  objectId: string;
+  name: string;
+  price: number;
+  category: string;
+  description?: string;
+  originalPrice?: number;
+  features?: string[];
+  tags?: string[];
+  rating?: number;
+  image?: string;
+}
+
+interface ApiConfig {
+  objectId: string;
+  name: string;
+  endpoint: string;
+  status: string;
+  createdAt: string;
+}
+
 interface DashboardData {
-  blogPosts: any[];
-  products: any[];
-  apis: any[];
+  blogPosts: BlogPost[];
+  products: Product[];
+  apis: ApiConfig[];
   stats: {
     totalBlogPosts: number;
     totalProducts: number;
@@ -22,49 +80,174 @@ interface DashboardData {
   };
 }
 
+type TabType = 'overview' | 'blogs' | 'products' | 'apis' | 'tools';
+
+const StatusBadge = ({ status }: { status: string }) => {
+  const isActive = status === '正常' || status === 'active';
+  return (
+    <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${
+      isActive 
+        ? 'bg-green-500/20 text-green-400' 
+        : 'bg-red-500/20 text-red-400'
+    }`}>
+      {status}
+    </span>
+  );
+};
+
+const StatCard = ({ 
+  title, 
+  value, 
+  icon: Icon, 
+  gradient, 
+  trend 
+}: { 
+  title: string;
+  value: number | string;
+  icon: any;
+  gradient: string;
+  trend?: string;
+}) => (
+  <motion.div
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.4 }}
+    className="relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-gray-800/80 to-gray-900/80 border border-gray-700/50 backdrop-blur-sm"
+  >
+    <div className="absolute inset-0 opacity-10" style={{ background: gradient }} />
+    <div className="relative">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-gray-400 text-sm mb-1">{title}</p>
+          <motion.p 
+            key={value}
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="text-3xl font-bold text-white"
+          >
+            {value}
+          </motion.p>
+        </div>
+        <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: gradient }}>
+          <Icon className="w-6 h-6 text-white" />
+        </div>
+      </div>
+      {trend && (
+        <div className="mt-3 flex items-center text-sm text-gray-400">
+          <FaStar className="w-4 h-4 mr-1 text-yellow-400" />
+          {trend}
+        </div>
+      )}
+    </div>
+  </motion.div>
+);
+
+const SystemStatusItem = ({ 
+  label, 
+  status, 
+  icon: Icon 
+}: { 
+  label: string;
+  status: '正常' | '异常' | '在线';
+  icon: any;
+}) => (
+  <div className="flex items-center justify-between p-4 rounded-xl bg-gray-800/50 border border-gray-700/50">
+    <div className="flex items-center gap-3">
+      <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+        <Icon className="w-5 h-5 text-blue-400" />
+      </div>
+      <span className="text-gray-200 font-medium">{label}</span>
+    </div>
+    <div className="flex items-center gap-2">
+      <div className={`w-2.5 h-2.5 rounded-full animate-pulse ${
+        status === '正常' || status === '在线' ? 'bg-green-500' : 'bg-red-500'
+      }`} />
+      <span className={`text-sm font-medium ${
+        status === '正常' || status === '在线' ? 'text-green-400' : 'text-red-400'
+      }`}>
+        {status}
+      </span>
+    </div>
+  </div>
+);
+
+const QuickAction = ({ 
+  href, 
+  icon: Icon, 
+  title, 
+  description 
+}: { 
+  href: string;
+  icon: any;
+  title: string;
+  description: string;
+}) => (
+  <a href={href} className="block">
+    <motion.div
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      className="p-4 rounded-xl bg-gray-800/50 border border-gray-700/50 hover:border-purple-500/50 transition-all cursor-pointer"
+    >
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+          <Icon className="w-5 h-5 text-purple-400" />
+        </div>
+        <div>
+          <p className="font-medium text-white">{title}</p>
+          <p className="text-xs text-gray-400 mt-1">{description}</p>
+        </div>
+      </div>
+    </motion.div>
+  </a>
+);
+
+const Skeleton = () => (
+  <div className="animate-pulse space-y-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {[1, 2, 3, 4].map(i => (
+        <div key={i} className="h-32 bg-gray-800 rounded-2xl" />
+      ))}
+    </div>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="h-64 bg-gray-800 rounded-2xl" />
+      <div className="h-64 bg-gray-800 rounded-2xl" />
+    </div>
+  </div>
+);
+
 export default function DeveloperComponent() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [loadingData, setLoadingData] = useState(false);
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [updateInput, setUpdateInput] = useState('');
   const [updateResult, setUpdateResult] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   useEffect(() => {
     checkAuthStatus();
   }, []);
 
-  useEffect(() => {
-    if (user) {
-      loadDashboardData();
-    }
-  }, [user]);
-
   const checkAuthStatus = async () => {
     try {
       const token = localStorage.getItem('token');
-      
       if (!token) {
         router.push('/');
         return;
       }
 
       const response = await fetch('/api/auth/check-status', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
+        headers: { 'Authorization': `Bearer ${token}` },
       });
       const data = await response.json();
-      
-      if (data.authenticated && data.user) {
-        if (data.user.email === '959855534@qq.com') {
-          setUser(data.user);
-        } else {
-          router.push('/');
-        }
+
+      if (data.authenticated && data.user && data.user.email === '959855534@qq.com') {
+        setUser(data.user);
+        loadDashboardData();
       } else {
         router.push('/');
       }
@@ -76,14 +259,12 @@ export default function DeveloperComponent() {
     }
   };
 
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async () => {
     setLoadingData(true);
     try {
       const token = localStorage.getItem('token');
       const response = await fetch('/api/admin/dashboard-data', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
+        headers: { 'Authorization': `Bearer ${token}` },
       });
       const data = await response.json();
       if (response.ok) {
@@ -94,7 +275,7 @@ export default function DeveloperComponent() {
     } finally {
       setLoadingData(false);
     }
-  };
+  }, []);
 
   const generateUpdateMessage = async () => {
     if (!updateInput.trim()) {
@@ -113,9 +294,7 @@ export default function DeveloperComponent() {
 
       const response = await fetch('/api/ai-chat', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: [{ role: 'user', content: prompt }],
           model: 'deepseek',
@@ -125,7 +304,6 @@ export default function DeveloperComponent() {
       });
 
       const data = await response.json();
-
       if (data.success && data.data) {
         setUpdateResult(data.data.message || '生成失败');
       } else {
@@ -141,9 +319,7 @@ export default function DeveloperComponent() {
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(updateResult).then(
-      () => {
-        alert('已复制到剪贴板');
-      },
+      () => alert('已复制到剪贴板'),
       (err) => {
         console.error('复制失败: ', err);
         alert('复制失败');
@@ -152,19 +328,13 @@ export default function DeveloperComponent() {
   };
 
   const handleDeletePost = async (postId: string) => {
-    if (!confirm('确定要删除这篇博客文章吗？')) {
-      return;
-    }
-
+    if (!confirm('确定要删除这篇博客文章吗？')) return;
     try {
       const response = await fetch('/api/blog/delete', {
         method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: postId }),
       });
-
       if (response.ok) {
         alert('删除成功');
         loadDashboardData();
@@ -179,23 +349,13 @@ export default function DeveloperComponent() {
 
   const handleApiStatusChange = async (apiId: string, currentStatus: string) => {
     const newStatus = currentStatus === '正常' ? '关闭' : '正常';
-    
-    if (!confirm(`确定要将此API状态改为${newStatus}吗？`)) {
-      return;
-    }
-
+    if (!confirm(`确定要将此API状态改为${newStatus}吗？`)) return;
     try {
       const response = await fetch('/api/api/update-status', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          id: apiId,
-          status: newStatus,
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: apiId, status: newStatus }),
       });
-
       if (response.ok) {
         loadDashboardData();
       } else {
@@ -209,358 +369,428 @@ export default function DeveloperComponent() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500"></div>
+      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-2 border-purple-500 border-t-transparent mx-auto mb-4" />
+          <p className="text-gray-400">加载中...</p>
+        </div>
       </div>
     );
   }
 
   const stats = dashboardData?.stats || { totalBlogPosts: 0, totalProducts: 0, totalApis: 0, todayNewUsers: 0 };
-
-  const renderOverview = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-          <p className="text-3xl font-bold text-purple-400">{stats.todayNewUsers}</p>
-          <p className="text-gray-400 mt-1">今日新增用户</p>
-        </div>
-        <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-          <p className="text-3xl font-bold text-pink-400">{stats.totalBlogPosts}</p>
-          <p className="text-gray-400 mt-1">博客文章</p>
-        </div>
-        <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-          <p className="text-3xl font-bold text-blue-400">{stats.totalProducts}</p>
-          <p className="text-gray-400 mt-1">产品数量</p>
-        </div>
-        <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-          <p className="text-3xl font-bold text-green-400">{stats.totalApis}</p>
-          <p className="text-gray-400 mt-1">API配置</p>
-        </div>
-      </div>
-
-      <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-        <h3 className="text-lg font-semibold text-white mb-4">项目信息</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {[
-            { label: '项目名称', value: 'NewWebAI' },
-            { label: '框架', value: 'Next.js 14' },
-            { label: '架构', value: 'SSR + SSG' },
-            { label: '公司', value: '墨希の工作室' },
-            { label: '前端服务', value: '运行中', status: 'success' },
-            { label: '数据库连接', value: '正常', status: 'success' }
-          ].map((item, index) => (
-            <div key={index}>
-              <p className="text-sm text-gray-400">{item.label}</p>
-              <div className="flex items-center gap-2">
-                <p className="font-medium text-white">{item.value}</p>
-                {item.status === 'success' && (
-                  <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-        <h3 className="text-lg font-semibold text-white mb-4">系统状态</h3>
-        <div className="space-y-3">
-          {[
-            { label: '前端服务', status: '正常', color: 'text-green-400' },
-            { label: '数据库连接', status: '正常', color: 'text-green-400' },
-            { label: 'API服务', status: '正常', color: 'text-green-400' },
-            { label: 'AI模型', status: '在线', color: 'text-green-400' }
-          ].map((item, index) => (
-            <div key={index} className="flex items-center justify-between p-3 rounded-xl bg-gray-700/30">
-              <span className="text-gray-300">{item.label}</span>
-              <span className={`px-3 py-1 rounded-full text-xs font-medium bg-green-500/20 ${item.color}`}>
-                {item.status}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-
-  const renderBlogs = () => {
-    const posts = dashboardData?.blogPosts || [];
-    return (
-      <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-white">博客文章</h3>
-          <span className="text-sm text-gray-400">共 {posts.length} 篇文章</span>
-        </div>
-
-        {loadingData ? (
-          <div className="text-center py-12 text-gray-500">加载中...</div>
-        ) : posts.length === 0 ? (
-          <div className="text-center py-12 text-gray-500">暂无博客文章</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-700">
-                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">标题</th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">作者</th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">分类</th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">状态</th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">创建时间</th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {posts.map((post: any, index: number) => (
-                  <tr key={post.objectId || index} className="border-b border-gray-700/30 hover:bg-gray-700/20">
-                    <td className="py-3 px-4 text-sm text-white">{post.title}</td>
-                    <td className="py-3 px-4 text-sm text-gray-300">{post.author}</td>
-                    <td className="py-3 px-4 text-sm text-gray-300">{post.category}</td>
-                    <td className="py-3 px-4">
-                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-500/20 text-green-400">
-                        {post.status || '-'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-sm text-gray-300">
-                      {post.createdAt ? new Date(post.createdAt).toLocaleDateString('zh-CN') : '-'}
-                    </td>
-                    <td className="py-3 px-4">
-                      <button
-                        onClick={() => handleDeletePost(post.objectId)}
-                        className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-sm rounded-lg transition-colors"
-                      >
-                        删除
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const renderProducts = () => {
-    const products = dashboardData?.products || [];
-    return (
-      <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-white">产品管理</h3>
-          <span className="text-sm text-gray-400">共 {products.length} 个产品</span>
-        </div>
-
-        {loadingData ? (
-          <div className="text-center py-12 text-gray-500">加载中...</div>
-        ) : products.length === 0 ? (
-          <div className="text-center py-12 text-gray-500">暂无产品</div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {products.map((product: any, index: number) => (
-              <div
-                key={product.objectId || index}
-                className="p-4 rounded-xl bg-gray-700/30 border border-gray-600/30"
-              >
-                <h4 className="font-medium text-white mb-2">{product.name}</h4>
-                <p className="text-2xl font-bold text-purple-400 mb-2">¥{product.price}</p>
-                <p className="text-sm text-gray-400">{product.category}</p>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const renderApis = () => {
-    const apis = dashboardData?.apis || [];
-    return (
-      <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-white">API配置列表</h3>
-          <span className="text-sm text-gray-400">共 {apis.length} 个API</span>
-        </div>
-
-        {loadingData ? (
-          <div className="text-center py-12 text-gray-500">加载中...</div>
-        ) : apis.length === 0 ? (
-          <div className="text-center py-12 text-gray-500">暂无API配置</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-700">
-                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">名称</th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">请求链接</th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">状态</th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">创建时间</th>
-                </tr>
-              </thead>
-              <tbody>
-                {apis.map((api: any, index: number) => (
-                  <tr
-                    key={api.objectId || index}
-                    className="border-b border-gray-700/30 hover:bg-gray-700/20 cursor-pointer"
-                  >
-                    <td className="py-3 px-4 text-sm text-white">{api.name}</td>
-                    <td className="py-3 px-4 text-sm text-gray-300 font-mono">{api.endpoint}</td>
-                    <td className="py-3 px-4">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleApiStatusChange(api.objectId, api.status);
-                        }}
-                        className={`px-3 py-1 rounded-lg text-xs font-medium ${
-                          api.status === '正常'
-                            ? 'bg-green-600 hover:bg-green-700 text-white'
-                            : 'bg-red-600 hover:bg-red-700 text-white'
-                        }`}
-                      >
-                        {api.status || '-'}
-                      </button>
-                    </td>
-                    <td className="py-3 px-4 text-sm text-gray-300">
-                      {api.createdAt ? new Date(api.createdAt).toLocaleDateString('zh-CN') : '-'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const renderTools = () => (
-    <div className="space-y-6">
-      <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-        <h3 className="text-lg font-semibold text-white mb-4">更新信息</h3>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              输入更新内容
-            </label>
-            <textarea
-              value={updateInput}
-              onChange={(e) => setUpdateInput(e.target.value)}
-              placeholder="请输入本次更新的主要功能..."
-              className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-xl text-white placeholder-gray-500 focus:border-purple-500 focus:outline-none"
-              rows={4}
-            />
-          </div>
-          <div className="flex gap-3">
-            <button
-              onClick={generateUpdateMessage}
-              disabled={isGenerating}
-              className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-xl font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isGenerating ? '生成中...' : '生成'}
-            </button>
-            <button
-              onClick={loadDashboardData}
-              disabled={loadingData}
-              className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loadingData ? '刷新中...' : '刷新数据'}
-            </button>
-          </div>
-          {updateResult && (
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-sm font-medium text-gray-300">
-                  生成结果
-                </label>
-                <button
-                  onClick={copyToClipboard}
-                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm transition-colors"
-                >
-                  复制
-                </button>
-              </div>
-              <div
-                className="w-full p-4 bg-gray-700/50 border border-gray-600 rounded-xl text-white whitespace-pre-wrap break-words max-h-60 overflow-y-auto"
-              >
-                {updateResult}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="bg-gray-800/50 backdrop-blur border border-gray-700/50 rounded-2xl p-6">
-        <h3 className="text-lg font-semibold text-white mb-4">开发者工具</h3>
-        <div className="space-y-3">
-          {[
-            { title: '查看工作日志', description: 'changelog.log', status: '待实现' },
-            { title: '最后一次用户提示词', description: 'lastq.log', status: '待实现' },
-            { title: '项目快照', description: 'project_snapshot.txt', status: '待实现' },
-            { title: 'Git操作', description: '提交、推送代码到GitHub', status: '待实现' },
-            { title: 'SQLPub管理', description: '管理数据库和数据表', status: '待实现' }
-          ].map((item, index) => (
-            <div key={index} className="flex items-center justify-between p-3 rounded-xl bg-gray-700/30">
-              <div>
-                <h4 className="font-medium text-white">{item.title}</h4>
-                <p className="text-sm text-gray-400">{item.description}</p>
-              </div>
-              <span className="text-gray-500">{item.status}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+  const filteredPosts = (dashboardData?.blogPosts || []).filter(post =>
+    post.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    post.author?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    post.category?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const tabs = [
-    { id: 'overview', label: '概览' },
-    { id: 'blogs', label: '博客文章' },
-    { id: 'products', label: '产品管理' },
-    { id: 'apis', label: 'API配置' },
-    { id: 'tools', label: '开发工具' }
+    { id: 'overview' as TabType, label: '概览', icon: FaTachometerAlt },
+    { id: 'blogs' as TabType, label: '博客文章', icon: FaFileAlt },
+    { id: 'products' as TabType, label: '产品管理', icon: FaBox },
+    { id: 'apis' as TabType, label: 'API配置', icon: FaPlug },
+    { id: 'tools' as TabType, label: '开发工具', icon: FaWrench },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-white">开发者控制台</h2>
-          <p className="text-gray-400 mt-1">欢迎，{user?.username}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="px-4 py-2 bg-green-500/20 text-green-400 rounded-lg text-sm">
-            开发者模式
+    <div className="min-h-screen bg-gray-950 text-gray-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center justify-between mb-8"
+        >
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => router.push('/admin')}
+              className="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 transition-colors"
+            >
+              <FaArrowLeft className="w-5 h-5" />
+            </button>
+            <div>
+              <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 bg-clip-text text-transparent">
+                墨希 · 开发者控制台
+              </h1>
+              <p className="text-gray-400 text-sm mt-1">欢迎回来，{user?.username}</p>
+            </div>
           </div>
-          <button
-            onClick={loadDashboardData}
-            disabled={loadingData}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50"
-          >
-            {loadingData ? '刷新中...' : '刷新数据'}
-          </button>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 px-4 py-2 bg-green-500/10 rounded-lg border border-green-500/20">
+              <FaShieldAlt className="w-4 h-4 text-green-400" />
+              <span className="text-sm text-green-400 font-medium">开发者模式</span>
+            </div>
+            <button
+              onClick={loadDashboardData}
+              disabled={loadingData}
+              className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors disabled:opacity-50"
+            >
+              <FaSync className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">刷新</span>
+            </button>
+          </div>
+        </motion.div>
+
+        <div className="flex gap-2 mb-8 overflow-x-auto pb-2">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-5 py-3 rounded-xl font-medium whitespace-nowrap transition-all ${
+                  activeTab === tab.id
+                    ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg shadow-purple-500/25'
+                    : 'bg-gray-800/50 text-gray-400 hover:text-white hover:bg-gray-800 border border-gray-700/50'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
-      </div>
 
-      <div className="flex gap-2 border-b border-gray-700 overflow-x-auto">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-6 py-3 font-medium whitespace-nowrap transition-colors ${
-              activeTab === tab.id
-                ? 'text-purple-400 border-b-2 border-purple-500'
-                : 'text-gray-400 hover:text-white'
-            }`}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.2 }}
           >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+            {loadingData && activeTab === 'overview' ? (
+              <Skeleton />
+            ) : activeTab === 'overview' ? (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <StatCard
+                    title="今日新增用户"
+                    value={stats.todayNewUsers}
+                    icon={FaUsers}
+                    gradient="linear-gradient(135deg, #6366f1, #8b5cf6)"
+                    trend="实时更新"
+                  />
+                  <StatCard
+                    title="博客文章"
+                    value={stats.totalBlogPosts}
+                    icon={FaFileAlt}
+                    gradient="linear-gradient(135deg, #ec4899, #f472b6)"
+                    trend={`共 ${stats.totalBlogPosts} 篇`}
+                  />
+                  <StatCard
+                    title="产品数量"
+                    value={stats.totalProducts}
+                    icon={FaBox}
+                    gradient="linear-gradient(135deg, #3b82f6, #60a5fa)"
+                    trend={`共 ${stats.totalProducts} 个`}
+                  />
+                  <StatCard
+                    title="API配置"
+                    value={stats.totalApis}
+                    icon={FaPlug}
+                    gradient="linear-gradient(135deg, #22c55e, #4ade80)"
+                    trend={`共 ${stats.totalApis} 项`}
+                  />
+                </div>
 
-      {activeTab === 'overview' && renderOverview()}
-      {activeTab === 'blogs' && renderBlogs()}
-      {activeTab === 'products' && renderProducts()}
-      {activeTab === 'apis' && renderApis()}
-      {activeTab === 'tools' && renderTools()}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="rounded-2xl bg-gray-900/50 border border-gray-800 p-6">
+                    <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                      <FaChartBar className="w-5 h-5 text-blue-400" />
+                      系统状态
+                    </h3>
+                    <div className="space-y-3">
+                      <SystemStatusItem label="前端服务" status="正常" icon={FaGlobe} />
+                      <SystemStatusItem label="数据库连接" status="正常" icon={FaDatabase} />
+                      <SystemStatusItem label="API服务" status="正常" icon={FaServer} />
+                      <SystemStatusItem label="AI模型" status="在线" icon={FaMicrochip} />
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl bg-gray-900/50 border border-gray-800 p-6">
+                    <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                      <FaBolt className="w-5 h-5 text-yellow-400" />
+                      快捷操作
+                    </h3>
+                    <div className="space-y-3">
+                      <QuickAction href="/admin/sql" icon={FaTerminal} title="SQL管理" description="执行SQL查询" />
+                      <QuickAction href="/admin/auto-blog" icon={FaRobot} title="自动博客" description="AI生成文章" />
+                      <QuickAction href="/admin/ads" icon={FaGlobe} title="广告管理" description="管理广告配置" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : activeTab === 'blogs' ? (
+              <div className="rounded-2xl bg-gray-900/50 border border-gray-800 p-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                  <h3 className="text-lg font-semibold flex items-center gap-2">
+                    <FaFileAlt className="w-5 h-5 text-purple-400" />
+                    博客文章
+                  </h3>
+                  <div className="relative w-full sm:w-64">
+                    <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="搜索文章..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm focus:outline-none focus:border-purple-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-gray-700 text-left">
+                        <th className="pb-4 pr-6 text-sm font-medium text-gray-400">标题</th>
+                        <th className="pb-4 pr-6 text-sm font-medium text-gray-400 hidden sm:table-cell">作者</th>
+                        <th className="pb-4 pr-6 text-sm font-medium text-gray-400 hidden md:table-cell">分类</th>
+                        <th className="pb-4 pr-6 text-sm font-medium text-gray-400">状态</th>
+                        <th className="pb-4 pr-6 text-sm font-medium text-gray-400 hidden lg:table-cell">创建时间</th>
+                        <th className="pb-4 text-sm font-medium text-gray-400 text-right">操作</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-800">
+                      {filteredPosts.map((post) => (
+                        <tr key={post.objectId} className="hover:bg-gray-800/50 transition-colors">
+                          <td className="py-4 pr-6">
+                            <p className="text-white font-medium truncate max-w-xs">{post.title}</p>
+                          </td>
+                          <td className="py-4 pr-6 text-gray-400 hidden sm:table-cell">{post.author}</td>
+                          <td className="py-4 pr-6 text-gray-400 hidden md:table-cell">{post.category}</td>
+                          <td className="py-4 pr-6">
+                            <StatusBadge status={post.status} />
+                          </td>
+                          <td className="py-4 pr-6 text-gray-400 hidden lg:table-cell">
+                            {post.createdAt ? new Date(post.createdAt).toLocaleDateString('zh-CN') : '-'}
+                          </td>
+                          <td className="py-4 text-right">
+                            <button
+                              onClick={() => handleDeletePost(post.objectId)}
+                              className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
+                            >
+                              <FaTrash className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {filteredPosts.length === 0 && (
+                  <div className="text-center py-12 text-gray-400">
+                    {searchTerm ? '没有找到匹配的文章' : '暂无博客文章'}
+                  </div>
+                )}
+              </div>
+            ) : activeTab === 'products' ? (
+              <div className="rounded-2xl bg-gray-900/50 border border-gray-800 p-6">
+                <h3 className="text-lg font-semibold mb-6 flex items-center gap-2">
+                  <FaBox className="w-5 h-5 text-blue-400" />
+                  产品管理
+                </h3>
+
+                {(dashboardData?.products || []).length === 0 ? (
+                  <div className="text-center py-12 text-gray-400">暂无产品</div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {(dashboardData?.products || []).map((product) => (
+                      <motion.div
+                        key={product.objectId}
+                        whileHover={{ scale: 1.02 }}
+                        onClick={() => setSelectedProduct(product)}
+                        className="p-5 rounded-xl bg-gray-800/50 border border-gray-700/50 cursor-pointer hover:border-purple-500/50 transition-all"
+                      >
+                        <h4 className="font-medium text-white mb-2">{product.name}</h4>
+                        <p className="text-2xl font-bold text-purple-400 mb-2">¥{product.price}</p>
+                        <p className="text-sm text-gray-400">{product.category}</p>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+
+                <AnimatePresence>
+                  {selectedProduct && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => setSelectedProduct(null)}>
+                      <motion.div
+                        initial={{ scale: 0.95, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.95, opacity: 0 }}
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-full max-w-2xl rounded-2xl bg-gray-900 border border-gray-800 p-6"
+                      >
+                        <div className="flex items-start justify-between mb-6">
+                          <h3 className="text-xl font-bold text-white">{selectedProduct.name}</h3>
+                          <button onClick={() => setSelectedProduct(null)} className="p-2 hover:bg-gray-800 rounded-lg transition-colors text-2xl">
+                            ×
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                          <div className="aspect-square rounded-xl bg-gray-800 flex items-center justify-center">
+                            {selectedProduct.image ? (
+                              <img src={selectedProduct.image} alt={selectedProduct.name} className="w-full h-full object-cover rounded-xl" />
+                            ) : (
+                              <FaBox className="w-16 h-16 text-gray-600" />
+                            )}
+                          </div>
+                          <div className="space-y-4">
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-3xl font-bold text-red-500">¥{selectedProduct.price}</span>
+                              {selectedProduct.originalPrice && (
+                                <span className="text-lg text-gray-500 line-through">¥{selectedProduct.originalPrice}</span>
+                              )}
+                            </div>
+                            <p className="text-gray-300">{selectedProduct.description}</p>
+                            <span className="inline-block px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-sm">{selectedProduct.category}</span>
+                            {selectedProduct.features && (
+                              <div className="space-y-2">
+                                {selectedProduct.features.map((feature, idx) => (
+                                  <div key={idx} className="flex items-center text-sm text-gray-300">
+                                    <FaCheckCircle className="w-4 h-4 text-green-400 mr-2" />
+                                    {feature}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            {selectedProduct.tags && (
+                              <div className="flex flex-wrap gap-2">
+                                {selectedProduct.tags.map((tag, idx) => (
+                                  <span key={idx} className="px-2 py-1 bg-gray-800 text-gray-300 rounded text-xs">{tag}</span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </motion.div>
+                    </div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ) : activeTab === 'apis' ? (
+              <div className="rounded-2xl bg-gray-900/50 border border-gray-800 p-6">
+                <h3 className="text-lg font-semibold mb-6 flex items-center gap-2">
+                  <FaPlug className="w-5 h-5 text-green-400" />
+                  API配置
+                </h3>
+
+                {(dashboardData?.apis || []).length === 0 ? (
+                  <div className="text-center py-12 text-gray-400">暂无API配置</div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="border-b border-gray-700 text-left">
+                          <th className="pb-4 pr-6 text-sm font-medium text-gray-400">名称</th>
+                          <th className="pb-4 pr-6 text-sm font-medium text-gray-400">端点</th>
+                          <th className="pb-4 pr-6 text-sm font-medium text-gray-400">状态</th>
+                          <th className="pb-4 text-sm font-medium text-gray-400 hidden sm:table-cell">创建时间</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-800">
+                        {(dashboardData?.apis || []).map((api) => (
+                          <tr key={api.objectId} className="hover:bg-gray-800/50 transition-colors">
+                            <td className="py-4 pr-6">
+                              <p className="text-white font-medium">{api.name}</p>
+                            </td>
+                            <td className="py-4 pr-6">
+                              <code className="text-sm text-gray-400 font-mono bg-gray-800 px-2 py-1 rounded">{api.endpoint}</code>
+                            </td>
+                            <td className="py-4 pr-6">
+                              <button
+                                onClick={() => handleApiStatusChange(api.objectId, api.status)}
+                                className="cursor-pointer"
+                              >
+                                <StatusBadge status={api.status} />
+                              </button>
+                            </td>
+                            <td className="py-4 text-gray-400 hidden sm:table-cell">
+                              {api.createdAt ? new Date(api.createdAt).toLocaleDateString('zh-CN') : '-'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <div className="rounded-2xl bg-gray-900/50 border border-gray-800 p-6">
+                  <h3 className="text-lg font-semibold mb-6 flex items-center gap-2">
+                    <FaStar className="w-5 h-5 text-purple-400" />
+                    AI更新信息生成器
+                  </h3>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">输入更新内容</label>
+                      <textarea
+                        value={updateInput}
+                        onChange={(e) => setUpdateInput(e.target.value)}
+                        placeholder="请输入本次更新的主要功能..."
+                        className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 resize-none"
+                        rows={4}
+                      />
+                    </div>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={generateUpdateMessage}
+                        disabled={isGenerating}
+                        className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-xl font-medium transition-all disabled:opacity-50"
+                      >
+                        {isGenerating ? <FaSync className="w-4 h-4 animate-spin" /> : <FaStar className="w-4 h-4" />}
+                        {isGenerating ? '生成中...' : '生成更新信息'}
+                      </button>
+                    </div>
+                    {updateResult && (
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <label className="block text-sm font-medium text-gray-300">生成结果</label>
+                          <button
+                            onClick={copyToClipboard}
+                            className="flex items-center gap-1 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm transition-colors"
+                          >
+                            <FaCopy className="w-3.5 h-3.5" />
+                            复制
+                          </button>
+                        </div>
+                        <div className="w-full p-4 bg-gray-800 border border-gray-700 rounded-xl text-white whitespace-pre-wrap break-words max-h-64 overflow-y-auto font-mono text-sm">
+                          {updateResult}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-gray-900/50 border border-gray-800 p-6">
+                  <h3 className="text-lg font-semibold mb-6 flex items-center gap-2">
+                    <FaWrench className="w-5 h-5 text-orange-400" />
+                    开发工具
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {[
+                      { title: '查看工作日志', desc: 'changelog.log' },
+                      { title: '最后一次用户提示词', desc: 'lastq.log' },
+                      { title: '项目快照', desc: 'project_snapshot.txt' },
+                      { title: 'Git操作', desc: '提交、推送代码' },
+                    ].map((tool, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-4 rounded-xl bg-gray-800/50 border border-gray-700/50">
+                        <div>
+                          <p className="font-medium text-white">{tool.title}</p>
+                          <p className="text-xs text-gray-400 mt-1">{tool.desc}</p>
+                        </div>
+                        <span className="text-gray-500 text-sm">待实现</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

@@ -6,83 +6,69 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/sql';
 
-interface TableInfo {
-  table_name: string;
-  table_comment?: string;
-  row_count?: number;
-}
-
-interface ColumnInfo {
-  column_name: string;
-  data_type: string;
-  column_type: string;
-  is_nullable: string;
-  column_key: string;
-  column_default?: any;
-  extra: string;
-  column_comment?: string;
-}
-
 // 获取数据库所有表和列信息
 export async function GET(request: NextRequest) {
   try {
-    const dbName = process.env.SQL_DATABASE || 'hzliflow';
+    // 首先获取所有表名
+    const tablesResult = await query("SHOW TABLES") as any[];
     
-    // 获取所有表信息 - 不使用参数绑定，避免 undefined 问题
-    const tables = await query(
-      `SELECT table_name, table_comment 
-       FROM information_schema.tables 
-       WHERE table_schema = '${dbName}' 
-       ORDER BY table_name`
-    ) as TableInfo[];
-
-    // 获取每个表的列信息
+    // 解析表名（处理不同的键名）
+    const tables: string[] = tablesResult.map(row => {
+      const keys = Object.keys(row);
+      return row[keys[0]] || '';
+    }).filter(tableName => tableName);
+    
+    // 为每个表获取详细信息
     const tablesWithColumns = await Promise.all(
-      tables.map(async (table) => {
-        const safeTableName = table.table_name || '';
-        
-        const columns = await query(
-          `SELECT column_name, data_type, column_type, is_nullable, column_key, column_default, extra, column_comment
-           FROM information_schema.columns 
-           WHERE table_schema = '${dbName}' AND table_name = '${safeTableName}'
-           ORDER BY ordinal_position`
-        ) as ColumnInfo[];
-
-        // 获取表的行数
-        let rowCount = 0;
+      tables.map(async (tableName) => {
         try {
-          const countResult = await query(
-            `SELECT COUNT(*) as row_count FROM \`${safeTableName}\``
-          ) as any[];
-          rowCount = countResult[0]?.row_count || 0;
-        } catch (e) {
-          // 忽略获取行数的错误
-          rowCount = 0;
+          // 获取表的列信息
+          const columnsResult = await query(`SHOW COLUMNS FROM \`${tableName}\``) as any[];
+          
+          // 获取表的行数
+          let rowCount = 0;
+          try {
+            const countResult = await query(`SELECT COUNT(*) as count FROM \`${tableName}\``) as any[];
+            rowCount = countResult[0]?.count || countResult[0]?.['COUNT(*)'] || 0;
+          } catch {
+            rowCount = 0;
+          }
+          
+          // 格式化列信息
+          const columns = columnsResult.map(col => ({
+            columnName: col.Field || col.field || '',
+            dataType: col.Type || col.type || '',
+            columnType: col.Type || col.type || '',
+            nullable: col.Null === 'YES' || col.null === 'YES',
+            isPrimaryKey: col.Key === 'PRI' || col.key === 'PRI',
+            isUnique: col.Key === 'UNI' || col.key === 'UNI',
+            defaultValue: col.Default || col.default || null,
+            extra: col.Extra || col.extra || '',
+            comment: col.Comment || col.comment || ''
+          }));
+          
+          return {
+            tableName,
+            tableComment: '',
+            rowCount,
+            columns
+          };
+        } catch {
+          // 单个表查询失败时返回空信息
+          return {
+            tableName,
+            tableComment: '',
+            rowCount: 0,
+            columns: []
+          };
         }
-
-        return {
-          tableName: safeTableName,
-          tableComment: table.table_comment || '',
-          rowCount,
-          columns: columns.map(col => ({
-            columnName: col.column_name,
-            dataType: col.data_type,
-            columnType: col.column_type,
-            nullable: col.is_nullable === 'YES',
-            isPrimaryKey: col.column_key === 'PRI',
-            isUnique: col.column_key === 'UNI',
-            defaultValue: col.column_default,
-            extra: col.extra,
-            comment: col.column_comment || ''
-          }))
-        };
       })
     );
-
+    
     return NextResponse.json({
       success: true,
       data: {
-        database: dbName,
+        database: process.env.SQL_DATABASE || 'hzliflow',
         tables: tablesWithColumns,
         totalTables: tablesWithColumns.length
       }

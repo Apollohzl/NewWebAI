@@ -46,7 +46,11 @@ export default function BlogPage() {
       const data = await response.json();
       
       if (response.ok) {
-        setPosts(data.posts || []);
+        // 在前端按createdAt降序排序
+        const sortedPosts = (data.posts || []).sort((a: BlogPost, b: BlogPost) => {
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+        setPosts(sortedPosts);
         setPagination(data.pagination || pagination);
       } else {
         setError(data.error || '获取博客数据失败');

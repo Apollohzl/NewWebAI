@@ -67,6 +67,11 @@ export default function SQLManager() {
   
   const resultRef = useRef<HTMLDivElement>(null);
   
+  // AI 助手状态
+  const [showAIModal, setShowAIModal] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiGeneratedSQL, setAiGeneratedSQL] = useState('');
+  
   // 自动补全所需的表名和列名
   const tableNames = tables.map(t => t.tableName);
   const columnNames = tables.reduce((acc, table) => {
@@ -177,9 +182,114 @@ export default function SQLManager() {
       }
     } catch (err) {
       setQueryError(err instanceof Error ? err.message : String(err));
+      // 对于非查询操作也显示结果
+      if (data.data?.type === 'result') {
+        setQueryResult(data.data);
+      }
     } finally {
       setExecuting(false);
     }
+  };
+
+  // AI 助手生成 SQL 命令
+  const generateSQLWithAI = async () => {
+    if (!sqlInput.trim()) return;
+    
+    setShowAIModal(true);
+    setAiLoading(true);
+    setAiGeneratedSQL('');
+    
+    try {
+      // 构建数据库架构信息
+      const dbSchema = JSON.stringify(tables, null, 2);
+      
+      // 构建用户消息
+      const userMessage = `现在你是一个SQL命令执行助手，你将严格按照用户输入的自然语言描述，结合当前SQL数据库的结构生成一段标准的SQL命令，输出要求，纯文本，不使用任何md语法，直接输出命令内容。
+这是数据库架构：${dbSchema}
+这是用户的命令：${sqlInput}`;
+      
+      // 调用 AI API
+      const aiResponse = await fetch('/api/ai-chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messages: [
+            { role: 'user', content: userMessage }
+          ],
+          model: 'kimi',
+          temperature: 0.7,
+          max_tokens: 2000,
+          stream: true,
+          stream_options: { include_usage: true }
+        })
+      });
+      
+      if (!aiResponse.ok) {
+        throw new Error('AI 请求失败');
+      }
+      
+      const reader = aiResponse.body?.getReader();
+      if (!reader) {
+        throw new Error('获取响应流失败');
+      }
+      
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      
+      while (true) {
+        const { done, value } = await reader.read();
+        
+        if (done) break;
+        
+        buffer += decoder.decode(value);
+        let lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        
+        for (const line of lines) {
+          const trimmedLine = line.trim();
+          if (!trimmedLine || !trimmedLine.startsWith('data: ')) continue;
+          
+          const dataStr = trimmedLine.slice(6);
+          if (dataStr === '[DONE]') continue;
+          
+          try {
+            const data = JSON.parse(dataStr);
+            const delta = data.choices?.[0]?.delta;
+            const content = delta?.content || '';
+            
+            if (content) {
+              setAiGeneratedSQL(prev => prev + content);
+            }
+          } catch (e) {
+            console.error('Error parsing stream data:', e);
+          }
+        }
+      }
+    } catch (err) {
+      console.error('AI 生成 SQL 失败:', err);
+      setQueryError(err instanceof Error ? err.message : String(err));
+      setShowAIModal(false);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  // 执行 AI 生成的命令
+  const executeAISQL = () => {
+    if (aiGeneratedSQL.trim()) {
+      executeQuery(aiGeneratedSQL.trim());
+      setShowAIModal(false);
+      setAiGeneratedSQL('');
+    }
+  };
+
+  // 取消 AI 模态框
+  const cancelAIModal = () => {
+    setShowAIModal(false);
+    setAiGeneratedSQL('');
+    setAiLoading(false);
   };
 
   // 分页处理
@@ -378,14 +488,24 @@ export default function SQLManager() {
           <div className="bg-gray-900 border-b border-gray-800 p-4">
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-sm font-semibold text-gray-300">SQL 查询</h2>
-              <button
-                onClick={() => executeQuery()}
-                disabled={executing || !sqlInput.trim()}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-700 disabled:cursor-not-allowed rounded-lg transition-colors"
-              >
-                <FaPlay className={executing ? 'animate-pulse' : ''} />
-                {executing ? '执行中...' : '执行'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={generateSQLWithAI}
+                  disabled={aiLoading || !sqlInput.trim()}
+                  className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-700 disabled:cursor-not-allowed rounded-lg transition-colors"
+                >
+                  <span className={aiLoading ? 'animate-pulse' : ''}>🤖</span>
+                  {aiLoading ? 'AI 生成中...' : 'AI 帮忙'}
+                </button>
+                <button
+                  onClick={() => executeQuery()}
+                  disabled={executing || !sqlInput.trim()}
+                  className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-700 disabled:cursor-not-allowed rounded-lg transition-colors"
+                >
+                  <FaPlay className={executing ? 'animate-pulse' : ''} />
+                  {executing ? '执行中...' : '执行'}
+                </button>
+              </div>
             </div>
             <SQLAutocomplete
               value={sqlInput}
@@ -573,6 +693,59 @@ export default function SQLManager() {
           </div>
         </div>
       </div>
+
+      {/* AI 助手模态框 */}
+      {showAIModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-black border-2 border-white rounded-lg max-w-4xl w-full max-h-[80vh] flex flex-col overflow-hidden">
+            {/* 模态框头部 */}
+            <div className="bg-gray-900 px-6 py-4 border-b border-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">🤖</span>
+                <div>
+                  <h3 className="text-white font-bold text-lg">AI 推荐的命令</h3>
+                  <p className="text-gray-400 text-sm">基于您的自然语言描述生成</p>
+                </div>
+              </div>
+              <button
+                onClick={cancelAIModal}
+                className="text-gray-400 hover:text-white transition-colors text-2xl"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* 模态框内容 */}
+            <div className="flex-1 overflow-auto p-6">
+              <textarea
+                value={aiGeneratedSQL}
+                readOnly
+                placeholder={aiLoading ? '🤖 AI 正在生成 SQL 命令...' : '等待生成...'}
+                className="w-full h-64 bg-black border border-white text-white font-mono text-sm p-4 rounded-lg resize-none focus:outline-none"
+                style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+              />
+            </div>
+
+            {/* 模态框底部 */}
+            <div className="bg-gray-900 px-6 py-4 border-t border-white flex items-center justify-end gap-3">
+              <button
+                onClick={cancelAIModal}
+                className="px-6 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors"
+              >
+                取消
+              </button>
+              <button
+                onClick={executeAISQL}
+                disabled={!aiGeneratedSQL.trim() || aiLoading}
+                className="px-6 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-700 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center gap-2"
+              >
+                <FaPlay />
+                执行
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

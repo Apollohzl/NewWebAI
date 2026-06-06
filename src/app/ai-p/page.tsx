@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { IconType } from 'react-icons';
 import AdComponent from '@/components/AdComponent';
-import {
+import { 
   FaInfinity,
   FaMicrochip,
   FaMagic,
@@ -23,7 +23,8 @@ import {
   FaBolt,
   FaPalette,
   FaShare,
-  FaRocket
+  FaRocket,
+  FaMusic
 } from 'react-icons/fa';
 
 // 粒子背景组件
@@ -193,6 +194,13 @@ export default function AIPage() {
       description: '生成视频，文字生成视频，支持多种风格和时长',
       gradient: 'from-orange-500 to-red-500',
       href: '/ai-v'
+    },
+    {
+      icon: FaMusic,
+      title: 'AI 音频',
+      description: '文字转语音、音乐生成、语音识别，多模型支持，高质量音频输出，让文字发声，让音乐自由',
+      gradient: 'from-indigo-500 to-purple-500',
+      href: '/ai-a'
     }
   ];
 

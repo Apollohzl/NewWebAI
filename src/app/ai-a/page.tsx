@@ -19,6 +19,12 @@ type AudioMode = 'tts' | 'music' | 'stt';
 
 export default function AIAudioPage() {
   const router = useRouter();
+  
+  // 设置页面标题
+  useEffect(() => {
+    document.title = '墨希AI音频生成 - 免费AI文字转语音/音乐/语音识别 | 无限制音频合成 API';
+  }, []);
+  
   const [mode, setMode] = useState<AudioMode>('tts');
   const [models, setModels] = useState<AudioModel[]>([]);
   const [selectedModel, setSelectedModel] = useState('elevenlabs');

@@ -6,6 +6,12 @@ import AdComponent from '@/components/AdComponent';
 
 export default function ImageEditPage() {
   const router = useRouter();
+  
+  // 设置页面标题
+  useEffect(() => {
+    document.title = '墨希AI图像编辑 - 免费AI修图工具 | 无限制图片编辑美化 API';
+  }, []);
+  
   const [imageUrl, setImageUrl] = useState('');
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);

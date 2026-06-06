@@ -22,6 +22,12 @@ interface ReferenceImage {
 
 export default function VideoGenerationPage() {
   const router = useRouter();
+  
+  // 设置页面标题
+  useEffect(() => {
+    document.title = '墨希AI视频生成 - 免费AI短视频制作工具 | 无限制视频合成 API';
+  }, []);
+  
   const [prompt, setPrompt] = useState('');
   const [models, setModels] = useState<VideoModel[]>([]);
   const [selectedModel, setSelectedModel] = useState('');

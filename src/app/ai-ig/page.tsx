@@ -21,12 +21,6 @@ interface ReferenceImage {
 
 export default function ImageGenerationPage() {
   const router = useRouter();
-  
-  // 设置页面标题
-  useEffect(() => {
-    document.title = '墨希AI图像生成 - 免费AI生图工具 | 无限制多模型图像合成 API';
-  }, []);
-  
   const [prompt, setPrompt] = useState('');
   const [models, setModels] = useState<ImageModel[]>([]);
   const [selectedModel, setSelectedModel] = useState('flux');

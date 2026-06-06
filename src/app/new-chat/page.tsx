@@ -503,11 +503,6 @@ const generateMusic = async (params: {
 };
 
 export default function NewChatPage() {
-  // 设置页面标题
-  useEffect(() => {
-    document.title = '墨希AI对话 - 免费多模型AI聊天工具 | 无限制智能对话 API';
-  }, []);
-  
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);

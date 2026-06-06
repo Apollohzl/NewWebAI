@@ -166,6 +166,11 @@ const ToolCard = ({ icon: Icon, title, description, gradient, delay, href }: Too
 export default function AIPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // 设置页面标题
+  useEffect(() => {
+    document.title = '墨希AI工具平台 - 免费AI对话/图像/视频/音频生成 | 无限制多模型AI API';
+  }, []);
+
   const tools = [
     {
       icon: FaRobot,

@@ -290,7 +290,7 @@ export const tools = [
 ];
 
 // 获取带模型信息的工具定义
-export function getTools(): typeof tools {
+export function getTools() {
   const imageModelsWithRef = getImageModelsSupportingReference();
   const imageModelsWithoutRef = getImageModelsNotSupportingReference();
   const videoModelsWithRef = getVideoModelsSupportingFrames();
@@ -318,18 +318,20 @@ export function getTools(): typeof tools {
   return tools.map(tool => {
     if (tool.function.name === 'generate_image') {
       return {
-        ...tool,
+        type: tool.type,
         function: {
-          ...tool.function,
-          description: tool.function.description.replace('{image_models_info}', imageModelsInfo || '（暂无模型信息，请先调用获取模型列表）')
+          name: tool.function.name,
+          description: tool.function.description.replace('{image_models_info}', imageModelsInfo || '（暂无模型信息，请先调用获取模型列表）'),
+          parameters: tool.function.parameters
         }
       };
     } else if (tool.function.name === 'generate_video') {
       return {
-        ...tool,
+        type: tool.type,
         function: {
-          ...tool.function,
-          description: tool.function.description.replace('{video_models_info}', videoModelsInfo || '（暂无模型信息，请先调用获取模型列表）')
+          name: tool.function.name,
+          description: tool.function.description.replace('{video_models_info}', videoModelsInfo || '（暂无模型信息，请先调用获取模型列表）'),
+          parameters: tool.function.parameters
         }
       };
     }

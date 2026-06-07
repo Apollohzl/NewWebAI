@@ -9,6 +9,7 @@ import mermaid from 'mermaid';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import AdComponent from '../../components/AdComponent';
+import { fetchModels, getTools } from './tools-metadata';
 
 // 工具类型定义
 interface ToolCall {
@@ -65,152 +66,6 @@ interface Model {
   reasoning?: boolean;
   paid_only?: boolean;
 }
-
-// 工具定义
-const tools = [
-  {
-    type: 'function',
-    function: {
-      name: 'generate_image',
-      description: '生成一张图片',
-      parameters: {
-        type: 'object',
-        properties: {
-          prompt: {
-            type: 'string',
-            description: '图片生成的描述文本'
-          },
-          style: {
-            type: 'string',
-            description: '图片风格，如: realistic, cartoon, anime 等',
-            default: ''
-          },
-          width: {
-            type: 'string',
-            description: '图片宽度，Max: 1536',
-            default: '512'
-          },
-          height: {
-            type: 'string',
-            description: '图片高度，Max: 1536',
-            default: '512'
-          }
-        },
-        required: ['prompt']
-      }
-    }
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'generate_video',
-      description: '生成一段视频',
-      parameters: {
-        type: 'object',
-        properties: {
-          prompt: {
-            type: 'string',
-            description: '视频生成的描述文本'
-          },
-          width: {
-            type: 'string',
-            description: '视频宽度',
-            default: '1280'
-          },
-          height: {
-            type: 'string',
-            description: '视频高度',
-            default: '720'
-          },
-          duration: {
-            type: 'string',
-            description: '视频时长，支持: 4至10秒',
-            default: '4'
-          }
-        },
-        required: ['prompt']
-      }
-    }
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'get_weather',
-      description: '查询天气预报信息，支持查询城市天气、生活指数、逐小时预报、多日预报等',
-      parameters: {
-        type: 'object',
-        properties: {
-          city: {
-            type: 'string',
-            description: '城市名称，支持中文（如北京）或英文（如Tokyo），必填参数'
-          },
-          lang: {
-            type: 'string',
-            description: '返回语言，zh为中文（默认），en为英文',
-            default: 'zh'
-          },
-          extended: {
-            type: 'boolean',
-            description: '返回扩展气象字段（体感温度、能见度、气压、紫外线、降水量、云量、空气质量等）'
-          },
-          forecast: {
-            type: 'boolean',
-            description: '返回多天预报数据（最多7天），包含每天的最高温度、最低温度、天气、风向等'
-          },
-          hourly: {
-            type: 'boolean',
-            description: '返回逐小时预报（24小时），包含每小时温度、天气、降水概率等'
-          },
-          minutely: {
-            type: 'boolean',
-            description: '返回分钟级降水预报（仅国内城市），精确到2分钟'
-          },
-          indices: {
-            type: 'boolean',
-            description: '返回18项生活指数（穿衣、紫外线、洗车、晾晒、空调、感冒、运动、舒适度、出行、钓鱼、过敏、防晒、心情、啤酒、雨伞、交通、空气净化器、花粉）'
-          }
-        },
-        required: ['city']
-      }
-    }
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'generate_music',
-      description: '生成音乐，使用acestep模型',
-      parameters: {
-        type: 'object',
-        properties: {
-          prompt: {
-            type: 'string',
-            description: '歌词文本，描述你想要生成的音乐歌词内容，仅限输入歌词，禁止进行歌曲描述'
-          },
-          duration: {
-            type: 'string',
-            description: '音乐时长（秒），默认30秒',
-            default: '30'
-          },
-          temperature: {
-            type: 'string',
-            description: '温度参数，控制音乐的随机性，范围0.0-2.0，默认0.7',
-            default: '0.7'
-          },
-          seed: {
-            type: 'string',
-            description: '随机种子，-1为随机，使用相同种子可获得相同结果',
-            default: '-1'
-          },
-          style: {
-            type: 'string',
-            description: '音乐风格/流派标签（仅acestep模型支持），如 pop, rock, jazz, electronic 等'
-          }
-        },
-        required: ['prompt']
-      }
-    }
-  }
-];
 
 const processContentWithCitations = (
   content: string | Array<{
@@ -307,18 +162,25 @@ const executeToolCall = async (toolCall: ToolCall): Promise<ToolResult> => {
 // 生成图片函数
 const generateImage = async (params: {
   prompt: string;
+  model?: string;
   style?: string;
   width?: string;
   height?: string;
+  image?: string;
 }): Promise<ToolResult> => {
   try {
     const url = new URL('https://hzliflow.ken520.top/api/ai-image');
     url.searchParams.append('prompt', params.prompt);
-    url.searchParams.append('model', 'zimage');
+    url.searchParams.append('model', params.model || 'zimage');
     if (params.style) url.searchParams.append('style', params.style);
-    url.searchParams.append('width', params.width || '512');
-    url.searchParams.append('height', params.height || '512');
+    url.searchParams.append('width', params.width || '1024');
+    url.searchParams.append('height', params.height || '1024');
     url.searchParams.append('seed', '-1');
+    
+    // 如果有参考图片链接，添加到请求中
+    if (params.image) {
+      url.searchParams.append('image', params.image);
+    }
 
     const response = await fetch(url.toString());
     const data = await response.json();
@@ -355,19 +217,26 @@ const generateImage = async (params: {
 // 生成视频函数
 const generateVideo = async (params: {
   prompt: string;
+  model?: string;
   width?: string;
   height?: string;
   duration?: string;
+  image?: string;
 }): Promise<ToolResult> => {
   try {
     const url = new URL('https://hzliflow.ken520.top/api/ai-image');
     url.searchParams.append('prompt', params.prompt);
-    url.searchParams.append('model', 'ltx-2');
+    url.searchParams.append('model', params.model || 'ltx-video');
     url.searchParams.append('audio', 'true');
     url.searchParams.append('width', params.width || '1280');
     url.searchParams.append('height', params.height || '720');
     if (params.duration) url.searchParams.append('duration', params.duration);
     url.searchParams.append('seed', '-1');
+    
+    // 如果有首尾帧图片链接，添加到请求中
+    if (params.image) {
+      url.searchParams.append('image', params.image);
+    }
 
     const response = await fetch(url.toString());
     const data = await response.json();
@@ -379,7 +248,8 @@ const generateVideo = async (params: {
           success: true,
           imageData: data.data.imageData,
           imageUrl: data.data.imageUrl
-        }
+        },
+        isVideo: true  // 标记为视频结果
       };
     } else {
       return {
@@ -506,6 +376,11 @@ export default function NewChatPage() {
   // 设置页面标题
   useEffect(() => {
     document.title = '墨希AI对话 - 免费多模型AI聊天工具 | 无限制智能对话 API';
+  }, []);
+  
+  // 获取AI模型列表
+  useEffect(() => {
+    fetchModels();
   }, []);
   
   const [messages, setMessages] = useState<Message[]>([]);
@@ -674,6 +549,62 @@ export default function NewChatPage() {
       }
       return prev.filter(f => f.id !== id);
     });
+  };
+  
+  // 视频首尾帧提取状态
+  const [videoFrames, setVideoFrames] = useState<Record<string, { first: string | null; last: string | null }>>({});
+  
+  // 提取视频首尾帧函数
+  const extractVideoFrames = async (videoUrl: string, messageId: string) => {
+    return new Promise<void>((resolve) => {
+      const video = document.createElement('video');
+      video.crossOrigin = 'anonymous';
+      video.src = videoUrl;
+      
+      video.onloadedmetadata = async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 360;
+        const ctx = canvas.getContext('2d');
+        
+        if (!ctx) {
+          resolve();
+          return;
+        }
+        
+        video.currentTime = 0;
+        video.onseeked = () => {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const firstFrame = canvas.toDataURL('image/png');
+          
+          video.currentTime = video.duration - 0.1;
+          video.onseeked = () => {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const lastFrame = canvas.toDataURL('image/png');
+            
+            setVideoFrames(prev => ({
+              ...prev,
+              [messageId]: { first: firstFrame, last: lastFrame }
+            }));
+            resolve();
+          };
+        };
+      };
+      
+      video.onerror = () => {
+        resolve();
+      };
+    });
+  };
+  
+  // 下载首尾帧函数
+  const downloadFrame = (url: string, filename: string) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${filename}_${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
   
   const modelMenuRef = useRef<HTMLDivElement>(null);
@@ -1038,7 +969,7 @@ export default function NewChatPage() {
         thinking_budget: 500,
         reasoning_effort: 'medium',
         safe: false,
-        tools: tools,
+        tools: getTools(),
         tool_choice: 'auto',
         stream: true,
         stream_options: {
@@ -1845,6 +1776,67 @@ export default function NewChatPage() {
                                                 下载
                                               </button>
                                             </div>
+                                            
+                                            {/* 视频首尾帧提取 */}
+                                            {isVideo && (
+                                              <div className="border-t border-slate-700 pt-4 mt-4">
+                                                <div className="text-xs text-slate-400 mb-3">🎬 视频帧预览</div>
+                                                {(!videoFrames[message.id] || !videoFrames[message.id].first) && (
+                                                  <button
+                                                    onClick={() => extractVideoFrames(toolResult.result.imageUrl!, message.id)}
+                                                    className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs"
+                                                  >
+                                                    提取首尾帧
+                                                  </button>
+                                                )}
+                                                {videoFrames[message.id] && videoFrames[message.id].first && (
+                                                  <div className="grid grid-cols-2 gap-4">
+                                                    <div className="space-y-2">
+                                                      <div className="flex items-center justify-between">
+                                                        <div className="flex items-center space-x-2">
+                                                          <span className="w-5 h-5 bg-green-500 text-white text-xs rounded-full flex items-center justify-center font-bold">1</span>
+                                                          <span className="text-xs text-slate-600">首帧</span>
+                                                        </div>
+                                                        <button
+                                                          onClick={() => downloadFrame(videoFrames[message.id].first!, 'first-frame')}
+                                                          className="text-xs text-blue-500 hover:text-blue-600"
+                                                        >
+                                                          下载
+                                                        </button>
+                                                      </div>
+                                                      <div className="aspect-video bg-gray-100 rounded-lg overflow-hidden">
+                                                        <img
+                                                          src={videoFrames[message.id].first!}
+                                                          alt="首帧"
+                                                          className="w-full h-full object-cover"
+                                                        />
+                                                      </div>
+                                                    </div>
+                                                    <div className="space-y-2">
+                                                      <div className="flex items-center justify-between">
+                                                        <div className="flex items-center space-x-2">
+                                                          <span className="w-5 h-5 bg-blue-500 text-white text-xs rounded-full flex items-center justify-center font-bold">2</span>
+                                                          <span className="text-xs text-slate-600">尾帧</span>
+                                                        </div>
+                                                        <button
+                                                          onClick={() => downloadFrame(videoFrames[message.id].last!, 'last-frame')}
+                                                          className="text-xs text-blue-500 hover:text-blue-600"
+                                                        >
+                                                          下载
+                                                        </button>
+                                                      </div>
+                                                      <div className="aspect-video bg-gray-100 rounded-lg overflow-hidden">
+                                                        <img
+                                                          src={videoFrames[message.id].last!}
+                                                          alt="尾帧"
+                                                          className="w-full h-full object-cover"
+                                                        />
+                                                      </div>
+                                                    </div>
+                                                  </div>
+                                                )}
+                                              </div>
+                                            )}
                                           </div>
                                         )}
 

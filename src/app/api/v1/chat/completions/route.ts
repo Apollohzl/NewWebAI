@@ -7,11 +7,19 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
+    // 从请求体中提取 API_Key 参数，如果存在且不为空则使用，否则使用默认值
+    const apiKey = body.API_Key && body.API_Key.trim() !== '' ? body.API_Key : API_KEY;
+
+    // 如果 body 中包含 API_Key 参数，在转发前删除它，避免传递给上游 API
+    if (body.API_Key !== undefined) {
+      delete body.API_Key;
+    }
+
     // 构建请求到 Pollinations API
     const response = await fetch(`${BASE_URL}/v1/chat/completions`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${API_KEY}`,
+        'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),

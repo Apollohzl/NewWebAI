@@ -2,8 +2,10 @@ import { NextRequest } from 'next/server';
 
 export async function GET(request: NextRequest) {
   try {
-    // 直接使用硬编码的API密钥
-    const apiKey = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
+    // 从查询参数中提取 API_Key，如果存在且不为空则使用，否则使用默认值
+    const url = new URL(request.url);
+    const apiKeyParam = url.searchParams.get('API_Key');
+    const apiKey = apiKeyParam && apiKeyParam.trim() !== '' ? apiKeyParam : 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
 
     // 向pollinations API请求余额
     const response = await fetch('https://gen.pollinations.ai/account/balance', {

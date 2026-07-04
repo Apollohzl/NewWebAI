@@ -8,6 +8,10 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get('file') as File;
     
+    // 获取 API_Key 参数，如果存在且不为空则使用，否则使用默认值
+    const apiKeyParam = formData.get('API_Key') as string | null;
+    const apiKey = apiKeyParam && apiKeyParam.trim() !== '' ? apiKeyParam : API_KEY;
+    
     if (!file) {
       return NextResponse.json({
         success: false,
@@ -43,7 +47,7 @@ export async function POST(request: NextRequest) {
     const uploadResponse = await fetch(`${POLLINATIONS_MEDIA_URL}/upload`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${API_KEY}`
+        'Authorization': `Bearer ${apiKey}`
       },
       body: pollinationsFormData
     });

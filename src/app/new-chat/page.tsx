@@ -169,29 +169,47 @@ const generateImage = async (params: {
   image?: string;
 }): Promise<ToolResult> => {
   try {
-    const url = new URL('https://hzliflow.ken520.top/api/ai-image');
-    url.searchParams.append('prompt', params.prompt);
-    url.searchParams.append('model', params.model || 'zimage');
-    if (params.style) url.searchParams.append('style', params.style);
-    url.searchParams.append('width', params.width || '1024');
-    url.searchParams.append('height', params.height || '1024');
-    url.searchParams.append('seed', '-1');
-    
-    // 如果有参考图片链接，添加到请求中
-    if (params.image) {
-      url.searchParams.append('image', params.image);
+    const requestBody: Record<string, any> = {
+      prompt: params.prompt,
+      model: params.model || 'zimage',
+      width: parseInt(params.width || '1024'),
+      height: parseInt(params.height || '1024'),
+      seed: -1
+    };
+
+    if (params.style) {
+      requestBody.style = params.style;
     }
 
-    const response = await fetch(url.toString());
+    if (params.image) {
+      requestBody.image = params.image;
+    }
+
+    const response = await fetch('/api/ai-image-generation', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(requestBody)
+    });
+
     const data = await response.json();
 
-    if (data.success && data.data) {
+    if (data.data && data.data[0]?.url) {
       return {
         toolCallId: '',
         result: {
           success: true,
-          imageData: data.data.imageData,
-          imageUrl: data.data.imageUrl
+          imageData: data.data[0].url,
+          imageUrl: data.data[0].url
+        }
+      };
+    } else if (data.error) {
+      return {
+        toolCallId: '',
+        result: {
+          success: false,
+          error: data.error.message || 'Unknown error'
         }
       };
     } else {
@@ -199,7 +217,7 @@ const generateImage = async (params: {
         toolCallId: '',
         result: {
           success: false,
-          error: data.error?.message || 'Unknown error'
+          error: 'Unknown error'
         }
       };
     }
@@ -224,39 +242,54 @@ const generateVideo = async (params: {
   image?: string;
 }): Promise<ToolResult> => {
   try {
-    const url = new URL('https://hzliflow.ken520.top/api/ai-image');
-    url.searchParams.append('prompt', params.prompt);
-    url.searchParams.append('model', params.model || 'ltx-video');
-    url.searchParams.append('audio', 'true');
-    url.searchParams.append('width', params.width || '1280');
-    url.searchParams.append('height', params.height || '720');
-    if (params.duration) url.searchParams.append('duration', params.duration);
-    url.searchParams.append('seed', '-1');
-    
-    // 如果有首尾帧图片链接，添加到请求中
+    const requestBody: Record<string, any> = {
+      prompt: params.prompt,
+      model: params.model || 'ltx-video',
+      width: parseInt(params.width || '1280'),
+      height: parseInt(params.height || '720'),
+      duration: parseInt(params.duration || '4'),
+      seed: -1,
+      audio: true
+    };
+
     if (params.image) {
-      url.searchParams.append('image', params.image);
+      requestBody.image = params.image;
     }
 
-    const response = await fetch(url.toString());
+    const response = await fetch('/api/ai-video-generation', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(requestBody)
+    });
+
     const data = await response.json();
 
-    if (data.success && data.data) {
+    if (data.success && data.data?.url) {
       return {
         toolCallId: '',
         result: {
           success: true,
-          imageData: data.data.imageData,
-          imageUrl: data.data.imageUrl
+          imageData: data.data.url,
+          imageUrl: data.data.url
         },
         isVideo: true  // 标记为视频结果
+      };
+    } else if (data.error) {
+      return {
+        toolCallId: '',
+        result: {
+          success: false,
+          error: data.error.message || 'Unknown error'
+        }
       };
     } else {
       return {
         toolCallId: '',
         result: {
           success: false,
-          error: data.error?.message || 'Unknown error'
+          error: 'Unknown error'
         }
       };
     }

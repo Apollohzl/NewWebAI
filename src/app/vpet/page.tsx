@@ -12,6 +12,7 @@ export default function VpetHome() {
   const [checking, setChecking] = useState(false);
   const [balance, setBalance] = useState<number | null>(null);
   const [err, setErr] = useState('');
+  const [copied, setCopied] = useState(false);
   // 桌面端 OAuth code 流桥接：检测到 ?code= 时转发到 newwebai:// 深链
   const [bridge, setBridge] = useState<{ code?: string; state?: string; error?: string } | null>(null);
 
@@ -108,6 +109,25 @@ export default function VpetHome() {
     window.dispatchEvent(new Event('vpet-key-change'));
   }
 
+  async function copyKey() {
+    if (!key) return;
+    try {
+      await navigator.clipboard.writeText(key);
+    } catch {
+      // 降级：clipboard 不可用时用隐藏 textarea
+      const ta = document.createElement('textarea');
+      ta.value = key;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
   if (!ready) return null;
 
   // 桌面端桥接过渡屏
@@ -148,6 +168,12 @@ export default function VpetHome() {
               className="rounded border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
             >
               {checking ? '验证中…' : '刷新余额'}
+            </button>
+            <button
+              onClick={copyKey}
+              className="rounded border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:bg-gray-50"
+            >
+              {copied ? '已复制！' : '点击复制密匙'}
             </button>
             <button
               onClick={logout}

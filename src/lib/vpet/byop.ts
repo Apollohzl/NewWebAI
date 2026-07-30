@@ -82,3 +82,32 @@ export function verifyState(state?: string): boolean {
   if (!saved || !state) return false;
   return saved === state;
 }
+
+// ============================================================
+// 桌面端桥接（Desktop Bridge）
+// 桌面端用「授权码 + PKCE」流程，redirect_uri 仍指向网站 /vpet。
+// Pollinations 回跳时带 ?code=...&state=...（查询串，非 fragment），
+// 网站回调页检测到 code 后，构造深链 newwebai://auth?code=...&state=...
+// 转发回桌面端；桌面端用本地持有的 PKCE code_verifier 去
+// https://enter.pollinations.ai/api/oauth/token 换取 sk_ 令牌。
+// 长效 sk_ 永不经过 URL / 深链，安全性最高。
+// ============================================================
+
+/** 桌面端自定义 URI Scheme（桌面应用必须注册此协议） */
+export const DESKTOP_REDIRECT_SCHEME = 'newwebai';
+
+/**
+ * 构造转发给桌面端的深链
+ * 形如 newwebai://auth?code=<code>&state=<state>
+ */
+export function buildDesktopDeepLink(params: {
+  code?: string;
+  state?: string;
+  error?: string;
+}): string {
+  const u = new URL(`${DESKTOP_REDIRECT_SCHEME}://auth`);
+  if (params.code) u.searchParams.set('code', params.code);
+  if (params.state) u.searchParams.set('state', params.state);
+  if (params.error) u.searchParams.set('error', params.error);
+  return u.toString();
+}

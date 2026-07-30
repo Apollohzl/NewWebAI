@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getApiKey, setApiKey, clearApiKey, maskKey } from '@/lib/vpet/storage';
-import { startAuthorize, parseFragment, verifyState } from '@/lib/vpet/byop';
+import { startAuthorize, parseFragment, verifyState, buildDesktopDeepLink } from '@/lib/vpet/byop';
 
 export default function VpetHome() {
   const [ready, setReady] = useState(false);
@@ -12,8 +12,29 @@ export default function VpetHome() {
   const [checking, setChecking] = useState(false);
   const [balance, setBalance] = useState<number | null>(null);
   const [err, setErr] = useState('');
+  // 桌面端 OAuth code 流桥接：检测到 ?code= 时转发到 newwebai:// 深链
+  const [bridge, setBridge] = useState<{ code?: string; state?: string; error?: string } | null>(null);
 
   useEffect(() => {
+    // 0. 桌面端「授权码 + PKCE」回跳：?code=...&state=... 或 ?error=...
+    //    转发到桌面应用深链 newwebai://auth?code=...&state=...
+    const sp = new URLSearchParams(window.location.search);
+    const deskCode = sp.get('code');
+    const deskState = sp.get('state');
+    const deskError = sp.get('error');
+    if (deskCode || deskError) {
+      const payload = {
+        code: deskCode || undefined,
+        state: deskState || undefined,
+        error: deskError || undefined,
+      };
+      setBridge(payload);
+      setReady(true);
+      // 自动跳转深链（浏览器会唤起桌面应用，当前页保持可见作为过渡屏）
+      window.location.href = buildDesktopDeepLink(payload);
+      return;
+    }
+
     let oauthHandled = false;
     // 1. 处理 OAuth 回跳 fragment：#api_key=sk_...&state=... 或 #error=...
     if (typeof window !== 'undefined' && window.location.hash) {
@@ -88,6 +109,26 @@ export default function VpetHome() {
   }
 
   if (!ready) return null;
+
+  // 桌面端桥接过渡屏
+  if (bridge) {
+    const link = buildDesktopDeepLink(bridge);
+    return (
+      <div className="mx-auto max-w-md space-y-4 pt-16 text-center">
+        <h1 className="text-lg font-medium">正在返回 NewWebAI 桌面应用…</h1>
+        <p className="text-sm text-gray-500">
+          {bridge.error ? `授权失败：${bridge.error}` : '授权完成，正在把结果传回桌面应用。'}
+        </p>
+        <a
+          href={link}
+          className="inline-block rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
+        >
+          如果桌面应用没有自动打开，点这里手动返回
+        </a>
+        <p className="text-xs text-gray-400">请保持桌面应用处于打开状态。可关闭此浏览器标签页。</p>
+      </div>
+    );
+  }
 
   // 已登录：功能 Hub
   if (key) {

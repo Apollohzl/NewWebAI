@@ -98,3 +98,9 @@ coverage/
 Pollinations API Reference.html
 Pollinations API Reference_files/
 v1-chat.txt
+
+# WorkBuddy workspace data
+.workbuddy/
+
+# TypeScript build info
+tsconfig.tsbuildinfo

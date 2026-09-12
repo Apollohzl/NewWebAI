@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-/** 访问密钥（p 参数必须精确匹配） */
-const ACCESS_CODE = '03000200-0400-0500-0006-000700080009';
+/** 访问密钥（p 参数命中其中之一即可） */
+const ACCESS_CODES = [
+  'a82b10aab173bba42a34d33c02c436bd090a367a7d2e29c4d29f12d26cbb5bf5',
+  'sk-71473c9cd0ff097adf6ed619c71d6dc13ca28a34750953889972c161af53',
+];
 
 /** 匹配成功时返回的固定 JSON 数据 */
 const KEY_DATA = {
@@ -20,7 +23,7 @@ const KEY_DATA = {
  * POST /api/forhandsomeboy
  *
  * 必须携带 p 参数（支持 query string 或 JSON body）。
- * p 与 ACCESS_CODE 匹配成功 → 返回固定密钥 JSON；
+ * p 命中 ACCESS_CODES 中任一 → 返回固定密钥 JSON；
  * 缺少 p → 400；p 不匹配 → 401。
  */
 export async function POST(req: NextRequest) {
@@ -39,7 +42,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'missing parameter: p' }, { status: 400 });
   }
 
-  if (p !== ACCESS_CODE) {
+  if (!ACCESS_CODES.includes(p)) {
     return NextResponse.json({ success: false, message: 'invalid access code' }, { status: 401 });
   }
 

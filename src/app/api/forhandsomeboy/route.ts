@@ -1,10 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-/** 访问密钥（p 参数命中其中之一即可） */
-const ACCESS_CODES = [
-  'a82b10aab173bba42a34d33c02c436bd090a367a7d2e29c4d29f12d26cbb5bf5',
-  'sk-71473c9cd0ff097adf6ed619c71d6dc13ca28a34750953889972c161af53',
-];
+import { query } from '@/lib/sql';
 
 /** 匹配成功时返回的固定 JSON 数据 */
 const KEY_DATA = {
@@ -23,8 +18,8 @@ const KEY_DATA = {
  * POST /api/forhandsomeboy
  *
  * 必须携带 p 参数（支持 query string 或 JSON body）。
- * p 命中 ACCESS_CODES 中任一 → 返回固定密钥 JSON；
- * 缺少 p → 400；p 不匹配 → 401。
+ * p 与数据表 handsomeboy 中的 key 实时比对：存在且 state = 1 → 返回固定密钥 JSON。
+ * 缺少 p → 400；p 不存在或已停用 → 401；数据库异常 → 500。
  */
 export async function POST(req: NextRequest) {
   // 优先从 query 取 p，没有则尝试 JSON body
@@ -42,8 +37,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'missing parameter: p' }, { status: 400 });
   }
 
-  if (!ACCESS_CODES.includes(p)) {
-    return NextResponse.json({ success: false, message: 'invalid access code' }, { status: 401 });
+  try {
+    const rows = (await query(
+      'SELECT `key` FROM handsomeboy WHERE `key` = ? AND state = 1 LIMIT 1',
+      [p]
+    )) as Array<{ key: string }>;
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return NextResponse.json({ success: false, message: 'invalid access code' }, { status: 401 });
+    }
+  } catch (error) {
+    console.error('[forhandsomeboy] DB error:', error);
+    return NextResponse.json({ success: false, message: 'database error' }, { status: 500 });
   }
 
   return NextResponse.json(KEY_DATA);

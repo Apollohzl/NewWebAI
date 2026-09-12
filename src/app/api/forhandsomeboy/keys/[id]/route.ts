@@ -10,6 +10,45 @@ function parseId(raw: string): number | null {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+const SELECT_FIELDS = `
+  id, name, \`key\`, state,
+  DATE_FORMAT(create_time, '%Y-%m-%d %H:%i:%s') AS create_time,
+  DATE_FORMAT(update_time, '%Y-%m-%d %H:%i:%s') AS update_time
+`;
+
+/**
+ * GET /api/forhandsomeboy/keys/:id
+ * 查询单条密匙详情。
+ * 需在请求头携带 x-handsomeboy-password。
+ */
+export async function GET(req: NextRequest, context: Ctx) {
+  if (!checkRequestPassword(req)) {
+    return NextResponse.json({ success: false, message: '未授权' }, { status: 401 });
+  }
+
+  try {
+    const { id: rawId } = await context.params;
+    const id = parseId(rawId);
+    if (id === null) {
+      return NextResponse.json({ success: false, message: '无效的 id' }, { status: 400 });
+    }
+
+    const rows = (await query(
+      `SELECT ${SELECT_FIELDS} FROM handsomeboy WHERE id = ? LIMIT 1`,
+      [id]
+    )) as Array<Record<string, unknown>>;
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return NextResponse.json({ success: false, message: '记录不存在' }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, data: rows[0] });
+  } catch (error) {
+    console.error('[forhandsomeboy/keys/:id] GET error:', error);
+    return NextResponse.json({ success: false, message: '查询失败' }, { status: 500 });
+  }
+}
+
 /**
  * PATCH /api/forhandsomeboy/keys/:id
  * Body: { "state": 0 | 1 }   —— 停用/启用

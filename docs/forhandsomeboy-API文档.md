@@ -1,6 +1,6 @@
 # forhandsomeboy 管理接口 — 技术 API 文档
 
-> 版本：v1.0 ｜ 更新时间：2026-09-12
+> 版本：v1.1 ｜ 更新时间：2026-09-19
 > 适用站点：`https://hzliflow.ken520.top`
 > 数据存储：MySQL（SQLPub）表 `handsomeboy`
 
@@ -148,23 +148,42 @@ flowchart LR
 
 > `state` 是数字（`1`/`0`）。UI 显示为「使用中 / 停用中」仅属表现层。
 
-### 4.3 发放内容 `KEY_DATA`（固定返回）
+### 4.3 数据库表 `config`（通用配置表）
 
-`POST /api/forhandsomeboy` 成功时返回的固定内容，与调用方 `p` 无关：
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| `key` | `VARCHAR(191)` | PK, NOT NULL | 配置键 |
+| `value` | `LONGTEXT` | NOT NULL | 配置值（不限长度、任意内容） |
+
+当前已写入的配置：
+
+| key | 说明 |
+|---|---|
+| `forhandsomeboyapireturn` | `POST /api/forhandsomeboy` 成功时返回的内容（JSON 文本） |
+
+### 4.4 发放内容（动态读取）
+
+`POST /api/forhandsomeboy` 成功时返回的内容**不再写死在代码里**，而是每次请求实时读取 `config` 表中 `key = 'forhandsomeboyapireturn'` 的 `value`，解析成 JSON 后原样返回。
+
+存储的值是一个**数组**，每项包含 `url` 与若干 `keyN` 字段：
 
 ```json
-{
-  "https://api.miofog.top/v1": {
+[
+  {
+    "url": "https://api.miofog.top/v1",
     "key1": "sk-71473c9cd0ff097adf6ed619c71d6dc13ca28a34750953889972c161af53a159"
   },
-  "https://api.ltzy.top/v1": {
+  {
+    "url": "https://api.ltzy.top/v1",
     "key1": "sk-f9064ac4c0b5bf1e379f84675332e1ce246d57313af4d286",
     "key2": "sk-2c6e24acd789416211e88e90173f84acbccb6e51f3472e0f",
     "key3": "sk-4a1a80be816af884e6dbbe07561619f50b8e841496ca8fa0",
     "key4": "sk-eb315266b3e161392a2411dee0faf9d7d38a8a052d1977ba"
   }
-}
+]
 ```
+
+> 💡 要修改返回内容，**无需改代码、无需重新部署**：在工作台页面 `/forhandsomeboy` 的【返回配置】区域编辑后点保存，或直接调用 `PUT /api/forhandsomeboy/config`。
 
 ---
 
@@ -179,6 +198,8 @@ flowchart LR
 | 5 | `GET` | `/api/forhandsomeboy/keys/:id` | 查询单条详情 | 密码头 |
 | 6 | `PATCH` | `/api/forhandsomeboy/keys/:id` | 停用 / 启用 | 密码头 |
 | 7 | `DELETE` | `/api/forhandsomeboy/keys/:id` | 删除密钥 | 密码头 |
+| 8 | `GET` | `/api/forhandsomeboy/config` | 读取返回配置 | 密码头 |
+| 9 | `PUT` | `/api/forhandsomeboy/config` | 更新返回配置 | 密码头 |
 
 ---
 
@@ -199,8 +220,13 @@ POST /api/forhandsomeboy
 
 **成功响应** `200`
 
+返回 `config` 表中 `forhandsomeboyapireturn` 的 `value` 解析后的 JSON（内容可变，取决于配置）：
+
 ```json
-{ "https://api.miofog.top/v1": { "key1": "..." }, "https://api.ltzy.top/v1": { "key1": "...", "key2": "...", "key3": "...", "key4": "..." } }
+[
+  { "url": "https://api.miofog.top/v1", "key1": "sk-71473c9c..." },
+  { "url": "https://api.ltzy.top/v1", "key1": "sk-f9064ac4...", "key2": "...", "key3": "...", "key4": "..." }
+]
 ```
 
 **错误响应**
@@ -210,7 +236,7 @@ POST /api/forhandsomeboy
 | `400` | `{ "success": false, "message": "missing parameter: p" }` |
 | `401` | `{ "success": false, "message": "invalid access code" }` |
 | `405` | `{ "success": false, "message": "method not allowed, use POST" }` |
-| `500` | `{ "success": false, "message": "database error" }` |
+| `500` | `{ "success": false, "message": "database error" }` / `config not found` / `config parse error` |
 
 **说明**
 
@@ -395,6 +421,88 @@ x-handsomeboy-password: <密码>
 
 ---
 
+### 6.8 读取返回配置
+
+```
+GET /api/forhandsomeboy/config?key=forhandsomeboyapireturn
+x-handsomeboy-password: <密码>
+```
+
+**Query 参数**
+
+| 名称 | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `key` | string | `forhandsomeboyapireturn` | 要读取的配置键 |
+
+**响应** `200`
+
+```json
+{
+  "success": true,
+  "key": "forhandsomeboyapireturn",
+  "raw": "[{...}]",
+  "data": [ { "url": "https://api.miofog.top/v1", "key1": "sk-..." } ],
+  "parseError": false
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `raw` | 数据库中的原始字符串 |
+| `data` | 解析后的 JSON 对象；解析失败时为 `null` |
+| `parseError` | 若为 `true` 说明存储的 `value` 不是合法 JSON |
+
+| 状态 | 响应体 |
+|---|---|
+| `400` | `{ "success": false, "message": "缺少 key" }` |
+| `401` | `{ "success": false, "message": "未授权" }` |
+| `404` | `{ "success": false, "message": "配置不存在" }` |
+| `500` | `{ "success": false, "message": "读取配置失败" }` |
+
+---
+
+### 6.9 更新返回配置
+
+```
+PUT /api/forhandsomeboy/config
+x-handsomeboy-password: <密码>
+Content-Type: application/json
+```
+
+**请求体**
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `key` | string | 否 | 配置键，默认 `forhandsomeboyapireturn` |
+| `value` | string \| object | 是 | 新内容。传对象会自动格式化为 JSON 文本；传字符串必须是**合法 JSON** |
+
+```json
+{
+  "key": "forhandsomeboyapireturn",
+  "value": [
+    { "url": "https://api.miofog.top/v1", "key1": "sk-71473c9c..." },
+    { "url": "https://api.ltzy.top/v1", "key1": "sk-f9064ac4...", "key2": "..." }
+  ]
+}
+```
+
+**响应**
+
+| 状态 | 响应体 |
+|---|---|
+| `200` | `{ "success": true, "key": "forhandsomeboyapireturn", "message": "保存成功" }` |
+| `400` | `请求体不是合法 JSON` / `缺少 value` / `value 不是合法的 JSON` |
+| `401` | `{ "success": false, "message": "未授权" }` |
+| `500` | `{ "success": false, "message": "保存配置失败" }` |
+
+**说明**
+
+- 采用 UPSERT 语义：键不存在则新建，存在则覆盖。
+- **保存后立即生效**——`POST /api/forhandsomeboy` 下一次请求返回的就是新内容。
+- 写入前会校验 JSON 合法性，避免写入坏数据导致发放接口 500。
+
+---
+
 ## 7. 完整调用示例
 
 ### 7.1 cURL
@@ -432,6 +540,16 @@ curl -X PATCH "$BASE/api/forhandsomeboy/keys/5" \
 
 # ⑦ 删除
 curl -X DELETE "$BASE/api/forhandsomeboy/keys/5" -H "x-handsomeboy-password: $PW"
+
+# ⑧ 读取返回配置
+curl "$BASE/api/forhandsomeboy/config?key=forhandsomeboyapireturn" \
+  -H "x-handsomeboy-password: $PW"
+
+# ⑨ 更新返回配置（value 传对象会自动格式化）
+curl -X PUT "$BASE/api/forhandsomeboy/config" \
+  -H "x-handsomeboy-password: $PW" \
+  -H 'Content-Type: application/json' \
+  -d '{"value":[{"url":"https://api.miofog.top/v1","key1":"sk-xxx"}]}'
 ```
 
 ### 7.2 Python（标准库，零依赖）
@@ -605,4 +723,5 @@ node scripts/create-handsomeboy-table.mjs
 
 | 日期 | 版本 | 说明 |
 |---|---|---|
+| 2026-09-19 | v1.1 | 新增 `GET/PUT /api/forhandsomeboy/config`（读写 `config` 表）；发放接口由「返回硬编码内容」改为**每次实时读取 `config` 表** `forhandsomeboyapireturn` 并返回；工作台页面新增【返回配置】可视化编辑区；新增 `config` 表结构说明 |
 | 2026-09-12 | v1.0 | 首版：7 个接口（发放校验、密码校验、列表、新建、详情、状态切换、删除），`p` 改为实时查库 |

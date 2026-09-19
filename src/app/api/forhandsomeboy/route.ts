@@ -1,25 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/sql';
 
-/** 匹配成功时返回的固定 JSON 数据 */
-const KEY_DATA = {
-  'https://api.miofog.top/v1': {
-    key1: 'sk-71473c9cd0ff097adf6ed619c71d6dc13ca28a34750953889972c161af53a159',
-  },
-  'https://api.ltzy.top/v1': {
-    key1: 'sk-f9064ac4c0b5bf1e379f84675332e1ce246d57313af4d286',
-    key2: 'sk-2c6e24acd789416211e88e90173f84acbccb6e51f3472e0f',
-    key3: 'sk-4a1a80be816af884e6dbbe07561619f50b8e841496ca8fa0',
-    key4: 'sk-eb315266b3e161392a2411dee0faf9d7d38a8a052d1977ba',
-  },
-};
+/** config 表中存放返回内容的配置键 */
+const CONFIG_KEY = 'forhandsomeboyapireturn';
 
 /**
  * POST /api/forhandsomeboy
  *
  * 必须携带 p 参数（支持 query string 或 JSON body）。
- * p 与数据表 handsomeboy 中的 key 实时比对：存在且 state = 1 → 返回固定密钥 JSON。
- * 缺少 p → 400；p 不存在或已停用 → 401；数据库异常 → 500。
+ * p 与数据表 handsomeboy 中的 key 实时比对：存在且 state = 1 才放行。
+ * 放行后每次实时读取 config 表中 forhandsomeboyapireturn 的 value 并返回（解析后的 JSON）。
+ * 缺少 p → 400；p 不存在或已停用 → 401；config 缺失/解析失败 → 500。
  */
 export async function POST(req: NextRequest) {
   // 优先从 query 取 p，没有则尝试 JSON body
@@ -51,7 +42,29 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'database error' }, { status: 500 });
   }
 
-  return NextResponse.json(KEY_DATA);
+  // 每次请求实时读取 config 表中的最新配置作为返回内容
+  try {
+    const rows = (await query('SELECT `value` FROM config WHERE `key` = ? LIMIT 1', [
+      CONFIG_KEY,
+    ])) as Array<{ value: string }>;
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return NextResponse.json({ success: false, message: 'config not found' }, { status: 500 });
+    }
+
+    let data: unknown;
+    try {
+      data = JSON.parse(rows[0].value);
+    } catch {
+      console.error('[forhandsomeboy] config value is not valid JSON');
+      return NextResponse.json({ success: false, message: 'config parse error' }, { status: 500 });
+    }
+
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error('[forhandsomeboy] config DB error:', error);
+    return NextResponse.json({ success: false, message: 'database error' }, { status: 500 });
+  }
 }
 
 // 非 POST 请求一律 405

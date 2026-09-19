@@ -1,6 +1,6 @@
 # forhandsomeboy 管理接口 — 技术 API 文档
 
-> 版本：v1.2 ｜ 更新时间：2026-09-19
+> 版本：v1.3 ｜ 更新时间：2026-09-19
 > 适用站点：`https://hzliflow.ken520.top`
 > 数据存储：MySQL（SQLPub）表 `handsomeboy`
 
@@ -187,6 +187,8 @@ flowchart LR
 ```
 
 > 💡 要修改返回内容，**无需改代码、无需重新部署**：在工作台页面 `/forhandsomeboy` 的【返回配置】区域编辑后点保存，或直接调用 `PUT /api/forhandsomeboy/config`。
+>
+> 🔍 **按密匙过滤**：每个密匙在 `handsomeboy.follow` 里记录自己允许的 url 索引（如 `[0,1]`），发放接口只返回这些索引对应的条目；不同密匙可以拿到不同的子集。
 
 ---
 
@@ -223,14 +225,15 @@ POST /api/forhandsomeboy
 
 **成功响应** `200`
 
-返回 `config` 表中 `forhandsomeboyapireturn` 的 `value` 解析后的 JSON（内容可变，取决于配置）：
+返回 `config` 表中 `forhandsomeboyapireturn` 的 `value` 解析后的 JSON，**并按该密匙的 `follow` 索引过滤**（内容可变，取决于配置）：
 
 ```json
 [
-  { "url": "https://api.miofog.top/v1", "key1": "sk-71473c9c..." },
   { "url": "https://api.ltzy.top/v1", "key1": "sk-f9064ac4...", "key2": "...", "key3": "...", "key4": "..." }
 ]
 ```
+
+> 上例是该密匙 `follow = [1]` 时的结果；若 `follow = [0,1]` 则两项都返回；若 `follow = []` 则返回空数组 `[]`。
 
 **错误响应**
 
@@ -244,7 +247,8 @@ POST /api/forhandsomeboy
 **说明**
 
 - `p` 必须与表中某行 `key` 完全一致，且该行 `state = 1`。
-- 每次请求都实时查库，**停用后立即失效**。
+- **按 `follow` 过滤**：只返回该密匙 `follow` 索引对应的条目（索引 = config 数组下标）。`follow = []` → 返回 `[]`；config 不是数组时不做过滤、原样返回。
+- 每次请求都实时查库，**停用后立即失效**；修改 `follow` 或 config 内容也立即生效。
 - `p` 区分大小写，建议 URL 编码后传递（密钥字母表为 `A–Z a–z 0–9 - _`，本身 URL 安全）。
 
 ---
@@ -727,6 +731,7 @@ node scripts/create-handsomeboy-table.mjs
 
 | 日期 | 版本 | 说明 |
 |---|---|---|
+| 2026-09-19 | v1.3 | 发放接口 `POST /api/forhandsomeboy` 增加**按密匙 `follow` 索引过滤**：只返回该密匙允许的 url 条目（`follow=[]` → 返回 `[]`；config 非数组时不过滤） |
 | 2026-09-19 | v1.2 | handsomeboy 表新增 `follow` 列（允许的 url 索引列表，JSON 文本）；keys 列表/详情接口返回解析后的 `follow` 数组；新建接口支持 `follow` 入参；工作台创建模态框新增「允许的 URL」多选区（全选/全不选/搜索），查看模态框展示允许的 URL |
 | 2026-09-19 | v1.1 | 新增 `GET/PUT /api/forhandsomeboy/config`（读写 `config` 表）；发放接口由「返回硬编码内容」改为**每次实时读取 `config` 表** `forhandsomeboyapireturn` 并返回；工作台页面新增【返回配置】可视化编辑区；新增 `config` 表结构说明 |
 | 2026-09-12 | v1.0 | 首版：7 个接口（发放校验、密码校验、列表、新建、详情、状态切换、删除），`p` 改为实时查库 |

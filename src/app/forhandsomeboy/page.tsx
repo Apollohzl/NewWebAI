@@ -29,6 +29,46 @@ function maskPrefix(key: string): string {
   return `${key.slice(0, 10)}****`;
 }
 
+// —— 返回配置 ——
+const RETURN_CONFIG_KEY = 'forhandsomeboyapireturn';
+
+type ReturnEntry = { url: string; keys: string[] };
+
+/** 把 config 的 JSON 值解析成可编辑结构（兼容旧的 { url: {key1..} } 对象格式） */
+function toEntries(value: unknown): ReturnEntry[] {
+  const pickKeys = (obj: Record<string, unknown>): string[] =>
+    Object.keys(obj)
+      .filter((k) => /^key\d+$/.test(k))
+      .sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)))
+      .map((k) => String(obj[k] ?? ''));
+
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      const obj = (item ?? {}) as Record<string, unknown>;
+      return { url: typeof obj.url === 'string' ? obj.url : '', keys: pickKeys(obj) };
+    });
+  }
+  if (value && typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>).map(([url, v]) => ({
+      url,
+      keys: pickKeys((v ?? {}) as Record<string, unknown>),
+    }));
+  }
+  return [];
+}
+
+/** 可编辑结构 → 存储用的 JSON 文本 */
+function toJsonValue(entries: ReturnEntry[]): string {
+  const arr = entries.map((e) => {
+    const o: Record<string, string> = { url: e.url };
+    e.keys.forEach((v, i) => {
+      o[`key${i + 1}`] = v;
+    });
+    return o;
+  });
+  return JSON.stringify(arr, null, 2);
+}
+
 export default function ForHandsomeBoy() {
   // —— 密码门 ——
   const [authed, setAuthed] = useState(false);
@@ -63,6 +103,12 @@ export default function ForHandsomeBoy() {
 
   // —— 查看模态框 ——
   const [viewRow, setViewRow] = useState<Row | null>(null);
+
+  // —— 返回配置 ——
+  const [cfgEntries, setCfgEntries] = useState<ReturnEntry[]>([]);
+  const [cfgLoading, setCfgLoading] = useState(false);
+  const [cfgSaving, setCfgSaving] = useState(false);
+  const [cfgDirty, setCfgDirty] = useState(false);
 
   const authHeaders = useCallback(
     (json = false) => {
@@ -132,9 +178,84 @@ export default function ForHandsomeBoy() {
     return () => clearTimeout(t);
   }, [qInput]);
 
+  /** 拉取「返回配置」 */
+  const loadConfig = useCallback(async () => {
+    setCfgLoading(true);
+    try {
+      const res = await fetch(`/api/forhandsomeboy/config?key=${RETURN_CONFIG_KEY}`, {
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCfgEntries(toEntries(data.data));
+        setCfgDirty(false);
+      } else {
+        flash(data.message || '读取配置失败');
+      }
+    } catch {
+      flash('网络错误，读取配置失败');
+    } finally {
+      setCfgLoading(false);
+    }
+  }, [authHeaders, flash]);
+
+  /** 保存「返回配置」到数据库 */
+  async function saveConfig() {
+    setCfgSaving(true);
+    try {
+      const res = await fetch('/api/forhandsomeboy/config', {
+        method: 'PUT',
+        headers: authHeaders(true),
+        body: JSON.stringify({ key: RETURN_CONFIG_KEY, value: toJsonValue(cfgEntries) }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        flash('配置已保存，接口立即生效');
+        setCfgDirty(false);
+      } else {
+        flash(data.message || '保存失败');
+      }
+    } catch {
+      flash('网络错误，保存失败');
+    } finally {
+      setCfgSaving(false);
+    }
+  }
+
+  // —— 配置编辑操作（改动即标记未保存） ——
+  function mutateEntries(next: (prev: ReturnEntry[]) => ReturnEntry[]) {
+    setCfgEntries(next);
+    setCfgDirty(true);
+  }
+  function updateEntryUrl(ei: number, url: string) {
+    mutateEntries((prev) => prev.map((e, i) => (i === ei ? { ...e, url } : e)));
+  }
+  function updateKey(ei: number, ki: number, val: string) {
+    mutateEntries((prev) =>
+      prev.map((e, i) => (i === ei ? { ...e, keys: e.keys.map((k, j) => (j === ki ? val : k)) } : e))
+    );
+  }
+  function addKey(ei: number) {
+    mutateEntries((prev) => prev.map((e, i) => (i === ei ? { ...e, keys: [...e.keys, ''] } : e)));
+  }
+  function removeKey(ei: number, ki: number) {
+    mutateEntries((prev) =>
+      prev.map((e, i) => (i === ei ? { ...e, keys: e.keys.filter((_, j) => j !== ki) } : e))
+    );
+  }
+  function addEntry() {
+    mutateEntries((prev) => [...prev, { url: '', keys: [''] }]);
+  }
+  function removeEntry(ei: number) {
+    mutateEntries((prev) => prev.filter((_, i) => i !== ei));
+  }
+
   useEffect(() => {
-    if (authed) load();
-  }, [authed, load]);
+    if (authed) {
+      load();
+      loadConfig();
+    }
+  }, [authed, load, loadConfig]);
 
   /** 提交密码 */
   async function submitPassword(e: React.FormEvent) {
@@ -405,6 +526,98 @@ export default function ForHandsomeBoy() {
             </button>
           </div>
         </div>
+        {/* 返回配置 */}
+        <section className="mt-6 rounded-lg border border-[#e8e0d0] bg-[#fffdf9] p-3 sm:p-4">
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-sm font-medium text-[#6b5b3e]">
+              【返回配置】
+              <span className="ml-2 text-xs font-normal text-[#a49a86]">
+                接口返回内容 · {RETURN_CONFIG_KEY}
+                {cfgDirty && <span className="ml-2 text-[#c08a3e]">· 有未保存的修改</span>}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={addEntry}
+                className="rounded border border-[#ddd3c0] px-3 py-1.5 text-xs hover:bg-[#f3eee2]"
+              >
+                添加条目
+              </button>
+              <button
+                onClick={loadConfig}
+                disabled={cfgLoading}
+                className="rounded border border-[#ddd3c0] px-3 py-1.5 text-xs hover:bg-[#f3eee2] disabled:opacity-50"
+              >
+                {cfgLoading ? '加载中…' : '重新加载'}
+              </button>
+              <button
+                onClick={saveConfig}
+                disabled={cfgSaving}
+                className="rounded bg-[#6b5b3e] px-3 py-1.5 text-xs text-[#fdfbf6] hover:bg-[#5c4d34] disabled:opacity-60"
+              >
+                {cfgSaving ? '保存中…' : '保存'}
+              </button>
+            </div>
+          </div>
+
+          {cfgLoading ? (
+            <p className="py-6 text-center text-xs text-[#a49a86]">加载中…</p>
+          ) : cfgEntries.length === 0 ? (
+            <p className="py-6 text-center text-xs text-[#a49a86]">
+              暂无配置，点「添加条目」开始
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {cfgEntries.map((entry, ei) => (
+                <div key={ei} className="rounded border border-[#eee7d8] bg-[#fffefb] p-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <span className="w-14 shrink-0 text-xs text-[#a49a86]">url</span>
+                    <input
+                      value={entry.url}
+                      onChange={(e) => updateEntryUrl(ei, e.target.value)}
+                      placeholder="https://api.example.com/v1"
+                      className="w-full rounded border border-[#ddd3c0] bg-[#fffefb] px-3 py-1.5 font-mono text-xs outline-none focus:border-[#8a7a5c]"
+                    />
+                    <button
+                      onClick={() => removeEntry(ei)}
+                      className="shrink-0 rounded border border-[#e2b8b3] px-3 py-1.5 text-xs text-[#b4534b] hover:bg-[#fdf2f1]"
+                    >
+                      删除条目
+                    </button>
+                  </div>
+                  <div className="mt-2 space-y-2">
+                    {entry.keys.map((k, ki) => (
+                      <div key={ki} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <span className="w-14 shrink-0 font-mono text-xs text-[#a49a86]">{`key${ki + 1}`}</span>
+                        <input
+                          value={k}
+                          onChange={(e) => updateKey(ei, ki, e.target.value)}
+                          className="w-full rounded border border-[#ddd3c0] bg-[#fffefb] px-3 py-1.5 font-mono text-xs outline-none focus:border-[#8a7a5c]"
+                        />
+                        <button
+                          onClick={() => removeKey(ei, ki)}
+                          className="shrink-0 rounded border border-[#ddd3c0] px-3 py-1.5 text-xs hover:bg-[#f3eee2]"
+                        >
+                          删除
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      onClick={() => addKey(ei)}
+                      className="rounded border border-[#ddd3c0] px-3 py-1.5 text-xs hover:bg-[#f3eee2]"
+                    >
+                      + 添加 key
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <p className="mt-3 text-xs text-[#a49a86]">
+            保存后立即生效：接口 /api/forhandsomeboy 每次请求都会返回这里的最新内容。
+          </p>
+        </section>
       </div>
 
       {/* 创建模态框 */}

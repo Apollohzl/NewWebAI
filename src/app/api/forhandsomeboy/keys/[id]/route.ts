@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/sql';
-import { checkRequestPassword } from '@/lib/handsomeboy';
+import { checkRequestPassword, parseFollow } from '@/lib/handsomeboy';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -11,7 +11,7 @@ function parseId(raw: string): number | null {
 }
 
 const SELECT_FIELDS = `
-  id, name, \`key\`, state,
+  id, name, \`key\`, state, \`follow\`,
   DATE_FORMAT(create_time, '%Y-%m-%d %H:%i:%s') AS create_time,
   DATE_FORMAT(update_time, '%Y-%m-%d %H:%i:%s') AS update_time
 `;
@@ -42,7 +42,8 @@ export async function GET(req: NextRequest, context: Ctx) {
       return NextResponse.json({ success: false, message: '记录不存在' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, data: rows[0] });
+    const row = rows[0];
+    return NextResponse.json({ success: true, data: { ...row, follow: parseFollow(row.follow) } });
   } catch (error) {
     console.error('[forhandsomeboy/keys/:id] GET error:', error);
     return NextResponse.json({ success: false, message: '查询失败' }, { status: 500 });

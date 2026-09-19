@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/sql';
-import { checkRequestPassword } from '@/lib/handsomeboy';
+import { checkRequestPassword, normalizeFollow, parseFollow } from '@/lib/handsomeboy';
 
 /** 备注名最大长度 */
 const MAX_NAME_LEN = 20;
@@ -10,7 +10,7 @@ const MAX_KEY_LEN = 64;
 const DEFAULT_PAGE_SIZE = 20;
 
 const SELECT_FIELDS = `
-  id, name, \`key\`, state,
+  id, name, \`key\`, state, \`follow\`,
   DATE_FORMAT(create_time, '%Y-%m-%d %H:%i:%s') AS create_time,
   DATE_FORMAT(update_time, '%Y-%m-%d %H:%i:%s') AS update_time
 `;
@@ -64,9 +64,12 @@ export async function GET(req: NextRequest) {
 
     const total = Number(countRows?.[0]?.total ?? 0);
 
+    // follow 存的是 JSON 文本，输出时解析成索引数组
+    const data = rows.map((r) => ({ ...r, follow: parseFollow(r.follow) }));
+
     return NextResponse.json({
       success: true,
-      data: rows,
+      data,
       total,
       page,
       pageSize,
@@ -91,7 +94,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    let body: { name?: unknown; key?: unknown } = {};
+    let body: { name?: unknown; key?: unknown; follow?: unknown } = {};
     try {
       body = await req.json();
     } catch {
@@ -120,6 +123,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // follow：允许的 url 索引列表，缺省为空数组
+    const follow = normalizeFollow(body.follow);
+    if (follow === null) {
+      return NextResponse.json(
+        { success: false, message: 'follow 必须是索引数组或 JSON 数组字符串' },
+        { status: 400 }
+      );
+    }
+
     // 备注名查重
     const dupName = (await query('SELECT id FROM handsomeboy WHERE name = ? LIMIT 1', [name])) as Array<{
       id: number;
@@ -130,8 +142,8 @@ export async function POST(req: NextRequest) {
 
     try {
       const result = (await query(
-        'INSERT INTO handsomeboy (name, `key`, state, create_time, update_time) VALUES (?, ?, 1, NOW(), NOW())',
-        [name, key]
+        'INSERT INTO handsomeboy (name, `key`, state, `follow`, create_time, update_time) VALUES (?, ?, 1, ?, NOW(), NOW())',
+        [name, key, follow]
       )) as { insertId?: number };
 
       return NextResponse.json({ success: true, id: result?.insertId ?? null, message: '创建成功' });

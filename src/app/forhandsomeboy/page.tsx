@@ -12,6 +12,8 @@ type Row = {
   state: number;
   create_time: string;
   update_time: string;
+  /** 允许的 url 索引（对应 config 数组下标） */
+  follow: number[];
 };
 
 /** 生成 32 位随机密匙（base64url 字母表，URL/SQL 安全，64 整除 256 无取模偏差） */
@@ -99,6 +101,8 @@ export default function ForHandsomeBoy() {
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newKey, setNewKey] = useState('');
+  const [newFollow, setNewFollow] = useState<number[]>([]);
+  const [urlQuery, setUrlQuery] = useState('');
   const [saving, setSaving] = useState(false);
 
   // —— 查看模态框 ——
@@ -287,11 +291,20 @@ export default function ForHandsomeBoy() {
     }
   }
 
-  /** 打开创建框：备注默认时间戳，随机密匙 */
+  /** 打开创建框：备注默认时间戳，随机密匙，url 默认全选 */
   function openCreate() {
     setNewName(String(Date.now()));
     setNewKey(randomKey(32));
+    setNewFollow(cfgEntries.map((_, i) => i));
+    setUrlQuery('');
     setCreateOpen(true);
+  }
+
+  /** 切换某个 url 索引的选中状态 */
+  function toggleFollow(i: number) {
+    setNewFollow((prev) =>
+      prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i].sort((a, b) => a - b)
+    );
   }
 
   /** 关闭创建框时顺便复制密匙 */
@@ -316,7 +329,7 @@ export default function ForHandsomeBoy() {
       const res = await fetch('/api/forhandsomeboy/keys', {
         method: 'POST',
         headers: authHeaders(true),
-        body: JSON.stringify({ name, key: newKey }),
+        body: JSON.stringify({ name, key: newKey, follow: newFollow }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -623,7 +636,7 @@ export default function ForHandsomeBoy() {
       {/* 创建模态框 */}
       {createOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-lg border border-[#e8e0d0] bg-[#fffdf9] p-5">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-[#e8e0d0] bg-[#fffdf9] p-5">
             <div className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs text-[#6f6757]">密匙备注</label>
@@ -653,6 +666,69 @@ export default function ForHandsomeBoy() {
                 </div>
                 <p className="mt-1 text-xs text-[#a49a86]">关闭本窗口时会自动复制该密匙</p>
               </div>
+
+              {/* 允许的 URL */}
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="block text-xs text-[#6f6757]">
+                    允许的 URL（已选 {newFollow.length}/{cfgEntries.length}）
+                  </label>
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setNewFollow(cfgEntries.map((_, i) => i))}
+                      className="rounded border border-[#ddd3c0] px-2 py-0.5 text-xs hover:bg-[#f3eee2]"
+                    >
+                      全部选择
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewFollow([])}
+                      className="rounded border border-[#ddd3c0] px-2 py-0.5 text-xs hover:bg-[#f3eee2]"
+                    >
+                      全部取消
+                    </button>
+                  </div>
+                </div>
+                <input
+                  value={urlQuery}
+                  onChange={(e) => setUrlQuery(e.target.value)}
+                  placeholder="搜索 url…"
+                  className="mb-2 w-full rounded border border-[#ddd3c0] bg-[#fffefb] px-3 py-1.5 text-xs outline-none focus:border-[#8a7a5c]"
+                />
+                {cfgEntries.length === 0 ? (
+                  <p className="rounded border border-dashed border-[#ddd3c0] px-3 py-3 text-center text-xs text-[#a49a86]">
+                    暂无 URL，请先在下方【返回配置】里添加
+                  </p>
+                ) : (
+                  <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
+                    {cfgEntries
+                      .map((entry, i) => ({ entry, i }))
+                      .filter(({ entry }) =>
+                        entry.url.toLowerCase().includes(urlQuery.trim().toLowerCase())
+                      )
+                      .map(({ entry, i }) => {
+                        const on = newFollow.includes(i);
+                        return (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => toggleFollow(i)}
+                            className={`flex w-full items-center gap-2 rounded border px-2 py-1.5 text-left text-xs ${
+                              on
+                                ? 'border-[#8a7a5c] bg-[#f3eee2] text-[#3d3830]'
+                                : 'border-[#ddd3c0] bg-[#fffefb] text-[#a49a86]'
+                            }`}
+                          >
+                            <span className="w-8 shrink-0 font-mono">#{i}</span>
+                            <span className="truncate">{entry.url || '(空)'}</span>
+                            <span className="ml-auto shrink-0">{on ? '已选' : '未选'}</span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
               <button
@@ -676,11 +752,36 @@ export default function ForHandsomeBoy() {
       {/* 查看模态框 */}
       {viewRow && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-lg border border-[#e8e0d0] bg-[#fffdf9] p-5">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-[#e8e0d0] bg-[#fffdf9] p-5">
             <div className="mb-2 text-xs text-[#6f6757]">备注：{viewRow.name}</div>
             <div className="break-all rounded border border-[#ddd3c0] bg-[#f7f3e9] p-3 font-mono text-xs">
               {viewRow.key}
             </div>
+
+            {/* 允许的 URL */}
+            <div className="mt-3">
+              <div className="mb-1 text-xs text-[#6f6757]">
+                允许的 URL（{viewRow.follow?.length ?? 0}）
+              </div>
+              {viewRow.follow && viewRow.follow.length > 0 ? (
+                <ul className="space-y-1">
+                  {viewRow.follow.map((i) => (
+                    <li
+                      key={i}
+                      className="flex items-center gap-2 rounded border border-[#eee7d8] bg-[#f7f3e9] px-2 py-1 text-xs"
+                    >
+                      <span className="w-8 shrink-0 font-mono text-[#a49a86]">#{i}</span>
+                      <span className="truncate font-mono">
+                        {cfgEntries[i]?.url ?? '(索引已失效，请检查返回配置)'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-[#a49a86]">未配置任何 URL</p>
+              )}
+            </div>
+
             <div className="mt-4 flex justify-end gap-2">
               <button
                 onClick={() => copy(viewRow.key)}

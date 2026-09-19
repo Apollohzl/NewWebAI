@@ -1,6 +1,6 @@
 # forhandsomeboy 管理接口 — 技术 API 文档
 
-> 版本：v1.1 ｜ 更新时间：2026-09-19
+> 版本：v1.2 ｜ 更新时间：2026-09-19
 > 适用站点：`https://hzliflow.ken520.top`
 > 数据存储：MySQL（SQLPub）表 `handsomeboy`
 
@@ -128,6 +128,7 @@ flowchart LR
 | `name` | `VARCHAR(20)` | UNIQUE, NOT NULL | 密匙备注（≤20 字符） |
 | `key` | `VARCHAR(64)` | UNIQUE, NOT NULL | 完整密匙（明文） |
 | `state` | `TINYINT(1)` | NOT NULL, 默认 `1` | `1`=使用中，`0`=停用 |
+| `follow` | `VARCHAR(255)` | NOT NULL, 默认 `'[]'` | 允许的 url 索引列表（JSON 文本，如 `[0,1]`，索引对应 config 数组下标） |
 | `create_time` | `DATETIME` | 默认 `CURRENT_TIMESTAMP` | 创建时间 |
 | `update_time` | `DATETIME` | 自动更新 | 更新时间 |
 
@@ -141,12 +142,14 @@ flowchart LR
   "name": "密匙a82b10aa",
   "key": "a82b10aab173bba42a34d33c02c436bd090a367a7d2e29c4d29f12d26cbb5bf5",
   "state": 1,
+  "follow": [0, 1],
   "create_time": "2026-09-12 16:38:00",
   "update_time": "2026-09-12 16:38:00"
 }
 ```
 
 > `state` 是数字（`1`/`0`）。UI 显示为「使用中 / 停用中」仅属表现层。
+> `follow` 在数据库中存为 JSON 文本（如 `"[0,1]"`），接口出入参统一用**数组**。
 
 ### 4.3 数据库表 `config`（通用配置表）
 
@@ -296,7 +299,7 @@ x-handsomeboy-password: <密码>
 ```json
 {
   "success": true,
-  "data": [ { "id": 3, "name": "密匙a82b10aa", "key": "a82b...", "state": 1, "create_time": "2026-09-12 16:38:00", "update_time": "2026-09-12 16:38:00" } ],
+  "data": [ { "id": 3, "name": "密匙a82b10aa", "key": "a82b...", "state": 1, "follow": [0, 1], "create_time": "2026-09-12 16:38:00", "update_time": "2026-09-12 16:38:00" } ],
   "total": 2,
   "page": 1,
   "pageSize": 20,
@@ -330,9 +333,10 @@ Content-Type: application/json
 |---|---|---|---|
 | `name` | string | 是 | 去除首尾空格后非空，长度 ≤ 20 |
 | `key` | string | 是 | 去除首尾空格后非空，长度 ≤ 64 |
+| `follow` | number[] \| string | 否 | 允许的 url 索引列表；传数组或 JSON 数组字符串，缺省为 `[]`。服务端会去重并升序 |
 
 ```json
-{ "name": "我的新密匙", "key": "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345" }
+{ "name": "我的新密匙", "key": "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345", "follow": [0, 1] }
 ```
 
 **响应**
@@ -340,7 +344,7 @@ Content-Type: application/json
 | 状态 | 响应体 |
 |---|---|
 | `200` | `{ "success": true, "id": 5, "message": "创建成功" }` |
-| `400` | `备注名不能为空` / `备注名不能超过 20 个字符` / `密匙不能为空` / `密匙不能超过 64 个字符` |
+| `400` | `备注名不能为空` / `备注名不能超过 20 个字符` / `密匙不能为空` / `密匙不能超过 64 个字符` / `follow 必须是索引数组或 JSON 数组字符串` |
 | `401` | `{ "success": false, "message": "未授权" }` |
 | `409` | `备注名已存在` 或 `密匙已存在` |
 | `500` | `{ "success": false, "message": "创建失败" }` |
@@ -723,5 +727,6 @@ node scripts/create-handsomeboy-table.mjs
 
 | 日期 | 版本 | 说明 |
 |---|---|---|
+| 2026-09-19 | v1.2 | handsomeboy 表新增 `follow` 列（允许的 url 索引列表，JSON 文本）；keys 列表/详情接口返回解析后的 `follow` 数组；新建接口支持 `follow` 入参；工作台创建模态框新增「允许的 URL」多选区（全选/全不选/搜索），查看模态框展示允许的 URL |
 | 2026-09-19 | v1.1 | 新增 `GET/PUT /api/forhandsomeboy/config`（读写 `config` 表）；发放接口由「返回硬编码内容」改为**每次实时读取 `config` 表** `forhandsomeboyapireturn` 并返回；工作台页面新增【返回配置】可视化编辑区；新增 `config` 表结构说明 |
 | 2026-09-12 | v1.0 | 首版：7 个接口（发放校验、密码校验、列表、新建、详情、状态切换、删除），`p` 改为实时查库 |

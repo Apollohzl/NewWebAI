@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS handsomeboy (
   name VARCHAR(20) NOT NULL COMMENT '密匙备注',
   \`key\` VARCHAR(64) NOT NULL COMMENT '完整密匙',
   state TINYINT(1) NOT NULL DEFAULT 1 COMMENT '状态 1=使用中 0=停用',
+  \`follow\` VARCHAR(255) NOT NULL DEFAULT '[]' COMMENT '允许的 url 索引列表（JSON 文本，如 [0,1]）',
   create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (id),
@@ -80,8 +81,9 @@ try {
   let seeded = 0;
   for (const [name, key] of LEGACY_KEYS) {
     const [r] = await conn.execute(
-      'INSERT IGNORE INTO handsomeboy (name, `key`, state, create_time, update_time) VALUES (?, ?, 1, NOW(), NOW())',
-      [name, key]
+      `INSERT IGNORE INTO handsomeboy (name, \`key\`, state, \`follow\`, create_time, update_time)
+       VALUES (?, ?, 1, ?, NOW(), NOW())`,
+      [name, key, '[0,1]']
     );
     if (r.affectedRows > 0) seeded++;
   }

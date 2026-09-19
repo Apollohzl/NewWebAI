@@ -31,3 +31,41 @@ export function checkPassword(input: unknown): boolean {
 export function checkRequestPassword(req: Request): boolean {
   return checkPassword(req.headers.get(PASSWORD_HEADER));
 }
+
+/**
+ * 归一化 follow 输入为 JSON 文本（去重、升序、仅保留非负整数）。
+ * 传数组或 JSON 数组字符串均可；非法输入返回 null。
+ */
+export function normalizeFollow(input: unknown): string | null {
+  if (input === undefined || input === null || input === '') return '[]';
+
+  let arr: unknown;
+  if (Array.isArray(input)) {
+    arr = input;
+  } else if (typeof input === 'string') {
+    try {
+      arr = JSON.parse(input);
+    } catch {
+      return null;
+    }
+  } else {
+    return null;
+  }
+
+  if (!Array.isArray(arr)) return null;
+
+  const nums = arr.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n >= 0);
+  return JSON.stringify(Array.from(new Set(nums)).sort((a, b) => a - b));
+}
+
+/** 把数据库中的 follow 文本解析为索引数组 */
+export function parseFollow(raw: unknown): number[] {
+  if (typeof raw !== 'string' || !raw) return [];
+  try {
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n >= 0);
+  } catch {
+    return [];
+  }
+}

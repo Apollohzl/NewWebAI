@@ -6,6 +6,7 @@ import { PLANT_CONFIG } from '../config';
 const K_VERIFIER = 'plant_pkce_verifier';
 const K_STATE = 'plant_pkce_state';
 const K_TOKEN = 'plant_yoyo_token';
+const K_RETURN = 'yoyo_auth_return';
 
 function base64Url(bytes: Uint8Array): string {
   let s = '';
@@ -52,13 +53,29 @@ export function clearAuth() {
   } catch {}
 }
 
-export async function startAuth(): Promise<void> {
+export function setAuthReturn(path: string) {
+  try {
+    sessionStorage.setItem(K_RETURN, path);
+  } catch {}
+}
+
+export function getAuthReturn(): string {
+  try {
+    const p = sessionStorage.getItem(K_RETURN) || '';
+    return p === '/game/plant' || p === '/game/garden' ? p : '/game/garden';
+  } catch {
+    return '/game/garden';
+  }
+}
+
+export async function startAuth(returnPath?: string): Promise<void> {
   const verifier = randomString(48); // ≥32 字节，base64url
   const challenge = await sha256Base64Url(verifier);
   const state = randomString(24);
   try {
     sessionStorage.setItem(K_VERIFIER, verifier);
     sessionStorage.setItem(K_STATE, state);
+    sessionStorage.setItem(K_RETURN, returnPath || PLANT_CONFIG.homePath);
   } catch {}
   const params = new URLSearchParams({
     response_type: 'code',

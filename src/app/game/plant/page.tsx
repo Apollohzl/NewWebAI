@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import PlantGame from './PlantGame';
+import ReadbackGame from './ReadbackGame';
 
 export const metadata: Metadata = {
-  title: { absolute: '小灶花房 · 灵植图鉴 | YOYO 小灶' },
-  description: '由 YOYO 小灶提供 AI 能力的中文灵植培育游戏：播下灵感、照料成长、收获星露、杂交解锁新物种。'
+  title: { absolute: '复述塔台 · 空中交通管制 | YOYO 小灶' },
+  description: '中文塔台复述核对游戏：用语音或打字指挥飞机，听出飞行员复述里的错误并及时纠正。由 YOYO 小灶提供 AI 能力。'
 };
 
 export default function Page() {
-  return <PlantGame />;
+  return <ReadbackGame />;
 }

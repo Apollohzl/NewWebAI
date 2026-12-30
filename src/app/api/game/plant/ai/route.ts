@@ -1,7 +1,7 @@
 // YOYO 小灶 AI 同源代理：仅供「小灶花房」使用用户自授权密钥调用
 // - 不存储、不记录任何 Bearer 密钥；密钥来自用户浏览器 sessionStorage，按次透传
 // - 生图结果裁剪并压缩为小体积 data URL，避开 Vercel 4.5MB 响应上限
-import { PLANT_CONFIG } from '@/app/game/plant/config';
+import { YOYO_CONFIG } from '../config';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
     };
 
     if (action === 'models') {
-      const res = await fetch(`${PLANT_CONFIG.authOrigin}/v1/models`, {
+      const res = await fetch(`${YOYO_CONFIG.authOrigin}/v1/models`, {
         headers: upstreamHeaders, cache: 'no-store', signal: AbortSignal.timeout(20000)
       });
       const text = await res.text();
@@ -84,10 +84,10 @@ export async function POST(req: Request) {
     }
 
     if (action === 'chat') {
-      const model = String(body.model || PLANT_CONFIG.defaultChatModel);
+      const model = String(body.model || YOYO_CONFIG.defaultChatModel);
       const messages = Array.isArray(body.messages) ? body.messages.slice(0, 20) : [];
       if (!messages.length) return json({ error: 'VALIDATION_ERROR', message: '消息不能为空' }, 400);
-      const res = await fetch(`${PLANT_CONFIG.authOrigin}/v1/chat/completions`, {
+      const res = await fetch(`${YOYO_CONFIG.authOrigin}/v1/chat/completions`, {
         method: 'POST',
         headers: upstreamHeaders,
         body: JSON.stringify({
@@ -108,10 +108,10 @@ export async function POST(req: Request) {
     }
 
     if (action === 'image') {
-      const model = String(body.model || PLANT_CONFIG.defaultImageModel);
+      const model = String(body.model || YOYO_CONFIG.defaultImageModel);
       const prompt = String(body.prompt || '').slice(0, 2000);
       if (!prompt) return json({ error: 'VALIDATION_ERROR', message: '缺少画面描述' }, 400);
-      const res = await fetch(`${PLANT_CONFIG.authOrigin}/v1/images/generations`, {
+      const res = await fetch(`${YOYO_CONFIG.authOrigin}/v1/images/generations`, {
         method: 'POST',
         headers: upstreamHeaders,
         body: JSON.stringify({ model, prompt, n: 1, response_format: 'b64_json' }),

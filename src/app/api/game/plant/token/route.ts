@@ -1,11 +1,11 @@
 // YOYO 小灶 App Key 授权码换牌代理（OAuth 授权码 + PKCE）
 // 前端不接触 client_secret（本流程无需 secret），服务端固定 redirect_uri/client_id 防篡改
-import { PLANT_CONFIG } from '@/app/game/plant/config';
+import { YOYO_CONFIG } from '../config';
 
 export const dynamic = 'force-dynamic';
 
 const CORS: Record<string, string> = {
-  'Access-Control-Allow-Origin': PLANT_CONFIG.authOrigin,
+  'Access-Control-Allow-Origin': YOYO_CONFIG.authOrigin,
   'Access-Control-Allow-Methods': 'POST,OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Cache-Control': 'no-store'
@@ -32,14 +32,14 @@ export async function POST(req: Request) {
       return json({ error: 'INVALID_REQUEST', message: '缺少授权码或 PKCE 校验值不合法' }, 400);
     }
 
-    const upstream = await fetch(`${PLANT_CONFIG.authOrigin}/api/v1/yoyoz/token`, {
+    const upstream = await fetch(`${YOYO_CONFIG.authOrigin}/api/v1/yoyoz/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         grant_type: 'authorization_code',
         code,
-        client_id: PLANT_CONFIG.clientId,
-        redirect_uri: PLANT_CONFIG.redirectUri,
+        client_id: YOYO_CONFIG.clientId,
+        redirect_uri: YOYO_CONFIG.redirectUri,
         code_verifier: codeVerifier
       }),
       cache: 'no-store',
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
       access_token: data.access_token,
       token_type: data.token_type || 'bearer',
       expires_at: data.expires_at ?? null,
-      scope: data.scope || PLANT_CONFIG.scope
+      scope: data.scope || YOYO_CONFIG.scope
     });
   } catch (e: unknown) {
     console.error('[plant/token] error:', e instanceof Error ? e.message : e);

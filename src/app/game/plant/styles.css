@@ -37,6 +37,7 @@
 .rb-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .rb-go .rb-primary{background:var(--rb-coral)}
 .rb-fine{font-size:14px;color:#6b5568}
+.rb-link{display:inline;margin-left:6px;padding:0;min-height:0;border:0;border-radius:0;background:none;color:#33193f;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;vertical-align:baseline}
 .rb-sum{display:grid;grid-template-columns:1fr auto;gap:6px 20px;font-size:18px;margin:18px 0}
 .rb-sum dd{margin:0;font-weight:700;text-align:right}
 .rb-tag{font:700 .92px "Trebuchet MS","PingFang SC",sans-serif;fill:#fff4ea;paint-order:stroke;stroke:#24112f;stroke-width:.22px}

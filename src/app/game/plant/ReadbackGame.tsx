@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { getToken, hasAuth, startAuth } from '@/app/game/garden/lib/oauth';
+import { clearAuth, getToken, hasAuth, startAuth } from '@/app/game/garden/lib/oauth';
 import { READBACK_CONFIG } from './config';
 import { createDemo, type DemoRunner } from './lib/demo';
 import {
@@ -52,6 +52,16 @@ function getRecognitionCtor(): (new () => RecognitionLike) | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
+function cancelSpeech() {
+  try {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  } catch {
+    // 部分浏览器在无音频设备时会抛错，忽略即可
+  }
+}
+
 export default function ReadbackGame() {
   const [mode, setMode] = useState<Mode>('intro');
   const [logs, setLogs] = useState<LogItem[]>([]);
@@ -89,17 +99,23 @@ export default function ReadbackGame() {
       onEnd?.();
       return;
     }
-    const utter = new SpeechSynthesisUtterance(toSpoken(text));
-    utter.lang = 'zh-CN';
-    utter.rate = role === 0 ? 1.15 : 1.3;
-    utter.pitch = role === 0 ? 0.9 : 1.15;
-    const voices = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('zh'));
-    if (voices.length > role) utter.voice = voices[role];
-    const done = () => { utter.onend = null; utter.onerror = null; onEnd?.(); };
-    utter.onend = done;
-    utter.onerror = done;
-    if (modeRef.current === 'typing') speechSynthesis.cancel();
-    speechSynthesis.speak(utter);
+    try {
+      const spoken = toSpoken(text);
+      const utter = new SpeechSynthesisUtterance(spoken);
+      utter.lang = 'zh-CN';
+      utter.rate = role === 0 ? 1.15 : 1.3;
+      utter.pitch = role === 0 ? 0.9 : 1.15;
+      const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('zh'));
+      if (voices.length > role) utter.voice = voices[role];
+      const done = () => { utter.onend = null; utter.onerror = null; onEnd?.(); };
+      utter.onend = done;
+      utter.onerror = done;
+      if (modeRef.current === 'typing') cancelSpeech();
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // 朗读失败不影响文字日志与游戏推进，语音值班也不会被卡住
+      onEnd?.();
+    }
   }, []);
 
   const snapshot = useCallback((g: Shift) => {
@@ -130,7 +146,7 @@ export default function ReadbackGame() {
   const finishShift = useCallback((g: Shift) => {
     stopLoop();
     pausedRef.current = false;
-    speechSynthesis?.cancel();
+    cancelSpeech();
     recRef.current?.stop();
     setRadioState('idle');
     setEnded({
@@ -158,18 +174,22 @@ export default function ReadbackGame() {
       while (accRef.current >= 0.05) {
         accRef.current -= 0.05;
         changed = true;
-        if (demoRef.current) {
-          const out = demoRef.current.step(0.05);
-          if (out.tower) {
-            pushLog('me', out.tower);
-            speak(out.tower, 0);
+        try {
+          if (demoRef.current) {
+            const out = demoRef.current.step(0.05);
+            if (out.tower) {
+              pushLog('me', out.tower);
+              speak(out.tower, 0);
+            }
+            if (out.pilot) {
+              pushLog('pilot', out.pilot);
+              speak(out.pilot, 1);
+            }
+          } else {
+            tick(g, 0.05);
           }
-          if (out.pilot) {
-            pushLog('pilot', out.pilot);
-            speak(out.pilot, 1);
-          }
-        } else {
-          tick(g, 0.05);
+        } catch {
+          // 单步异常不中断整个班次
         }
         if (g.over) break;
       }
@@ -186,7 +206,7 @@ export default function ReadbackGame() {
   }, [finishShift, pushLog, snapshot, speak, syncEvents]);
 
   const beginMode = useCallback((next: Mode) => {
-    speechSynthesis?.cancel();
+    cancelSpeech();
     recRef.current?.stop();
     talkingRef.current = false;
     pausedRef.current = false;
@@ -201,24 +221,28 @@ export default function ReadbackGame() {
     setStatus('');
     setInput('');
 
-    if (next === 'show') {
-      const demo = createDemo();
-      demoRef.current = demo;
-      gameRef.current = demo.game;
-      setStatus('正在回放一班示范：留意飞行员复述里被悄悄改错的地方。');
-    } else {
-      demoRef.current = null;
-      gameRef.current = newShift((Math.random() * 2 ** 31) | 0);
-      if (next === 'voice') {
-        const ctor = getRecognitionCtor();
-        setStatus(ctor ? '无线电畅通：按住「按住说话」或空格键发令。' : '当前浏览器不支持语音识别，可切换打字练习。');
+    try {
+      if (next === 'show') {
+        const demo = createDemo();
+        demoRef.current = demo;
+        gameRef.current = demo.game;
+        setStatus('正在回放一班示范：留意飞行员复述里被悄悄改错的地方。');
+      } else {
+        demoRef.current = null;
+        gameRef.current = newShift((Math.random() * 2 ** 31) | 0);
+        if (next === 'voice') {
+          const ctor = getRecognitionCtor();
+          setStatus(ctor ? '无线电畅通：按住「按住说话」或空格键发令。' : '当前浏览器不支持语音识别，可切换打字练习。');
+        }
       }
+      snapshot(gameRef.current!);
+      syncEvents(gameRef.current!);
+      stopLoop();
+      rafRef.current = requestAnimationFrame(loop);
+      if (next === 'typing') setTimeout(() => inputRef.current?.focus(), 50);
+    } catch {
+      setStatus('启动班次时出现异常，请再点一次对应模式。');
     }
-    snapshot(gameRef.current!);
-    syncEvents(gameRef.current!);
-    stopLoop();
-    rafRef.current = requestAnimationFrame(loop);
-    if (next === 'typing') setTimeout(() => inputRef.current?.focus(), 50);
   }, [loop, snapshot, stopLoop, syncEvents]);
 
   const sendLine = useCallback(async (raw: string) => {
@@ -289,7 +313,7 @@ export default function ReadbackGame() {
     };
     recRef.current = rec;
     talkingRef.current = true;
-    speechSynthesis?.cancel();
+    cancelSpeech();
     setRadioState('talking');
     setStatus('正在发射…');
     try { rec.start(); } catch { talkingRef.current = false; setRadioState('idle'); }
@@ -301,18 +325,24 @@ export default function ReadbackGame() {
     recRef.current?.stop();
   }, []);
 
-  const handleVoice = useCallback(async () => {
-    setAuthorized(hasAuth());
-    if (!hasAuth()) {
-      await startAuth('/game/plant');
-      return;
-    }
+  // 语音值班完全免登录：识别与朗读均由浏览器本地能力完成
+  const handleVoice = useCallback(() => {
     beginMode('voice');
   }, [beginMode]);
 
+  // YOYO 小灶授权仅为可选增强（口语指令兜底解析），不授权也能玩全部模式
+  const handleConnect = useCallback(async () => {
+    if (hasAuth()) {
+      clearAuth();
+      setAuthorized(false);
+      return;
+    }
+    await startAuth('/game/plant');
+  }, []);
+
   const handleStop = useCallback(() => {
     if (modeRef.current === 'show') {
-      speechSynthesis?.cancel();
+      cancelSpeech();
       stopLoop();
       gameRef.current = null;
       demoRef.current = null;
@@ -337,7 +367,7 @@ export default function ReadbackGame() {
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(rafRef.current);
-      speechSynthesis?.cancel();
+      cancelSpeech();
     };
   }, []);
 
@@ -439,7 +469,7 @@ export default function ReadbackGame() {
         <aside className="rb-side">
           <div className="rb-head">
             <h1>复述塔台</h1>
-            <p>由 <a href={READBACK_CONFIG.brandUrl} target="_blank" rel="noreferrer">YOYO 小灶</a> 提供 AI 能力</p>
+            <p><a href={READBACK_CONFIG.brandUrl} target="_blank" rel="noreferrer">YOYO 小灶</a> · 免登录即玩</p>
           </div>
           <ol className="rb-log" ref={logRef} aria-live="polite">
             {logs.map((item, i) => (
@@ -507,14 +537,15 @@ export default function ReadbackGame() {
               <li>累计三次警告，本次值班结束。</li>
             </ul>
             <div className="rb-go">
-              <button type="button" className="rb-primary" onClick={handleVoice}>
-                {authorized ? '使用语音值班' : '登录并使用语音'}
-              </button>
+              <button type="button" className="rb-primary" onClick={handleVoice}>使用语音值班</button>
               <button type="button" onClick={() => beginMode('show')}>先观看一班</button>
               <button type="button" onClick={() => beginMode('typing')}>打字练习</button>
             </div>
             <p className="rb-fine">
-              语音由浏览器本地识别与朗读，AI 口语理解使用 <a href={READBACK_CONFIG.brandUrl} target="_blank" rel="noreferrer">YOYO 小灶</a> 的 GPT 模型与你的个人授权额度；观看与打字免费，无需账号。
+              无需登录、无需账号，三种玩法打开即玩。语音识别与飞行员复述由浏览器本地完成；
+              <button type="button" className="rb-link" onClick={handleConnect}>
+                {authorized ? '已连接 YOYO 小灶（点击断开）' : '可选：连接 YOYO 小灶以增强口语理解'}
+              </button>
             </p>
             <p className="rb-fine"><a href={READBACK_CONFIG.brandUrl} target="_blank" rel="noreferrer">Powered by YOYO 小灶</a></p>
           </div>
@@ -535,7 +566,7 @@ export default function ReadbackGame() {
             <div className="rb-go">
               <button type="button" className="rb-primary" onClick={() => {
                 if (mode === 'show') {
-                  speechSynthesis?.cancel();
+                  cancelSpeech();
                   gameRef.current = null;
                   demoRef.current = null;
                   modeRef.current = 'intro';
@@ -545,13 +576,13 @@ export default function ReadbackGame() {
                 } else if (mode === 'typing') {
                   beginMode('typing');
                 } else {
-                  void handleVoice();
+                  handleVoice();
                 }
               }}>
                 {mode === 'show' ? '现在你来试' : '再来一班'}
               </button>
               <button type="button" onClick={() => {
-                speechSynthesis?.cancel();
+                cancelSpeech();
                 gameRef.current = null;
                 demoRef.current = null;
                 modeRef.current = 'intro';

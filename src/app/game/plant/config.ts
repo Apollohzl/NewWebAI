@@ -3,7 +3,7 @@ export const READBACK_CONFIG = {
   brand: 'YOYO 小灶',
   brandUrl: 'https://zao1.yoyoz.xyz',
   authOrigin: 'https://api.yoyoz.xyz',
-  clientId: 'ys_60b1eb9472b2d4ea8d0ffc55eccca60e133534e569261399',
+  clientId: 'yoyo-app-294a75e9369eba5fa90cf499',
   redirectUri: 'https://hzliflow.ken520.top/game/plant/callback',
   homePath: '/game/plant',
   scope: 'usage',

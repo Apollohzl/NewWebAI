@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
+import { AI_GATEWAY_BASE } from '@/lib/ai-gateway';
+import { getSharedAiKey } from '@/lib/ai-keys';
 
 export async function POST(request: Request) {
   try {
-    const apiKey = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
+    const apiKey = (await getSharedAiKey()) || '';
     const requestBody = await request.json();
 
     const { prompt, model, width, height, duration, seed, audio, ...rest } = requestBody;
@@ -26,7 +28,7 @@ export async function POST(request: Request) {
       params.set('image', requestBody.image);
     }
 
-    const response = await fetch(`https://gen.pollinations.ai/video/${encodeURIComponent(prompt)}?${params.toString()}`, {
+    const response = await fetch(`${AI_GATEWAY_BASE}/video/${encodeURIComponent(prompt)}?${params.toString()}`, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${apiKey}`

@@ -155,7 +155,7 @@ export default function VpetHome() {
     return (
       <div className="space-y-6">
         <section className="rounded-lg border border-gray-200 bg-white p-4">
-          <h1 className="text-lg font-medium">已连接 Pollinations</h1>
+          <h1 className="text-lg font-medium">已连接 AI 服务</h1>
           <p className="mt-1 text-sm text-gray-500">
             Key: {maskKey(key)}{' '}
             {balance !== null && <span className="text-green-600">· 余额: {balance}</span>}
@@ -210,7 +210,7 @@ export default function VpetHome() {
     <div className="mx-auto max-w-md space-y-4 pt-8">
       <h1 className="text-xl font-medium">授权登录</h1>
       <p className="text-sm text-gray-500">
-        用你的 Pollinations 账户授权登录，AI 调用费用从你自己的余额扣除。密钥只存在你的浏览器本地，不上传任何数据库。
+        用你的 AI 服务账户授权登录，AI 调用费用从你自己的余额扣除。密钥只存在你的浏览器本地，不上传任何数据库。
       </p>
 
       {/* OAuth 主入口 */}
@@ -218,7 +218,7 @@ export default function VpetHome() {
         onClick={() => startAuthorize()}
         className="w-full rounded bg-blue-600 px-3 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
       >
-        用 Pollinations 授权登录
+        用 AI 服务授权登录
       </button>
       {err && <p className="text-sm text-red-600">{err}</p>}
 
@@ -247,8 +247,8 @@ export default function VpetHome() {
       <div className="rounded border border-gray-200 bg-gray-50 p-3 text-xs text-gray-500">
         <p className="font-medium text-gray-600">两种登录方式</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-4">
-          <li>授权登录：跳转 Pollinations → GitHub 登录 → 自动拿到限权密钥，最省事。</li>
-          <li>手动粘贴：去 enter.pollinations.ai → Keys → 新建，复制 sk_ 开头密钥。</li>
+          <li>授权登录：跳转 AI 服务授权页 → GitHub 登录 → 自动拿到限权密钥，最省事。</li>
+          <li>手动粘贴：去 AI 服务控制台 → Keys → 新建，复制 sk_ 开头密钥。</li>
         </ul>
         <p className="mt-2 text-gray-400">所有请求由后端用你的密钥调用官方 API，费用从你自己的余额扣除。</p>
       </div>

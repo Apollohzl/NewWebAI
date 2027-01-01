@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
+import { AI_GATEWAY_BASE } from '@/lib/ai-gateway';
+import { getSharedAiKey } from '@/lib/ai-keys';
 
-const API_KEY = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
-const BASE_URL = 'https://gen.pollinations.ai';
+const BASE_URL = AI_GATEWAY_BASE;
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -26,11 +27,11 @@ export async function GET(request: NextRequest) {
     
     // 如果有sessionId，可以在这里添加会话历史（实际应用中需要从数据库获取）
     
-    // 调用Pollinations AI API
+    // 调用 AI 服务接口
     const response = await fetch(`${BASE_URL}/v1/chat/completions`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${API_KEY}`,
+        'Authorization': `Bearer ${(await getSharedAiKey()) || ''}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
@@ -99,11 +100,11 @@ export async function POST(request: NextRequest) {
       ];
     }
     
-    // 调用Pollinations AI API
+    // 调用 AI 服务接口
     const response = await fetch(`${BASE_URL}/v1/chat/completions`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${API_KEY}`,
+        'Authorization': `Bearer ${(await getSharedAiKey()) || ''}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({

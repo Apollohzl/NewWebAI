@@ -1,6 +1,6 @@
 // vpet 模型列表：用用户 Key 拉取官方 text/image/audio 模型 + 静态视频模型
 import { NextRequest } from 'next/server';
-import { POLLINATIONS_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
+import { AI_UPSTREAM_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
 import { videoModels } from '@/config/videoModels';
 
 export async function GET(request: NextRequest) {
@@ -9,11 +9,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const [textRes, imageRes, audioRes] = await Promise.all([
-      fetch(`${POLLINATIONS_BASE}/text/models`, {
+      fetch(`${AI_UPSTREAM_BASE}/text/models`, {
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       }),
-      fetch(`${POLLINATIONS_BASE}/image/models?key=${encodeURIComponent(apiKey)}`),
-      fetch(`${POLLINATIONS_BASE}/audio/models`, {
+      fetch(`${AI_UPSTREAM_BASE}/image/models?key=${encodeURIComponent(apiKey)}`),
+      fetch(`${AI_UPSTREAM_BASE}/audio/models`, {
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       }),
     ]);

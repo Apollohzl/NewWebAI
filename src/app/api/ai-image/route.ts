@@ -1,8 +1,9 @@
 import { NextRequest } from 'next/server';
 import { translateToEnglish } from '@/services/translate';
+import { AI_GATEWAY_BASE } from '@/lib/ai-gateway';
+import { getSharedAiKey } from '@/lib/ai-keys';
 
-const API_KEY = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
-const BASE_URL = 'https://gen.pollinations.ai';
+const BASE_URL = AI_GATEWAY_BASE;
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
     const translatedPrompt = await translateToEnglish(prompt);
     
     // 构建图像生成URL
-    let imageUrl = `${BASE_URL}/image/${encodeURIComponent(translatedPrompt)}?key=${API_KEY}&model=${model}&width=${width}&height=${height}&enhance=${enhance}&negative_prompt=${encodeURIComponent(negative_prompt)}&safe=${safe}&quality=${quality}&transparent=${transparent}`;
+    let imageUrl = `${BASE_URL}/image/${encodeURIComponent(translatedPrompt)}?key=${(await getSharedAiKey()) || ''}&model=${model}&width=${width}&height=${height}&enhance=${enhance}&negative_prompt=${encodeURIComponent(negative_prompt)}&safe=${safe}&quality=${quality}&transparent=${transparent}`;
     
     if (seed) {
       imageUrl += `&seed=${seed}`;
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
     }
     imageUrl += `&audio=${audio}`;
     
-    // 调用Pollinations AI生成图像
+    // 调用 AI 服务生成图像
     const response = await fetch(imageUrl);
     
     if (!response.ok) {
@@ -131,7 +132,7 @@ export async function POST(request: NextRequest) {
     const translatedNegativePrompt = negative_prompt ? await translateToEnglish(negative_prompt) : 'worst quality, blurry';
     
     // 构建图像生成URL
-    let imageUrl = `${BASE_URL}/image/${encodeURIComponent(translatedPrompt)}?model=${model}&width=${width}&height=${height}&enhance=${enhance}&negative_prompt=${encodeURIComponent(translatedNegativePrompt)}&safe=${safe}&quality=${quality}&transparent=${transparent}&key=${API_KEY}`;
+    let imageUrl = `${BASE_URL}/image/${encodeURIComponent(translatedPrompt)}?model=${model}&width=${width}&height=${height}&enhance=${enhance}&negative_prompt=${encodeURIComponent(translatedNegativePrompt)}&safe=${safe}&quality=${quality}&transparent=${transparent}&key=${(await getSharedAiKey()) || ''}`;
     if (seed) {
       imageUrl += `&seed=${seed}`;
     }
@@ -149,7 +150,7 @@ export async function POST(request: NextRequest) {
     }
     imageUrl += `&audio=${audio}`;
     
-    // 调用Pollinations AI生成图像
+    // 调用 AI 服务生成图像
     const response = await fetch(imageUrl);
     
     if (!response.ok) {

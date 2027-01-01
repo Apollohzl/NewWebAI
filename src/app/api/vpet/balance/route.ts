@@ -1,13 +1,13 @@
 // vpet 余额：用用户 Key 查官方账户余额
 import { NextRequest } from 'next/server';
-import { POLLINATIONS_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
+import { AI_UPSTREAM_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
 
 export async function GET(request: NextRequest) {
   const apiKey = getUserKey(request);
   if (!apiKey) return missingKeyResponse();
 
   try {
-    const response = await fetch(`${POLLINATIONS_BASE}/account/balance`, {
+    const response = await fetch(`${AI_UPSTREAM_BASE}/account/balance`, {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',

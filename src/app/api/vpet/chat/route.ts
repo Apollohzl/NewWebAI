@@ -1,6 +1,6 @@
 // vpet 对话：用用户 Key 调官方 /v1/chat/completions，支持流式
 import { NextRequest } from 'next/server';
-import { POLLINATIONS_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
+import { AI_UPSTREAM_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
 
 export async function POST(request: NextRequest) {
   const apiKey = getUserKey(request);
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const response = await fetch(`${POLLINATIONS_BASE}/v1/chat/completions`, {
+    const response = await fetch(`${AI_UPSTREAM_BASE}/v1/chat/completions`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,

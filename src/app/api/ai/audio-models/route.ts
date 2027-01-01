@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
+import { AI_GATEWAY_BASE } from '@/lib/ai-gateway';
 
-const BASE_URL = 'https://gen.pollinations.ai';
+const BASE_URL = AI_GATEWAY_BASE;
 
 export async function GET(request: NextRequest) {
   try {

@@ -266,7 +266,7 @@ export default function AIDrawPage() {
                 rows={4}
               />
               <p className="text-xs text-gray-500 mt-1">
-                由https://enter.pollinations.ai/提供服务
+                由 AI 服务网关提供支持
               </p>
             </div>
 

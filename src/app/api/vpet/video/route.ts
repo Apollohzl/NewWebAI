@@ -1,7 +1,7 @@
 // vpet 视频：用用户 Key 调官方 /video/{prompt}
 import { NextRequest } from 'next/server';
 import { translateToEnglish } from '@/services/translate';
-import { POLLINATIONS_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
+import { AI_UPSTREAM_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
 
 export async function POST(request: NextRequest) {
   const apiKey = getUserKey(request);
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     if (audio) params.set('audio', 'true');
     if (image) params.set('image', image);
 
-    const url = `${POLLINATIONS_BASE}/video/${encodeURIComponent(translatedPrompt)}?${params.toString()}`;
+    const url = `${AI_UPSTREAM_BASE}/video/${encodeURIComponent(translatedPrompt)}?${params.toString()}`;
     const response = await fetch(url, {
       method: 'GET',
       headers: { Authorization: `Bearer ${apiKey}` },

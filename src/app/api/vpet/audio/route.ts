@@ -1,6 +1,6 @@
 // vpet 音频：用用户 Key 调官方 /audio/{prompt}（TTS / 音乐生成）
 import { NextRequest } from 'next/server';
-import { POLLINATIONS_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
+import { AI_UPSTREAM_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
 
 const TTS_MODELS = ['elevenlabs', 'qwen-tts', 'qwen-tts-instruct'];
 const MUSIC_MODELS = ['elevenmusic', 'acestep'];
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
       if (style) params.set('style', style);
     }
 
-    const audioUrl = `${POLLINATIONS_BASE}/audio/${encodeURIComponent(prompt)}?${params.toString()}`;
+    const audioUrl = `${AI_UPSTREAM_BASE}/audio/${encodeURIComponent(prompt)}?${params.toString()}`;
     const response = await fetch(audioUrl);
 
     if (!response.ok) {

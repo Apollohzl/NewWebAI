@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
+import { AI_GATEWAY_BASE } from '@/lib/ai-gateway';
+import { getSharedAiKey } from '@/lib/ai-keys';
 
 export async function POST(request: Request) {
   try {
-    const apiKey = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
+    const apiKey = (await getSharedAiKey()) || '';
     const requestBody = await request.json();
 
-    const response = await fetch('https://gen.pollinations.ai/v1/images/generations', {
+    const response = await fetch(`${AI_GATEWAY_BASE}/v1/images/generations`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
+import { AI_GATEWAY_BASE } from '@/lib/ai-gateway';
+import { getSharedAiKey } from '@/lib/ai-keys';
 
-const API_KEY = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
-const BASE_URL = 'https://gen.pollinations.ai';
+const BASE_URL = AI_GATEWAY_BASE;
 
 // TTS 模型
 const TTS_MODELS = ['elevenlabs', 'qwen-tts', 'qwen-tts-instruct'];
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
       }
 
       // 构建 TTS URL
-      let audioUrl = `${BASE_URL}/audio/${encodeURIComponent(text)}?key=${API_KEY}&model=${model}`;
+      let audioUrl = `${BASE_URL}/audio/${encodeURIComponent(text)}?key=${(await getSharedAiKey()) || ''}&model=${model}`;
       
       if (voice) audioUrl += `&voice=${voice}`;
       if (speed) audioUrl += `&speed=${speed}`;
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
       if (temperature) audioUrl += `&temperature=${temperature}`;
       if (seed) audioUrl += `&seed=${seed}`;
 
-      // 调用 Pollinations AI 生成音频
+      // 调用 AI 服务生成音频
       const response = await fetch(audioUrl);
 
       if (!response.ok) {
@@ -94,13 +95,13 @@ export async function GET(request: NextRequest) {
       const prompt = (text || input) || '';
 
       // 构建音乐生成 URL
-      let audioUrl = `${BASE_URL}/audio/${encodeURIComponent(prompt)}?key=${API_KEY}&model=${model}`;
+      let audioUrl = `${BASE_URL}/audio/${encodeURIComponent(prompt)}?key=${(await getSharedAiKey()) || ''}&model=${model}`;
       
       if (duration) audioUrl += `&duration=${duration}`;
       if (seed) audioUrl += `&seed=${seed}`;
       if (temperature) audioUrl += `&temperature=${temperature}`;
 
-      // 调用 Pollinations AI 生成音乐
+      // 调用 AI 服务生成音乐
       const response = await fetch(audioUrl);
 
       if (!response.ok) {
@@ -200,7 +201,7 @@ export async function POST(request: NextRequest) {
       const format = response_format || output_format || 'mp3';
 
       // 构建 TTS URL
-      let audioUrl = `${BASE_URL}/audio/${encodeURIComponent(prompt)}?key=${API_KEY}&model=${model}`;
+      let audioUrl = `${BASE_URL}/audio/${encodeURIComponent(prompt)}?key=${(await getSharedAiKey()) || ''}&model=${model}`;
       
       if (selectedVoice) audioUrl += `&voice=${selectedVoice}`;
       if (speed) audioUrl += `&speed=${speed}`;
@@ -212,7 +213,7 @@ export async function POST(request: NextRequest) {
       if (style) audioUrl += `&style=${style}`;
       if (use_speaker_boost !== undefined) audioUrl += `&use_speaker_boost=${use_speaker_boost}`;
 
-      // 调用 Pollinations AI 生成音频
+      // 调用 AI 服务生成音频
       const response = await fetch(audioUrl);
 
       if (!response.ok) {
@@ -263,14 +264,14 @@ export async function POST(request: NextRequest) {
       }
 
       // 构建音乐生成 URL
-      let audioUrl = `${BASE_URL}/audio/${encodeURIComponent(prompt)}?key=${API_KEY}&model=${model}`;
+      let audioUrl = `${BASE_URL}/audio/${encodeURIComponent(prompt)}?key=${(await getSharedAiKey()) || ''}&model=${model}`;
       
       if (duration) audioUrl += `&duration=${duration}`;
       if (seed) audioUrl += `&seed=${seed}`;
       if (temperature) audioUrl += `&temperature=${temperature}`;
       if (style) audioUrl += `&style=${encodeURIComponent(style)}`;
 
-      // 调用 Pollinations AI 生成音乐
+      // 调用 AI 服务生成音乐
       const response = await fetch(audioUrl);
 
       if (!response.ok) {
@@ -336,7 +337,7 @@ export async function POST(request: NextRequest) {
         const response = await fetch(sttUrl, {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${API_KEY}`
+            'Authorization': `Bearer ${(await getSharedAiKey()) || ''}`
           },
           body: formData
         });

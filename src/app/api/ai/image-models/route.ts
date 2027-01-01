@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { AI_GATEWAY_BASE } from '@/lib/ai-gateway';
+import { getSharedAiKey } from '@/lib/ai-keys';
 
-const API_KEY = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
-const BASE_URL = 'https://gen.pollinations.ai';
+const BASE_URL = AI_GATEWAY_BASE;
 
 export async function GET() {
   try {
     // 获取可用的图像模型
-    const response = await fetch(`${BASE_URL}/image/models?key=${API_KEY}`);
+    const response = await fetch(`${BASE_URL}/image/models?key=${(await getSharedAiKey()) || ''}`);
     
     if (!response.ok) {
       const errorText = await response.text();

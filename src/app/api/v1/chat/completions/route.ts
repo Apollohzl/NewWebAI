@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
+import { AI_GATEWAY_BASE } from '@/lib/ai-gateway';
+import { getSharedAiKey } from '@/lib/ai-keys';
 
-const API_KEY = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
-const BASE_URL = 'https://gen.pollinations.ai';
+const BASE_URL = AI_GATEWAY_BASE;
 
 function convertMessageFormat(message: any): any {
   const result: any = {};
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
 
     // 从请求体中提取 API_Key 参数，如果存在且不为空则使用，否则使用默认值
-    const apiKey = body.API_Key && body.API_Key.trim() !== '' ? body.API_Key : API_KEY;
+    const apiKey = body.API_Key && body.API_Key.trim() !== '' ? body.API_Key : ((await getSharedAiKey()) || '');
 
     // 如果 body 中包含 API_Key 参数，在转发前删除它，避免传递给上游 API
     if (body.API_Key !== undefined) {
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
       body.tools = body.tools.map(convertToolFormat);
     }
 
-    // 构建请求到 Pollinations API
+    // 构建请求到 AI 服务网关
     const response = await fetch(`${BASE_URL}/v1/chat/completions`, {
       method: 'POST',
       headers: {

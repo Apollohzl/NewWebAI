@@ -1,7 +1,7 @@
 // vpet 绘画：用用户 Key 调官方 /image/{prompt}，自动翻译中文提示词
 import { NextRequest } from 'next/server';
 import { translateToEnglish } from '@/services/translate';
-import { POLLINATIONS_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
+import { AI_UPSTREAM_BASE, getUserKey, missingKeyResponse } from '@/lib/vpet/server';
 
 export async function POST(request: NextRequest) {
   const apiKey = getUserKey(request);
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     params.set('nologo', String(nologo));
     if (seed !== undefined && seed !== null && seed !== -1) params.set('seed', String(seed));
 
-    const imageUrl = `${POLLINATIONS_BASE}/image/${encodeURIComponent(translatedPrompt)}?${params.toString()}`;
+    const imageUrl = `${AI_UPSTREAM_BASE}/image/${encodeURIComponent(translatedPrompt)}?${params.toString()}`;
     const response = await fetch(imageUrl);
 
     if (!response.ok) {

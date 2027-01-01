@@ -683,6 +683,361 @@ const Footer = () => {
   );
 };
 
+// =====================================================
+// OpenAI 兼容图像 API 调用示例（从官方接口文档提取并对接本站端点）
+// =====================================================
+const API_ORIGIN = 'https://hzliflow.ken520.top';
+
+const CURL_GENERATIONS = String.raw`curl ${API_ORIGIN}/api/v1/images/generations \
+  --request POST \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --data '{
+    "prompt": "A lighthouse at dawn, cinematic lighting",
+    "model": "black-forest-labs/flux.1-schnell",
+    "n": 1,
+    "size": "1024x1024",
+    "aspect_ratio": "16:9",
+    "quality": "medium",
+    "output_format": "png",
+    "frame_count": 2,
+    "frame_duration_ms": 20,
+    "background": "auto",
+    "seed": -1,
+    "response_format": "url",
+    "user": "user-123",
+    "image": "",
+    "reference_images": null,
+    "reference_videos": null,
+    "reference_audios": null,
+    "task_type": null,
+    "resolution": "1k",
+    "safe": ""
+  }'`;
+
+const JS_GENERATIONS = String.raw`const res = await fetch("${API_ORIGIN}/api/v1/images/generations", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: "Bearer YOUR_API_KEY"
+  },
+  body: JSON.stringify({
+    prompt: "A lighthouse at dawn, cinematic lighting",
+    model: "black-forest-labs/flux.1-schnell",
+    n: 1,
+    size: "1024x1024",
+    quality: "medium",
+    output_format: "png",
+    response_format: "url"
+  })
+});
+const data = await res.json();
+console.log(data.data[0].url);`;
+
+const CURL_EDITS = String.raw`# 方式一：JSON（参考图使用公开 URL，也支持 [{"image_url": "..."}]）
+curl ${API_ORIGIN}/api/v1/images/edits \
+  --request POST \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --data '{
+    "prompt": "Turn this sketch into a watercolor painting",
+    "image": "https://your-cdn.example.com/source.png",
+    "model": "openai/gpt-image-1-mini",
+    "n": 1,
+    "size": "1024x1024",
+    "quality": "medium",
+    "output_format": "png",
+    "frame_count": 2,
+    "frame_duration_ms": 20,
+    "background": "auto",
+    "seed": -1,
+    "response_format": "url",
+    "resolution": "1k",
+    "safe": ""
+  }'
+
+# 方式二：multipart/form-data（直接上传本地图片文件）
+curl ${API_ORIGIN}/api/v1/images/edits \
+  --request POST \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --form 'prompt="Turn this sketch into a watercolor painting"' \
+  --form 'model="openai/gpt-image-1-mini"' \
+  --form 'response_format="url"' \
+  --form 'image=@"./source.png"'`;
+
+const JS_EDITS = String.raw`const form = new FormData();
+form.append("prompt", "Turn this sketch into a watercolor painting");
+form.append("model", "openai/gpt-image-1-mini");
+form.append("response_format", "url");
+form.append("image", fileInput.files[0]); // 本地文件
+// 也可用公开图片 URL：form.append("image", "https://your-cdn.example.com/source.png");
+
+const res = await fetch("${API_ORIGIN}/api/v1/images/edits", {
+  method: "POST",
+  headers: { Authorization: "Bearer YOUR_API_KEY" },
+  body: form
+});
+const data = await res.json();
+console.log(data.data[0].url);`;
+
+const CURL_UPLOAD = String.raw`# 方式一：multipart/form-data，字段 file
+curl -X POST "${API_ORIGIN}/api/v1/upload" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -F "file=@./reference.png"
+
+# 方式二：application/json，base64 数据
+curl -X POST "${API_ORIGIN}/api/v1/upload" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "data": "data:image/png;base64,iVBORw0KGgo...",
+    "contentType": "image/png",
+    "name": "reference.png"
+  }'
+
+# 成功响应
+# {
+#   "id": "...",
+#   "url": "https://.../reference.png",
+#   "contentType": "image/png",
+#   "size": 12345,
+#   "expiresAt": "2027-02-01T00:00:00.000Z"
+# }`;
+
+const JS_UPLOAD = String.raw`const origin = "${API_ORIGIN}";
+
+// 1. 上传图片，拿到公开 URL
+const form = new FormData();
+form.append("file", fileInput.files[0]);
+const up = await fetch(origin + "/api/v1/upload", {
+  method: "POST",
+  headers: { Authorization: "Bearer YOUR_API_KEY" },
+  body: form
+});
+const { url } = await up.json();
+
+// 2. 把上传得到的 url 作为参考图传给生图模型
+const gen = await fetch(origin + "/api/v1/images/generations", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: "Bearer YOUR_API_KEY"
+  },
+  body: JSON.stringify({
+    prompt: "Keep the subject, change the background to a sunset beach",
+    model: "black-forest-labs/flux.1-schnell",
+    image: url,
+    response_format: "url"
+  })
+});
+console.log((await gen.json()).data[0].url);`;
+
+const API_EXAMPLES = [
+  {
+    key: 'generations',
+    label: '生成图片',
+    method: 'POST',
+    path: '/api/v1/images/generations',
+    summary: '文生图接口，参数与 OpenAI 图像生成规范兼容，请求头、请求体、状态码与响应体原样透传。',
+    curl: CURL_GENERATIONS,
+    js: JS_GENERATIONS,
+    params: [
+      ['prompt', 'string', '必填', '图像描述文本，最长 32000 字符'],
+      ['model', 'string', 'flux.1-schnell', '模型 ID，支持逗号分隔的最多 4 个同类别模型按顺序回退'],
+      ['n', 'integer', '1', '生成数量，当前最大 1'],
+      ['size', 'string', '1024x1024', '宽x高，或 auto 使用模型默认尺寸'],
+      ['aspect_ratio', 'string', '-', '宽高比，如 16:9；size 省略或默认时生效'],
+      ['quality', 'string', 'medium', 'low / medium / high / hd / auto'],
+      ['output_format', 'string', '-', 'png / webp / gif；GIF 需配合 frame_count 与 frame_duration_ms'],
+      ['frame_count', 'integer', '-', 'GIF 帧数，2–16'],
+      ['frame_duration_ms', 'integer', '-', 'GIF 每帧毫秒数，20–2000，总时长不超过 10 秒'],
+      ['background', 'string', '-', 'auto / opaque / transparent'],
+      ['seed', 'integer', '-', '可复现种子，-1 不是随机种子；相同请求会命中缓存'],
+      ['response_format', 'string', 'b64_json', 'url 返回存储文件 URL；b64_json 返回 Base64 数据'],
+      ['image', 'string | array', '-', '参考图 URL，可用 | 或 , 分隔多个；由上传接口获取'],
+      ['resolution', 'string', '-', '1k / 2k / 4k 等分辨率档位'],
+      ['safe', 'string | boolean', '-', 'privacy,secrets,sexual,violence,shield,true,nsfw'],
+      ['user', 'string', '-', '终端用户标识，用于滥用追踪'],
+    ],
+  },
+  {
+    key: 'edits',
+    label: '编辑图片',
+    method: 'POST',
+    path: '/api/v1/images/edits',
+    summary: '图生图 / 图片编辑接口，支持 JSON 图片 URL 与 multipart/form-data 文件上传，请求与响应全量透传。',
+    curl: CURL_EDITS,
+    js: JS_EDITS,
+    params: [
+      ['prompt', 'string', '必填', '对期望编辑结果的文字描述'],
+      ['image', 'string | array | file', '必填', '源图 URL、{image_url} 数组或 multipart 文件字段；可重复传 image[]'],
+      ['model', 'string', 'gpt-image-1-mini', '需支持 image 输入模态的图片模型'],
+      ['n', 'integer', '1', '生成数量，当前最大 1'],
+      ['size', 'string', '-', 'WIDTHxHEIGHT 或 auto'],
+      ['quality', 'string', 'medium', 'standard / hd / low / medium / high / auto'],
+      ['output_format', 'string', '-', 'png / webp / gif'],
+      ['background', 'string', '-', 'auto / opaque / transparent'],
+      ['seed', 'integer', '-', '可复现种子'],
+      ['response_format', 'string', 'b64_json', 'url 或 b64_json'],
+      ['resolution', 'string', '-', '分辨率档位，如 1k / 2k'],
+      ['safe', 'string | boolean', '-', '安全检测开关'],
+    ],
+  },
+  {
+    key: 'upload',
+    label: '上传转 URL',
+    method: 'POST',
+    path: '/api/v1/upload',
+    summary: '媒体存储上传接口，支持 multipart 文件、Base64 JSON 与原始二进制流，返回可直接用于生图参考的公开 URL。',
+    curl: CURL_UPLOAD,
+    js: JS_UPLOAD,
+    params: [
+      ['file', 'binary', 'multipart 必填', '上传文件字段，单文件最大 400 MiB'],
+      ['data', 'string', 'JSON 必填', 'Base64 文件字节，可带 data: 前缀，解码后最大 25 MiB'],
+      ['contentType', 'string', '-', 'JSON 上传时的 MIME 类型，默认 application/octet-stream'],
+      ['name', 'string', '-', '下载时使用的文件名'],
+      ['id', 'string', '-', '可选自定义文件 ID，区分大小写，最长 128 字符'],
+      ['tags', 'string | array', '-', '逗号分隔或字符串数组，发布到公共图库'],
+      ['safe', 'string', '-', 'privacy 等安全选项，可剥离图片元数据'],
+    ],
+  },
+] as const;
+
+const ApiCodeShowcase = () => {
+  const [activeTab, setActiveTab] = useState<'generations' | 'edits' | 'upload'>('generations');
+  const [lang, setLang] = useState<'curl' | 'javascript'>('curl');
+  const [copied, setCopied] = useState(false);
+
+  const current = API_EXAMPLES.find((item) => item.key === activeTab) || API_EXAMPLES[0];
+  const code = lang === 'curl' ? current.curl : current.js;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <section id="api-examples" className="py-24 relative">
+      <div className="container mx-auto px-4 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-14"
+        >
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
+            <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+              OpenAI 兼容图像 API
+            </span>
+          </h2>
+          <p className="text-gray-400 text-lg max-w-3xl mx-auto">
+            请求头、查询参数与请求体原样转发，响应状态码、响应头与返回内容不改变直接回传；上传图片获得 URL 后即可作为参考图传入生图模型
+          </p>
+        </motion.div>
+
+        <div className="max-w-5xl mx-auto rounded-3xl border border-purple-500/20 bg-gray-900/70 overflow-hidden">
+          {/* 端点切换 */}
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 pt-5 border-b border-gray-800">
+            <div className="flex flex-wrap gap-2">
+              {API_EXAMPLES.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setActiveTab(item.key)}
+                  className={`px-4 py-2 rounded-t-xl text-sm font-medium transition-colors ${
+                    activeTab === item.key
+                      ? 'bg-purple-600 text-white'
+                      : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 pb-3">
+              {(['curl', 'javascript'] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setLang(item)}
+                  className={`px-3 py-1 rounded-lg text-xs font-mono transition-colors ${
+                    lang === item
+                      ? 'bg-pink-600/80 text-white'
+                      : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                  }`}
+                >
+                  {item === 'curl' ? 'cURL' : 'JavaScript'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 端点说明 */}
+          <div className="px-4 sm:px-6 py-4 border-b border-gray-800/80 flex flex-wrap items-center gap-3">
+            <span className="px-2.5 py-1 rounded bg-green-500/15 text-green-400 text-xs font-bold font-mono">
+              {current.method}
+            </span>
+            <code className="text-sm sm:text-base text-purple-300 font-mono break-all">
+              {current.path}
+            </code>
+            <span className="w-full text-sm text-gray-400">{current.summary}</span>
+          </div>
+
+          {/* 代码块 */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="absolute top-4 right-4 px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs text-gray-200 border border-gray-700 transition-colors"
+            >
+              {copied ? '已复制' : '复制代码'}
+            </button>
+            <pre className="p-4 sm:p-6 overflow-x-auto text-xs sm:text-sm leading-relaxed text-gray-200 bg-gray-950/60">
+              <code className="font-mono whitespace-pre">{code}</code>
+            </pre>
+          </div>
+
+          {/* 参数速查 */}
+          <div className="px-4 sm:px-6 pb-6">
+            <h3 className="text-sm font-semibold text-white mb-3">核心参数速查</h3>
+            <div className="overflow-x-auto rounded-xl border border-gray-800">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-gray-800/70 text-gray-300">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">参数</th>
+                    <th className="px-4 py-2.5 font-medium">类型</th>
+                    <th className="px-4 py-2.5 font-medium">默认 / 要求</th>
+                    <th className="px-4 py-2.5 font-medium">说明</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-800 text-gray-400">
+                  {current.params.map(([name, type, def, desc]) => (
+                    <tr key={name} className="hover:bg-gray-800/30">
+                      <td className="px-4 py-2 font-mono text-purple-300 whitespace-nowrap">{name}</td>
+                      <td className="px-4 py-2 font-mono whitespace-nowrap">{type}</td>
+                      <td className="px-4 py-2 whitespace-nowrap">{def}</td>
+                      <td className="px-4 py-2">{desc}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs text-gray-500">
+              鉴权：支持 Authorization: Bearer YOUR_API_KEY 或 ?key=；未携带时服务端自动使用已配置的默认密钥，携带时原样转发。
+              响应状态码、响应头与响应体完全保持原样，包含 Link 与 X-Image-Dimensions 响应头；具体可用模型与计费取决于密钥权限。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
 // 主首页组件
 export default function Home() {
   return (
@@ -696,6 +1051,7 @@ export default function Home() {
         </div>
         <Features />
         <Products />
+        <ApiCodeShowcase />
         <FinalCTA />
         <div className="container mx-auto px-4 lg:px-8 py-8">
           <AdComponent placementId="home_footer" />

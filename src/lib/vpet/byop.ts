@@ -1,14 +1,15 @@
 // vpet BYOP (Bring Your Own Pollen) OAuth —— Fragment Flow
-// 用户经 Pollinations 授权拿到限权 sk_，自动存浏览器，无需手动粘贴密钥
-// 官方文档：https://github.com/pollinations/pollinations/blob/main/BRING_YOUR_OWN_POLLEN.md
+// 用户经授权拿到限权 sk_，自动存浏览器，无需手动粘贴密钥
 
 'use client';
 
+import { AI_ACCOUNT_BASE } from '@/lib/ai-gateway';
+
 // publishable App Key，作为 OAuth client_id。可安全暴露在前端。
-export const POLLINATIONS_APP_KEY = 'pk_DLTGCv4DSAzFHLZ7';
+export const AI_GATEWAY_APP_KEY = 'pk_DLTGCv4DSAzFHLZ7';
 
 // 授权端点
-const AUTHORIZE_ENDPOINT = 'https://enter.pollinations.ai/authorize';
+const AUTHORIZE_ENDPOINT = `${AI_ACCOUNT_BASE}/authorize`;
 
 // sessionStorage key 暂存 state 防 CSRF
 const STATE_STORAGE = 'vpet_oauth_state';
@@ -35,7 +36,7 @@ export function randomState(): string {
 export function buildAuthorizeUrl(redirectUri: string, opts: AuthorizeOptions = {}): string {
   const params = new URLSearchParams({
     redirect_uri: redirectUri,
-    client_id: POLLINATIONS_APP_KEY,
+    client_id: AI_GATEWAY_APP_KEY,
     scope: opts.scope ?? 'usage',
   });
   if (opts.state) params.set('state', opts.state);
@@ -64,7 +65,7 @@ export function parseFragment(hash: string): FragmentResult {
 }
 
 /**
- * 发起授权：生成 state 存 sessionStorage，重定向到 Pollinations 授权页
+ * 发起授权：生成 state 存 sessionStorage，重定向到 AI 服务授权页
  * redirectUri 默认为当前 origin + /vpet，必须与 App Key 上登记的 Redirect URI 完全一致
  */
 export function startAuthorize(redirectUri?: string, opts: AuthorizeOptions = {}) {
@@ -86,10 +87,10 @@ export function verifyState(state?: string): boolean {
 // ============================================================
 // 桌面端桥接（Desktop Bridge）
 // 桌面端用「授权码 + PKCE」流程，redirect_uri 仍指向网站 /vpet。
-// Pollinations 回跳时带 ?code=...&state=...（查询串，非 fragment），
+// 授权平台回跳时带 ?code=...&state=...（查询串，非 fragment），
 // 网站回调页检测到 code 后，构造深链 newwebai://auth?code=...&state=...
 // 转发回桌面端；桌面端用本地持有的 PKCE code_verifier 去
-// https://enter.pollinations.ai/api/oauth/token 换取 sk_ 令牌。
+// 用授权码向令牌端点换取 sk_ 令牌。
 // 长效 sk_ 永不经过 URL / 深链，安全性最高。
 // ============================================================
 

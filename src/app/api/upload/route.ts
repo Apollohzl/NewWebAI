@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { AI_MEDIA_BASE } from '@/lib/ai-gateway';
+import { getSharedAiKey } from '@/lib/ai-keys';
 
-const POLLINATIONS_MEDIA_URL = 'https://media.pollinations.ai';
-const API_KEY = 'sk_lP8NdaqOKvbNPB8n1ApyB2UQcsVwcT7B';
+const AI_MEDIA_URL = AI_MEDIA_BASE;
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,7 +11,7 @@ export async function POST(request: NextRequest) {
     
     // 获取 API_Key 参数，如果存在且不为空则使用，否则使用默认值
     const apiKeyParam = formData.get('API_Key') as string | null;
-    const apiKey = apiKeyParam && apiKeyParam.trim() !== '' ? apiKeyParam : API_KEY;
+    const apiKey = apiKeyParam && apiKeyParam.trim() !== '' ? apiKeyParam : ((await getSharedAiKey()) || '');
     
     if (!file) {
       return NextResponse.json({
@@ -39,17 +40,17 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
     
-    // 准备上传到 Pollinations
-    const pollinationsFormData = new FormData();
-    pollinationsFormData.append('file', file);
+    // 准备上传到媒体存储服务
+    const uploadFormData = new FormData();
+    uploadFormData.append('file', file);
     
-    // 调用 Pollinations Media Storage API
-    const uploadResponse = await fetch(`${POLLINATIONS_MEDIA_URL}/upload`, {
+    // 调用媒体存储接口
+    const uploadResponse = await fetch(`${AI_MEDIA_URL}/upload`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`
       },
-      body: pollinationsFormData
+      body: uploadFormData
     });
     
     if (!uploadResponse.ok) {

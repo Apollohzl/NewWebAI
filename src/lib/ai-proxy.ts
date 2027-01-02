@@ -24,7 +24,7 @@ export interface PassthroughOptions {
   target?: 'gateway' | 'media';
   /** 上游路径，例如 /v1/images/generations */
   upstreamPath: string;
-  /** 客户端未提供鉴权信息时，是否注入数据库中的统一密钥 */
+  /** 是否由服务端统一注入数据库 free_key 的 Bearer 鉴权 */
   injectSharedKey?: boolean;
 }
 
@@ -49,9 +49,8 @@ export async function passthroughAiRequest(
     }
   });
 
-  // 客户端已带 Authorization 或 ?key= 时完全尊重原请求；否则补上数据库统一密钥
-  const hasClientAuth = headers.has('authorization') || upstreamUrl.searchParams.has('key');
-  if (options.injectSharedKey !== false && !hasClientAuth) {
+  // 统一由服务端注入数据库 free_key 的 Bearer 鉴权，客户端无需提供任何鉴权信息
+  if (options.injectSharedKey !== false) {
     const sharedKey = await getSharedAiKey();
     if (sharedKey) headers.set('authorization', `Bearer ${sharedKey}`);
   }

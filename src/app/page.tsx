@@ -1028,7 +1028,7 @@ const ApiCodeShowcase = () => {
               </table>
             </div>
             <p className="mt-3 text-xs text-gray-500">
-              鉴权：支持 Authorization: Bearer YOUR_API_KEY 或 ?key=；未携带时服务端自动使用已配置的默认密钥，携带时原样转发。
+              鉴权：服务端自动从数据库 free_key 注入 Bearer 鉴权，请求本站接口无需提供任何 Authorization 或 ?key=。
               响应状态码、响应头与响应体完全保持原样，包含 Link 与 X-Image-Dimensions 响应头；具体可用模型与计费取决于密钥权限。
             </p>
           </div>

@@ -242,6 +242,7 @@ export default function ApiTester({ mode }: { mode: Mode }) {
           <Link href="/" className="btn-nav">← 返回首页</Link>
           <Link href="/test/generations" className="btn-nav">文生图 generations</Link>
           <Link href="/test/edits" className="btn-nav">编辑图片 edits</Link>
+          <Link href="/doc" className="btn-nav">接口文档</Link>
         </nav>
 
         <section className="panel">

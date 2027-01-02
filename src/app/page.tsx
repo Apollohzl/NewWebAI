@@ -955,6 +955,9 @@ const ApiCodeShowcase = () => {
             <Link href="/test/edits" className="px-5 py-3 rounded-xl border-2 border-[#17171a] bg-[#fffdf7] text-[#17171a] font-bold text-sm shadow-[3px_3px_0_#17171a] hover:bg-white transition-transform active:translate-x-[2px] active:translate-y-[2px]">
               编辑参数测试 · edits →
             </Link>
+            <Link href="/doc" className="px-5 py-3 rounded-xl border-2 border-[#17171a] bg-[#17171a] text-[#fffdf7] font-bold text-sm shadow-[3px_3px_0_#c9c4b8] hover:bg-[#2a2a30] transition-transform active:translate-x-[2px] active:translate-y-[2px]">
+              完整接口文档 · 全参数 →
+            </Link>
           </div>
         </motion.div>
 

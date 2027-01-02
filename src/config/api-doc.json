@@ -1,0 +1,1406 @@
+{
+  "title": "API 文档",
+  "lead": "统一图像能力接口：文生图、图片编辑、上传图转链接、模型列表、余额查询与图片代理。所有请求参数与响应原样透传，服务端自动注入鉴权并完成图片链接的域名转换。",
+  "facts": [
+    [
+      "鉴权方式",
+      "无需传入任何密钥，服务端自动注入并覆盖客户端的 Authorization"
+    ],
+    [
+      "请求格式",
+      "application/json 或 multipart/form-data（编辑接口支持直传本地图片）"
+    ],
+    [
+      "响应格式",
+      "状态码、响应头与响应体原样回传，同时剥离会暴露来源的响应头"
+    ],
+    [
+      "图片链接",
+      "统一为本站域名：__ORIGIN__/{hash}"
+    ]
+  ],
+  "rules": [
+    [
+      "自动鉴权",
+      "调用本站任意接口都不需要携带 `Authorization` 或 `?key=`；即使传入也会被服务端覆盖为统一密钥。"
+    ],
+    [
+      "参数全量透传",
+      "请求头、查询参数与请求体都会转发到上游；`response_format` 不做任何限制，默认 `b64_json`，传 `url` 则返回可访问的图片链接。"
+    ],
+    [
+      "图片链接转换",
+      "响应体与响应头中的上游图片链接会被改写为本站域名 `__ORIGIN__/{hash}`；访问该链接时由本站代理取回图片，仅返回图片内容本体。"
+    ],
+    [
+      "参考图链接回退",
+      "两个绘画接口会检查请求参数中的参考图片字段（`image`、`reference_images`、`image_url` 等），命中后把请求中所有本站图片链接还原后再转发，因此可以直接传上传接口返回的链接。"
+    ],
+    [
+      "CORS",
+      "所有端点支持跨域调用，`OPTIONS` 预检返回 204 并允许任意请求头。"
+    ]
+  ],
+  "toc": [
+    [
+      "overview",
+      "概览与约定"
+    ],
+    [
+      "generations",
+      "POST /api/v1/images/generations"
+    ],
+    [
+      "edits",
+      "POST /api/v1/images/edits"
+    ],
+    [
+      "upload",
+      "POST /api/v1/upload"
+    ],
+    [
+      "models",
+      "GET /api/models"
+    ],
+    [
+      "balance",
+      "GET /api/account/balance"
+    ],
+    [
+      "hash",
+      "GET /{hash}"
+    ],
+    [
+      "errors",
+      "错误码"
+    ],
+    [
+      "limits",
+      "尺寸与模型约束"
+    ],
+    [
+      "sdk",
+      "快速接入示例"
+    ]
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "kind": "text",
+      "title": "概览与约定",
+      "lead": "本站提供与 OpenAI 兼容的图像接口以及配套的上传、模型、余额能力。以下所有地址均以当前站点域名为前缀。",
+      "rules": true
+    },
+    {
+      "id": "generations",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/api/v1/images/generations",
+      "title": "文生图 / 图生图",
+      "summary": "根据文字描述生成图片，可选附带参考图做图生图。支持 `response_format: \"url\"`（返回可访问的图片链接）与 `\"b64_json\"`（返回 Base64 数据，默认）。",
+      "notes": [
+        "`hotshotco/hotshot-xl` 固定返回 512×512 动态 GIF，选择该模型时不要传 `output_format`。",
+        "参考图以本站链接传入时会自动还原为上游可访问的地址，无需手动处理。",
+        "返回的 `X-Image-Dimensions` 响应头会给出实际输出尺寸（若上游提供）。"
+      ],
+      "tables": [
+        {
+          "title": "请求体（application/json）",
+          "columns": [
+            "参数",
+            "类型",
+            "必填",
+            "默认",
+            "说明"
+          ],
+          "rows": [
+            [
+              "prompt",
+              "string",
+              "是",
+              "—",
+              "画面描述文本，长度 1–32000 个字符"
+            ],
+            [
+              "model",
+              "string",
+              "否",
+              "black-forest-labs/flux.1-schnell",
+              "生图模型 ID，可用模型见 GET /api/models；可用逗号拼接最多 4 个同类别模型依次尝试，仅对实际应答的模型计费"
+            ],
+            [
+              "n",
+              "integer",
+              "否",
+              "1",
+              "生成数量，当前仅支持 1"
+            ],
+            [
+              "size",
+              "string",
+              "否",
+              "1024x1024",
+              "输出尺寸，格式 `宽x高`（如 `1024x1024`、`512x512`），或 `auto` 使用模型默认尺寸"
+            ],
+            [
+              "aspect_ratio",
+              "string",
+              "否",
+              "—",
+              "宽高比，枚举：16:9、9:16、1:1、4:3、3:4、3:2、2:3；在省略 size 或使用默认 size 时生效（GPT Image 2.6 Flare 与 Sunburst 的 GIF 生成支持）"
+            ],
+            [
+              "quality",
+              "string",
+              "否",
+              "medium",
+              "图像质量：standard、hd、low、medium、high、auto；OpenAI 风格的 standard / hd 会映射为对应档位"
+            ],
+            [
+              "output_format",
+              "string",
+              "否",
+              "—",
+              "输出格式：png、webp、gif；GIF 需同时提供 frame_count 与 frame_duration_ms，WebP 由 Flare 支持"
+            ],
+            [
+              "frame_count",
+              "integer",
+              "否",
+              "—",
+              "GIF 帧数，范围 2–16"
+            ],
+            [
+              "frame_duration_ms",
+              "integer",
+              "否",
+              "—",
+              "GIF 每帧时长（毫秒），范围 20–2000"
+            ],
+            [
+              "background",
+              "string",
+              "否",
+              "—",
+              "背景模式：auto、opaque、transparent；transparent 与 transparent=true 等效；GIF 不支持透明背景"
+            ],
+            [
+              "seed",
+              "integer",
+              "否",
+              "—",
+              "随机种子，用于复现结果；相同请求可能命中缓存；-1 会映射为固定种子而非随机，想要新图请更换种子"
+            ],
+            [
+              "response_format",
+              "string",
+              "否",
+              "b64_json",
+              "返回格式：`url` 返回本站域名图片链接（可直接访问），`b64_json` 返回 Base64 编码数据；本接口不做限制，按传入值透传"
+            ],
+            [
+              "user",
+              "string",
+              "否",
+              "—",
+              "终端用户标识，用于滥用追踪"
+            ],
+            [
+              "image",
+              "string | string[]",
+              "否",
+              "—",
+              "参考图 URL，用于图生图；多张可用 `|` 或 `,` 分隔，也可传数组；支持直接传入本站 `/{hash}` 链接，服务端会自动还原后再转发"
+            ],
+            [
+              "reference_images",
+              "string",
+              "否",
+              "—",
+              "参考图片 URL（视频 / 多模态模型使用），多张用 `|` 分隔"
+            ],
+            [
+              "reference_videos",
+              "string",
+              "否",
+              "—",
+              "参考视频 URL（视频模型使用）"
+            ],
+            [
+              "reference_audios",
+              "string",
+              "否",
+              "—",
+              "参考音频 URL（视频模型使用）"
+            ],
+            [
+              "task_type",
+              "string",
+              "否",
+              "—",
+              "参考媒体的使用方式：auto、reference、edit、extend；具体可用值以模型声明为准"
+            ],
+            [
+              "resolution",
+              "string",
+              "否",
+              "—",
+              "按分辨率计费的图像 / 视频模型输出档位：1k、2k、360p、480p、720p、768p、1080p、4k"
+            ],
+            [
+              "safe",
+              "string | boolean",
+              "否",
+              "—",
+              "安全检测项，逗号分隔：privacy、secrets、sexual、violence、shield、true、nsfw；true 启用 privacy+secrets，nsfw 启用 sexual+violence；开启检测会产生附加费用"
+            ]
+          ]
+        },
+        {
+          "title": "Query 参数（可选，全部原样透传）",
+          "columns": [
+            "参数",
+            "类型",
+            "必填",
+            "默认",
+            "说明"
+          ],
+          "rows": [
+            [
+              "model",
+              "string",
+              "否",
+              "路径式生图默认 tongyi-mai/z-image-turbo",
+              "模型 ID；可逗号拼接最多 4 个同类别模型依次尝试"
+            ],
+            [
+              "width",
+              "integer",
+              "否",
+              "1024",
+              "输出宽度（像素）；各模型有独立约束，见「尺寸与模型约束」"
+            ],
+            [
+              "height",
+              "integer",
+              "否",
+              "1024",
+              "输出高度（像素）；各模型有独立约束，见「尺寸与模型约束」"
+            ],
+            [
+              "seed",
+              "integer",
+              "否",
+              "0",
+              "随机种子，范围 -1 至 2147483647"
+            ],
+            [
+              "safe",
+              "string | boolean",
+              "否",
+              "—",
+              "安全检测项，规则同请求体 safe"
+            ],
+            [
+              "quality",
+              "string",
+              "否",
+              "medium",
+              "图像质量：low、medium、high、hd、auto"
+            ],
+            [
+              "image",
+              "string",
+              "否",
+              "—",
+              "参考图 URL(s)，编辑或风格参考；多个链接用 `|` 或 `,` 分隔"
+            ],
+            [
+              "reference_images",
+              "string",
+              "否",
+              "—",
+              "视频模型参考图片 URL，多个用 `|` 分隔"
+            ],
+            [
+              "reference_videos",
+              "string",
+              "否",
+              "—",
+              "视频模型参考视频 URL，用于动作或风格引导"
+            ],
+            [
+              "reference_audios",
+              "string",
+              "否",
+              "—",
+              "视频模型参考音频 URL，用于音频驱动生成"
+            ],
+            [
+              "transparent",
+              "boolean",
+              "否",
+              "—",
+              "生成透明背景图片；不支持的模型返回 400"
+            ],
+            [
+              "output_format",
+              "string",
+              "否",
+              "—",
+              "输出格式：png、webp、gif"
+            ],
+            [
+              "frame_count",
+              "integer",
+              "否",
+              "—",
+              "GIF 帧数，2–16"
+            ],
+            [
+              "frame_duration_ms",
+              "integer",
+              "否",
+              "—",
+              "GIF 每帧毫秒数，20–2000，总时长不超过 10 秒"
+            ],
+            [
+              "background",
+              "string",
+              "否",
+              "—",
+              "背景模式：auto、opaque、transparent"
+            ],
+            [
+              "resolution",
+              "string",
+              "否",
+              "—",
+              "输出分辨率档位：1k、2k、360p、480p、720p、768p、1080p、4k"
+            ],
+            [
+              "duration",
+              "integer",
+              "否",
+              "—",
+              "视频时长（秒），范围 1–120，仅视频模型生效"
+            ],
+            [
+              "aspectRatio",
+              "string",
+              "否",
+              "—",
+              "宽高比，如 `16:9`；视频模型可传 `adaptive` 由模型决定"
+            ],
+            [
+              "task_type",
+              "string",
+              "否",
+              "—",
+              "参考媒体使用方式：auto、reference、edit、extend"
+            ],
+            [
+              "audio",
+              "boolean",
+              "否",
+              "—",
+              "视频模型是否生成音频"
+            ]
+          ]
+        },
+        {
+          "title": "响应字段（200，application/json）",
+          "columns": [
+            "字段",
+            "类型",
+            "说明"
+          ],
+          "rows": [
+            [
+              "created",
+              "integer",
+              "创建时间戳"
+            ],
+            [
+              "data",
+              "array",
+              "结果数组，每个元素对应一张输出图片"
+            ],
+            [
+              "data[].url",
+              "string",
+              "图片链接。当 response_format=url 时返回；值已转换为本站域名 `__ORIGIN__/{hash}`，访问该链接仅返回图片本体"
+            ],
+            [
+              "data[].b64_json",
+              "string",
+              "图片的 Base64 编码。当 response_format=b64_json（默认）时返回"
+            ],
+            [
+              "data[].media_type",
+              "string",
+              "返回媒体的 MIME 类型，url 与 b64_json 两种格式都会携带"
+            ],
+            [
+              "data[].revised_prompt",
+              "string",
+              "模型改写后的提示词（若模型支持）"
+            ],
+            [
+              "usage.input_tokens",
+              "integer",
+              "输入 token 数"
+            ],
+            [
+              "usage.output_tokens",
+              "integer",
+              "输出 token 数"
+            ],
+            [
+              "usage.total_tokens",
+              "integer",
+              "总 token 数"
+            ],
+            [
+              "usage.input_tokens_details.text_tokens",
+              "integer",
+              "输入中的文本 token 数"
+            ],
+            [
+              "usage.input_tokens_details.image_tokens",
+              "integer",
+              "输入中的图片 token 数"
+            ]
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "label": "cURL",
+          "code": "curl -X POST '__ORIGIN__/api/v1/images/generations' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n    \"model\": \"black-forest-labs/flux.2-klein-4b\",\n    \"prompt\": \"一只坐在窗台上的橘猫，胶片质感\",\n    \"size\": \"1024x1024\",\n    \"response_format\": \"url\"\n  }'"
+        },
+        {
+          "label": "JavaScript",
+          "code": "const res = await fetch('__ORIGIN__/api/v1/images/generations', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({\n    model: 'black-forest-labs/flux.2-klein-4b',\n    prompt: '一只坐在窗台上的橘猫，胶片质感',\n    response_format: 'url',\n  }),\n});\nconst data = await res.json();\nconsole.log(data.data?.[0]?.url); // __ORIGIN__/{hash}"
+        },
+        {
+          "label": "带参考图",
+          "code": "# 先上传参考图，得到本站链接\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -F 'file=@./cat.png'\n\n# 再用上传得到的链接做图生图（generations 也支持 image 参考图）\ncurl -X POST '__ORIGIN__/api/v1/images/generations' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n    \"model\": \"black-forest-labs/flux.2-klein-4b\",\n    \"prompt\": \"保持主体，把背景换成海边\",\n    \"image\": \"__ORIGIN__/<hash>\",\n    \"response_format\": \"url\"\n  }'"
+        }
+      ]
+    },
+    {
+      "id": "edits",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/api/v1/images/edits",
+      "title": "图片编辑 / 图生图",
+      "summary": "在文字描述引导下编辑一张或多张源图。支持 JSON 传入图片 URL，也支持 multipart/form-data 直接上传本地图片；支持该端点的视频模型会把图片作为首尾帧输入。",
+      "notes": [
+        "`image` 可以是 URL 字符串、OpenAI 格式的 `[{image_url:{url}}]` 数组，或在 multipart 中直接上传文件。",
+        "上传的文件，以及 JSON 中超过 1 MiB 的 base64 data URI（单张最大 20 MiB），会被临时存储为不公开的媒体链接约两天。",
+        "multipart 请求中也可以携带 `duration`（秒）与 `audio`（布尔）这两个扩展参数，具体支持取决于模型。",
+        "社区图像模型会把编辑请求以 multipart 形式转发到其 OpenAI 兼容端点。"
+      ],
+      "tables": [
+        {
+          "title": "请求体（application/json）",
+          "columns": [
+            "参数",
+            "类型",
+            "必填",
+            "默认",
+            "说明"
+          ],
+          "rows": [
+            [
+              "prompt",
+              "string",
+              "是",
+              "—",
+              "对期望编辑结果的文字描述，长度 1–32000 个字符"
+            ],
+            [
+              "image",
+              "string | array",
+              "是",
+              "—",
+              "源图片：URL 字符串，或 OpenAI 格式数组 `[{\"image_url\":{\"url\":\"https://...\"}}]`；支持本站 `/{hash}` 链接；multipart 模式下可改为上传文件"
+            ],
+            [
+              "model",
+              "string",
+              "否",
+              "openai/gpt-image-1-mini",
+              "编辑模型，要求模型 `input_modalities` 包含 `image`（见 GET /api/models）"
+            ],
+            [
+              "n",
+              "integer",
+              "否",
+              "1",
+              "生成数量，当前仅支持 1"
+            ],
+            [
+              "size",
+              "string",
+              "否",
+              "—",
+              "输出尺寸，格式 `宽x高`（如 `1024x1024`），或 `auto` 使用模型默认尺寸"
+            ],
+            [
+              "quality",
+              "string",
+              "否",
+              "medium",
+              "图像质量：standard、hd、low、medium、high、auto"
+            ],
+            [
+              "output_format",
+              "string",
+              "否",
+              "—",
+              "输出格式：png、webp、gif；GIF 需配合 frame_count 与 frame_duration_ms"
+            ],
+            [
+              "frame_count",
+              "integer",
+              "否",
+              "—",
+              "GIF 帧数，范围 2–16"
+            ],
+            [
+              "frame_duration_ms",
+              "integer",
+              "否",
+              "—",
+              "GIF 每帧时长（毫秒），范围 20–2000"
+            ],
+            [
+              "background",
+              "string",
+              "否",
+              "—",
+              "背景模式：auto、opaque、transparent"
+            ],
+            [
+              "seed",
+              "integer",
+              "否",
+              "—",
+              "随机种子；相同请求可能命中缓存，-1 为固定种子"
+            ],
+            [
+              "response_format",
+              "string",
+              "否",
+              "b64_json",
+              "返回格式：`url` 返回本站域名图片链接，`b64_json` 返回 Base64 数据"
+            ],
+            [
+              "resolution",
+              "string",
+              "否",
+              "—",
+              "按分辨率计费模型的输出档位：1k、2k、360p、480p、720p、768p、1080p、4k"
+            ],
+            [
+              "safe",
+              "string | boolean",
+              "否",
+              "—",
+              "安全检测项，规则同 generations 接口"
+            ],
+            [
+              "duration",
+              "integer",
+              "否",
+              "—",
+              "视频模型扩展参数：时长（秒），JSON 与 multipart 均可透传，支持值取决于模型"
+            ],
+            [
+              "audio",
+              "boolean",
+              "否",
+              "—",
+              "视频模型扩展参数：是否生成音频，JSON 与 multipart 均可透传"
+            ]
+          ]
+        },
+        {
+          "title": "multipart/form-data 字段",
+          "columns": [
+            "字段",
+            "说明"
+          ],
+          "rows": [
+            [
+              "image",
+              "必填，图片文件；需要多张时重复传 `image` 或使用 `image[]`"
+            ],
+            [
+              "prompt",
+              "必填，编辑描述"
+            ],
+            [
+              "model / n / size / quality / output_format / background / seed / resolution / safe / response_format",
+              "其余文本字段与 JSON 请求体同名同义，按普通表单字段传入"
+            ],
+            [
+              "duration / audio",
+              "视频模型扩展参数，按字符串传入"
+            ]
+          ]
+        },
+        {
+          "title": "响应字段（200，application/json）",
+          "columns": [
+            "字段",
+            "类型",
+            "说明"
+          ],
+          "rows": [
+            [
+              "created",
+              "integer",
+              "创建时间戳"
+            ],
+            [
+              "data",
+              "array",
+              "结果数组，每个元素对应一张输出图片"
+            ],
+            [
+              "data[].url",
+              "string",
+              "图片链接。当 response_format=url 时返回；值已转换为本站域名 `__ORIGIN__/{hash}`，访问该链接仅返回图片本体"
+            ],
+            [
+              "data[].b64_json",
+              "string",
+              "图片的 Base64 编码。当 response_format=b64_json（默认）时返回"
+            ],
+            [
+              "data[].media_type",
+              "string",
+              "返回媒体的 MIME 类型，url 与 b64_json 两种格式都会携带"
+            ],
+            [
+              "data[].revised_prompt",
+              "string",
+              "模型改写后的提示词（若模型支持）"
+            ],
+            [
+              "usage.input_tokens",
+              "integer",
+              "输入 token 数"
+            ],
+            [
+              "usage.output_tokens",
+              "integer",
+              "输出 token 数"
+            ],
+            [
+              "usage.total_tokens",
+              "integer",
+              "总 token 数"
+            ],
+            [
+              "usage.input_tokens_details.text_tokens",
+              "integer",
+              "输入中的文本 token 数"
+            ],
+            [
+              "usage.input_tokens_details.image_tokens",
+              "integer",
+              "输入中的图片 token 数"
+            ]
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "label": "cURL · JSON",
+          "code": "curl -X POST '__ORIGIN__/api/v1/images/edits' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n    \"model\": \"openai/gpt-image-1-mini\",\n    \"prompt\": \"把背景换成海边，主体保持不变\",\n    \"image\": \"__ORIGIN__/<hash>\",\n    \"response_format\": \"url\"\n  }'"
+        },
+        {
+          "label": "cURL · multipart 直传",
+          "code": "curl -X POST '__ORIGIN__/api/v1/images/edits' \\\n  -F 'model=openai/gpt-image-1-mini' \\\n  -F 'prompt=把背景换成海边，主体保持不变' \\\n  -F 'image=@./cat.png' \\\n  -F 'response_format=url'"
+        },
+        {
+          "label": "OpenAI 数组格式 image",
+          "code": "{\n  \"model\": \"openai/gpt-image-1-mini\",\n  \"prompt\": \"把背景换成海边，主体保持不变\",\n  \"image\": [\n    { \"image_url\": { \"url\": \"https://__HOST__/<hash>\" } }\n  ],\n  \"response_format\": \"url\"\n}"
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/api/v1/upload",
+      "title": "上传图转链接",
+      "summary": "通过 multipart/form-data（字段 `file`）、application/json（base64 字段 `data`）或原始二进制流上传任意类型文件，返回本站域名链接，可直接作为参考图传给绘画接口。",
+      "notes": [
+        "multipart 与原始流最大 400 MiB；JSON 方式解码后最大 25 MiB，更大文件请用 multipart 或原始流。",
+        "`Content-Type: application/json` 的原始请求体会被当作 base64 上传请求而不是文件；上传 `.json` 文件请使用 multipart 的 `file` 字段。",
+        "每个账号每分钟最多上传 100 个文件。",
+        "文件默认 30 天过期；文件已满 15 天时再访问一次（不带 download=1）会续期 30 天。",
+        "文件响应带 `X-Content-Type-Options: nosniff` 与沙箱 CSP，HTML、SVG、脚本不会在媒体域名上执行。",
+        "只有传 `safe=privacy` 或 `safe=true` 时才会剥离图片元数据；隐私处理支持最大 32 MiB 的图片，超限或无法解析会报错。",
+        "带 `tags` 会把文件发布到对应标签的公开图库；不传标签则保持不公开，但取回链接本身是公开的，请勿使用可猜测的自定义 ID。"
+      ],
+      "tables": [
+        {
+          "title": "请求参数（按上传方式）",
+          "columns": [
+            "方式",
+            "字段",
+            "类型",
+            "必填",
+            "说明"
+          ],
+          "rows": [
+            [
+              "multipart/form-data",
+              "file",
+              "string(binary)",
+              "是",
+              "要上传的媒体文件；multipart 方式下为唯一必填字段"
+            ],
+            [
+              "",
+              "id",
+              "string",
+              "否",
+              "自定义文件 ID（区分大小写，按账号隔离）。省略则自动生成随机 ID；ID 已存在时返回 409 且不覆盖；返回的 id 会带账号前缀"
+            ],
+            [
+              "",
+              "tags",
+              "string",
+              "否",
+              "逗号分隔的标签；打标签会把文件发布到对应标签的公开图库"
+            ],
+            [
+              "application/json",
+              "data",
+              "string",
+              "是",
+              "Base64 编码的文件内容（可带或不带 `data:` 前缀）"
+            ],
+            [
+              "",
+              "contentType",
+              "string",
+              "否",
+              "MIME 类型，默认 application/octet-stream"
+            ],
+            [
+              "",
+              "name",
+              "string",
+              "否",
+              "文件名，用于下载时的 Content-Disposition"
+            ],
+            [
+              "",
+              "id",
+              "string",
+              "否",
+              "自定义文件 ID，规则同 multipart"
+            ],
+            [
+              "",
+              "tags",
+              "string | string[]",
+              "否",
+              "标签：逗号分隔字符串或字符串数组"
+            ],
+            [
+              "原始二进制流",
+              "（请求体）",
+              "binary",
+              "是",
+              "直接把文件字节作为请求体，配合 Content-Type 与 Content-Length 头；返回随机的不公开 ID"
+            ]
+          ]
+        },
+        {
+          "title": "Query / Header 参数",
+          "columns": [
+            "参数",
+            "类型",
+            "必填",
+            "说明"
+          ],
+          "rows": [
+            [
+              "safe（query）",
+              "string",
+              "否",
+              "逗号分隔的安全处理项：`privacy` 剥离受支持的图片元数据，`true` 包含 privacy"
+            ],
+            [
+              "safe（同名请求头）",
+              "string",
+              "否",
+              "与 query 参数等效，服务端原样透传"
+            ]
+          ]
+        },
+        {
+          "title": "响应字段（200 成功 / 202 已存储待发布）",
+          "columns": [
+            "字段",
+            "类型",
+            "说明"
+          ],
+          "rows": [
+            [
+              "id",
+              "string",
+              "媒体唯一 ID，同时也是取回 ID（含账号前缀）"
+            ],
+            [
+              "url",
+              "string",
+              "公开访问链接，已转换为本站域名 `__ORIGIN__/{hash}`"
+            ],
+            [
+              "contentType",
+              "string",
+              "文件 MIME 类型"
+            ],
+            [
+              "size",
+              "integer",
+              "文件大小（字节）"
+            ],
+            [
+              "expiresAt",
+              "string",
+              "过期时间（ISO-8601）。文件默认 30 天过期；文件已满 15 天时，访问一次（不带 download=1）会重新续期 30 天"
+            ],
+            [
+              "tags",
+              "string[]",
+              "请求中传入的标签；若返回 202 表示发布到图库仍在等待处理"
+            ]
+          ]
+        },
+        {
+          "title": "错误状态码",
+          "columns": [
+            "状态码",
+            "说明"
+          ],
+          "rows": [
+            [
+              "400",
+              "无文件 / 空文件、JSON 或 base64 非法、安全项非法、开启 privacy 时图片无法解析"
+            ],
+            [
+              "401",
+              "缺少或无效的鉴权（本站自动注入，正常不会出现）"
+            ],
+            [
+              "403",
+              "当前密钥类型不允许上传"
+            ],
+            [
+              "409",
+              "自定义 ID 已被文件或图库条目占用，未做替换"
+            ],
+            [
+              "413",
+              "文件超过所选上传方式的大小限制或隐私处理上限"
+            ],
+            [
+              "429",
+              "请求过于频繁，按响应头 `Retry-After` 重试"
+            ],
+            [
+              "500",
+              "上传失败；文件可能已存储，使用同一自定义 ID 重试可能返回 409"
+            ],
+            [
+              "503",
+              "鉴权校验暂时不可用，请重试"
+            ]
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "label": "cURL · 三种上传方式",
+          "code": "# 方式一：multipart/form-data（推荐）\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -F 'file=@./cat.png'\n\n# 方式二：JSON + Base64\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"data\":\"iVBORw0KGgoAAAANSUhEUgAA...\",\"contentType\":\"image/png\",\"name\":\"cat.png\"}'\n\n# 方式三：原始二进制流\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -H 'Content-Type: image/png' \\\n  --data-binary '@./cat.png'"
+        },
+        {
+          "label": "Python",
+          "code": "import requests\n\nwith open('cat.png', 'rb') as fp:\n    r = requests.post('__ORIGIN__/api/v1/upload', files={'file': ('cat.png', fp, 'image/png')}, timeout=60)\nr.raise_for_status()\nprint(r.json()['url'])  # __ORIGIN__/{hash}"
+        },
+        {
+          "label": "响应示例",
+          "code": "{\n  \"id\": \"u_xxxxxxxx\",\n  \"url\": \"__ORIGIN__/2b9ad431ac358dd33ebc74de70142c7369ea8f6349e4cf537886381db0281578\",\n  \"contentType\": \"image/png\",\n  \"size\": 20481,\n  \"expiresAt\": \"2027-02-01T12:00:00.000Z\",\n  \"tags\": []\n}"
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/models",
+      "title": "图片与视频模型列表",
+      "summary": "返回全部可用的图片与视频生成模型，包含计费价格、能力与元数据。视频模型也在其中，可用 `output_modalities` 区分图像模型与视频模型。",
+      "notes": [
+        "鉴权后列表会按密钥权限过滤；若账号没有付费余额或密钥只能使用赠送余额，会隐藏 `paid_only` 模型。",
+        "每个条目包含 `health` 字段（status、success_rate、requests、listed）：社区模型与智能体统计近 7 天最近 50 次有效请求，其他模型统计近 24 小时，约每 60 秒刷新。",
+        "公开社区模型与智能体在至少 5 次请求且成功率不高于 80% 时会被隐藏，回升到 85% 以上才会重新出现；官方模型与不足 5 次请求的模型不受影响。传 `reliability=all` 可绕过该过滤。",
+        "传 `community=false` 排除社区模型，`community=true` 只返回社区模型。"
+      ],
+      "tables": [
+        {
+          "title": "Query 参数",
+          "columns": [
+            "参数",
+            "类型",
+            "必填",
+            "默认",
+            "说明"
+          ],
+          "rows": [
+            [
+              "reliability",
+              "string",
+              "否",
+              "reliable",
+              "枚举 reliable / all。默认 reliable：公开社区模型与智能体需在近 7 天最近 50 次有效请求中成功率高于 80%（或样本少于 5 次）才会展示，被隐藏后需回升到 85% 以上才重新出现；传 all 可绕过该可靠性过滤"
+            ],
+            [
+              "source",
+              "string",
+              "否",
+              "—",
+              "按来源过滤：official 仅官方、community 仅社区；省略则两者都返回"
+            ],
+            [
+              "community",
+              "string",
+              "否",
+              "—",
+              "旧版来源过滤：true / 1 仅社区，false / 0 仅官方"
+            ],
+            [
+              "query",
+              "string",
+              "否",
+              "—",
+              "关键词搜索：匹配规范名、别名、标题、描述与发布者，不区分大小写，多个词需全部命中"
+            ],
+            [
+              "category",
+              "string",
+              "否",
+              "—",
+              "按类别过滤：text、image、audio、video、3d、embedding、realtime、decision、safety"
+            ],
+            [
+              "type",
+              "string",
+              "否",
+              "—",
+              "category 的别名，取值同上"
+            ],
+            [
+              "capabilities",
+              "string",
+              "否",
+              "—",
+              "逗号分隔的能力名（如 tool_calling、reasoning、web_search、code_execution），要求模型同时具备全部能力"
+            ],
+            [
+              "agent",
+              "string",
+              "否",
+              "—",
+              "true / 1 仅返回智能体，false / 0 排除智能体；省略则都返回"
+            ],
+            [
+              "free",
+              "string",
+              "否",
+              "—",
+              "true / 1 仅返回完全免费模型（所有价格与附加费为 0，会排除智能体与付费专用模型）；false / 0 返回其余模型"
+            ],
+            [
+              "min_success_rate",
+              "number",
+              "否",
+              "—",
+              "社区模型与智能体的最低成功率（0–100），用于替换默认的 reliability 阈值；无成功率数据的条目会被排除"
+            ],
+            [
+              "limit",
+              "integer",
+              "否",
+              "—",
+              "最多返回的模型数量，范围 1–500，按目录顺序截取"
+            ]
+          ]
+        },
+        {
+          "title": "响应条目字段（200，顶层为数组）",
+          "columns": [
+            "字段",
+            "类型",
+            "说明"
+          ],
+          "rows": [
+            [
+              "name",
+              "string",
+              "模型规范 ID（publisher/model 形式）"
+            ],
+            [
+              "aliases",
+              "string[]",
+              "可用别名列表，旧 ID 作为别名继续有效"
+            ],
+            [
+              "title / description",
+              "string",
+              "模型展示名称与说明"
+            ],
+            [
+              "category",
+              "string",
+              "模型类别：image、video、text 等"
+            ],
+            [
+              "publisher",
+              "string",
+              "模型发布者（人类可读名称，非推理提供方）"
+            ],
+            [
+              "community",
+              "boolean",
+              "是否为社区模型"
+            ],
+            [
+              "agent",
+              "boolean",
+              "是否为智能体"
+            ],
+            [
+              "verified",
+              "boolean",
+              "是否为官方账号发布的已验证智能体"
+            ],
+            [
+              "paid_only",
+              "boolean",
+              "是否仅限付费余额使用"
+            ],
+            [
+              "pricing",
+              "object",
+              "计费单价（美元，币种字段固定为 pollen）；含各计费维度价格"
+            ],
+            [
+              "pricing_variants / pricing_units",
+              "array / object",
+              "不同变体价格与各计价字段的计费单位"
+            ],
+            [
+              "input_modalities / output_modalities",
+              "string[]",
+              "输入与输出模态；可用 output_modalities 区分图像模型与视频模型"
+            ],
+            [
+              "output_formats",
+              "object",
+              "按输出格式划分的生成选项（如 gif / webp 支持情况）"
+            ],
+            [
+              "sizes",
+              "string[]",
+              "模型唯一接受的 `宽x高` 列表，第一项为默认值；未声明时省略"
+            ],
+            [
+              "aspect_ratios",
+              "string[]",
+              "可选的宽高比列表；空数组表示由来源决定，省略表示未指定"
+            ],
+            [
+              "resolutions",
+              "string[]",
+              "支持的分辨率档位（对应 resolution 参数）"
+            ],
+            [
+              "video_capabilities",
+              "string[]",
+              "视频能力，如首帧 / 尾帧控制"
+            ],
+            [
+              "video_tasks",
+              "string[]",
+              "task_type 支持的取值；模型不接受 task_type 时省略"
+            ],
+            [
+              "max_reference_images / videos / audios",
+              "integer",
+              "参考图 / 视频 / 音频的最大数量"
+            ],
+            [
+              "min_duration / max_duration / default_duration",
+              "number",
+              "视频模型支持的时长范围与默认值（秒）"
+            ],
+            [
+              "min_duration_step / duration_step",
+              "number",
+              "视频时长的步进值"
+            ],
+            [
+              "supported_endpoints",
+              "string[]",
+              "模型支持的端点，如 `/v1/images/generations`、`/v1/images/edits`"
+            ],
+            [
+              "capabilities",
+              "string[]",
+              "能力标签，如 tool_calling、reasoning"
+            ],
+            [
+              "health",
+              "object",
+              "健康度：status、success_rate、requests、listed；社区模型统计近 7 天最近 50 次有效请求，其他模型统计近 24 小时，约每 60 秒刷新"
+            ],
+            [
+              "added_date",
+              "number",
+              "模型加入目录的时间戳"
+            ]
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "label": "cURL",
+          "code": "# 全部图片与视频模型\ncurl '__ORIGIN__/api/models'\n\n# 只看免费模型\ncurl '__ORIGIN__/api/models?free=true'\n\n# 搜索名称含 flux 的模型并限制返回 5 条\ncurl '__ORIGIN__/api/models?query=flux&limit=5'\n\n# 只看社区模型\ncurl '__ORIGIN__/api/models?source=community'"
+        },
+        {
+          "label": "响应示例",
+          "code": "[\n  {\n    \"name\": \"black-forest-labs/flux.2-klein-4b\",\n    \"aliases\": [\"flux-klein\"],\n    \"category\": \"image\",\n    \"publisher\": \"Black Forest Labs\",\n    \"community\": false,\n    \"paid_only\": false,\n    \"pricing\": { \"currency\": \"pollen\", \"...\": \"...\" },\n    \"input_modalities\": [\"text\", \"image\"],\n    \"output_modalities\": [\"image\"],\n    \"sizes\": [\"1024x1024\", \"...\"],\n    \"supported_endpoints\": [\"/v1/images/generations\", \"/v1/images/edits\"],\n    \"health\": { \"status\": \"healthy\", \"success_rate\": 99.5, \"requests\": 1200, \"listed\": true }\n  }\n]"
+        }
+      ]
+    },
+    {
+      "id": "balance",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/account/balance",
+      "title": "账户余额查询",
+      "summary": "返回当前调用方可见的余额。带预算的密钥始终能在 `balance` 看到剩余预算；具备账户用量权限时额外返回 `accountBalance` 明细。",
+      "notes": [
+        "无预算且缺少账户用量权限的密钥返回 403。"
+      ],
+      "tables": [
+        {
+          "title": "响应字段（200）",
+          "columns": [
+            "字段",
+            "类型",
+            "说明"
+          ],
+          "rows": [
+            [
+              "balance",
+              "number",
+              "当前密钥可见的剩余余额（带预算的密钥直接返回剩余额度）"
+            ],
+            [
+              "accountBalance",
+              "object",
+              "账户余额详情，仅当密钥具备账户用量权限时返回"
+            ],
+            [
+              "accountBalance.total",
+              "number",
+              "账户总余额"
+            ],
+            [
+              "accountBalance.tier",
+              "number",
+              "等级赠送余额"
+            ],
+            [
+              "accountBalance.paid",
+              "number",
+              "已充值余额"
+            ]
+          ]
+        },
+        {
+          "title": "错误状态码",
+          "columns": [
+            "状态码",
+            "说明"
+          ],
+          "rows": [
+            [
+              "401",
+              "未授权（本站自动注入，正常不会出现）"
+            ],
+            [
+              "403",
+              "密钥无预算且缺少账户用量权限"
+            ]
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "label": "cURL",
+          "code": "curl '__ORIGIN__/api/account/balance'\n\n# 响应示例\n{\n  \"balance\": 7.73571294,\n  \"accountBalance\": { \"total\": 7.73571294, \"tier\": 5.73571294, \"paid\": 2 }\n}"
+        }
+      ]
+    },
+    {
+      "id": "hash",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/{hash}",
+      "title": "图片链接代理",
+      "summary": "按 hash 取回图片。本站在服务端拼接上游地址并只返回图片内容本体，不暴露任何来源信息；上传接口与绘画接口返回的图片链接均指向这里。",
+      "notes": [
+        "hash 仅允许字母、数字、点、下划线、短横线，长度 1–128。",
+        "响应仅保留最小必要响应头：`Content-Type`、`X-Content-Type-Options: nosniff`、`Cache-Control: private, max-age=86400` 与 CORS；不包含任何上游标识。",
+        "支持 `Range` 请求，命中时返回 206 与 `Content-Range` / `Accept-Ranges`。",
+        "链接不存在或已过期返回 404，取回失败返回 502。",
+        "文件保留 30 天；从第 15 天起访问一次会重新续期 30 天。"
+      ],
+      "tables": [],
+      "examples": [
+        {
+          "label": "cURL",
+          "code": "curl -I '__ORIGIN__/<hash>'\n\n# 200 OK\n# Content-Type: image/png\n# X-Content-Type-Options: nosniff\n# Cache-Control: private, max-age=86400\n# Access-Control-Allow-Origin: *"
+        }
+      ]
+    },
+    {
+      "id": "errors",
+      "kind": "text",
+      "title": "错误码",
+      "lead": "错误响应为统一的 JSON 结构，`error.code` 为机器可读错误码，`error.message` 为详细说明，部分错误附带 `fixUrl`（修复入口）与 `requestId`。",
+      "tables": [
+        {
+          "title": "状态码与错误码",
+          "columns": [
+            "HTTP 状态码",
+            "error.code",
+            "说明"
+          ],
+          "rows": [
+            [
+              "400",
+              "BAD_REQUEST",
+              "请求参数有问题，具体原因见 error.message / error.details；细分错误码包括 content_blocked、content_policy_violation、failed_to_download_image、invalid_image_url、image_too_large、unsupported_image_media_type、context_length_exceeded、output_token_limit_exceeded、unsupported_parameter"
+            ],
+            [
+              "400",
+              "—",
+              "参考图过小（宽或高小于 64px）时返回 Image too small"
+            ],
+            [
+              "401",
+              "UNAUTHORIZED",
+              "缺少或无效的鉴权信息（本站由服务端统一注入，正常调用不会出现）"
+            ],
+            [
+              "402",
+              "PAYMENT_REQUIRED 等",
+              "余额或密钥预算不足，细分：KEY_BUDGET_EXHAUSTED、INSUFFICIENT_BALANCE、QUEST_POLLEN_RESTRICTED、QUEST_POLLEN_ONLY"
+            ],
+            [
+              "403",
+              "FORBIDDEN",
+              "当前密钥没有访问该资源或模型的权限；未开启账户用量权限的密钥查余额也会返回 403"
+            ],
+            [
+              "404",
+              "—",
+              "路径不存在，或访问的 `/{hash}` 已过期 / 不存在"
+            ],
+            [
+              "409",
+              "—",
+              "上传时自定义 ID 已存在（文件或图库条目占用），未做任何覆盖"
+            ],
+            [
+              "413",
+              "PAYLOAD_TOO_LARGE",
+              "请求体过大（JSON 超过 25 MiB 解码后数据、multipart / 原始流超过 400 MiB 或图片超过隐私处理上限）"
+            ],
+            [
+              "429",
+              "RATE_LIMITED 等",
+              "请求过于频繁，细分：community_model_rate_limit、CONCURRENCY_LIMIT；响应头会带 Retry-After 提示重试秒数"
+            ],
+            [
+              "500",
+              "INTERNAL_ERROR",
+              "上游服务内部错误；上传失败时文件可能已存储，用同一自定义 ID 重试可能返回 409"
+            ],
+            [
+              "502",
+              "UPSTREAM_UNREACHABLE",
+              "本站转发层无法连接上游（网络异常）"
+            ],
+            [
+              "503",
+              "—",
+              "密钥校验服务暂时不可用，请重试"
+            ]
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "label": "错误响应示例",
+          "code": "{\n  \"status\": 400,\n  \"success\": false,\n  \"error\": {\n    \"code\": \"BAD_REQUEST\",\n    \"message\": \"具体错误说明\",\n    \"timestamp\": \"2027-01-02T12:00:00.000Z\",\n    \"requestId\": \"req_xxx\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "id": "limits",
+      "kind": "text",
+      "title": "尺寸与模型约束",
+      "lead": "不同模型对输出尺寸与像素总数有独立限制，超出时会被等比缩放或直接返回 400。",
+      "bullets": [
+        "`black-forest-labs/flux.1-schnell`：单边 64–8192 px；超出时按比例缩放到后端上限（810,000 或 1,048,576 像素），再吸附到边长为 8 的倍数且像素总数为 65,536 的倍数；与目标宽高比相差 5% 以内视为同等接近，同等接近时取达到目标像素数的最小尺寸，达不到则取最大的低于目标尺寸。",
+        "`black-forest-labs/flux.2-pro`、`flux.2-flex` 与 `microsoft/mai-image-*`：宽高必须为 16 的倍数；MAI 系列还要求单边至少 768 px、总像素不超过 2,359,296。",
+        "`tongyi-mai/z-image-turbo`、`black-forest-labs/flux.2-klein-4b`：单边至少 256 px，总像素不超过 2,359,296。",
+        "`openmoss/moss-image`：单边至少 256 px（按 16 的倍数取整），总像素不超过 2,097,152。",
+        "`black-forest-labs/flux.1.1-pro`：单边 256–1440 px 且为 32 的倍数，总像素不超过 1.6 兆。",
+        "GIF 输出：`output_format=gif` 时必须提供 `frame_count`（2–16）与 `frame_duration_ms`（20–2000），总时长不超过 10 秒，且不支持透明背景。",
+        "参考图尺寸：宽或高小于 64 px 会返回 400（Image too small）。",
+        "安全检测：`safe` 中启用的每一项都会产生额外的安全检测费用，由调用方承担；不传或传 `false` / `0` 不会增加可选检测。"
+      ],
+      "tables": []
+    },
+    {
+      "id": "sdk",
+      "kind": "text",
+      "title": "快速接入示例",
+      "lead": "任意 OpenAI 兼容 SDK 只需把 base_url 指向本站的 `/api/v1`，api_key 填任意非空字符串即可（服务端会覆盖为统一密钥）。",
+      "examples": [
+        {
+          "label": "Python · OpenAI SDK",
+          "code": "from openai import OpenAI\n\n# api_key 传任意非空字符串即可，服务端会自动注入统一密钥并覆盖\nclient = OpenAI(base_url=\"__ORIGIN__/api/v1\", api_key=\"not-needed\")\n\nresult = client.images.generate(\n    model=\"black-forest-labs/flux.2-klein-4b\",\n    prompt=\"一只坐在窗台上的橘猫，胶片质感\",\n    size=\"1024x1024\",\n    response_format=\"url\",\n)\nprint(result.data[0].url)  # __ORIGIN__/{hash}"
+        }
+      ],
+      "tables": []
+    }
+  ]
+}

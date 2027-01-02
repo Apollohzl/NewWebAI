@@ -1,7 +1,7 @@
 // 统一 AI 服务密钥读取：密钥集中存放在数据库 config 表中
 import { query } from '@/lib/sql';
 
-const CONFIG_KEY = 'free_key';
+const CONFIG_KEY = 'nofree_key';
 const CACHE_TTL_MS = 60_000;
 
 let cached: { value: string; expires: number } | null = null;
@@ -15,7 +15,8 @@ export async function getSharedAiKey(): Promise<string | null> {
 
   try {
     const rows = (await query(
-      "SELECT `value` FROM config WHERE `key` IN ('free_key', 'ai_service_api_key') ORDER BY FIELD(`key`, 'free_key', 'ai_service_api_key') LIMIT 1"
+      'SELECT `value` FROM config WHERE `key` = ? LIMIT 1',
+      [CONFIG_KEY]
     )) as Array<{ value: string }>;
     const value = Array.isArray(rows) && rows[0]?.value ? String(rows[0].value).trim() : '';
     if (value) {

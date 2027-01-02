@@ -10,7 +10,11 @@ export const dynamic = 'force-dynamic';
  * 返回的 url 可直接作为 image / image[] / image_url 参考图传给生图与编辑接口
  */
 export async function POST(request: NextRequest) {
-  return passthroughAiRequest(request, { target: 'media', upstreamPath: '/upload' });
+  return passthroughAiRequest(request, {
+    target: 'media',
+    upstreamPath: '/upload',
+    maskMediaOrigin: true,
+  });
 }
 
 export async function OPTIONS() {

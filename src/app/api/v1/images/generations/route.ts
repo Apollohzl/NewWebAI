@@ -9,6 +9,7 @@ export async function POST(request: NextRequest) {
   return passthroughAiRequest(request, {
     upstreamPath: '/v1/images/generations',
     forceResponseFormat: 'b64_json',
+    maskMediaOrigin: true,
   });
 }
 

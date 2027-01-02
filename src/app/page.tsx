@@ -795,14 +795,22 @@ curl -X POST "${API_ORIGIN}/api/v1/upload" \
     "name": "reference.png"
   }'
 
-# 成功响应
+# 方式三：原始二进制流，指定 MIME 与文件名
+curl -X POST "${API_ORIGIN}/api/v1/upload" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: image/png" \
+  -H "X-File-Name: reference.png" \
+  --data-binary @./reference.png
+
+# 成功响应（url 已改写为本域名 + hash）
 # {
-#   "id": "...",
-#   "url": "https://.../reference.png",
+#   "id": "<hash>",
+#   "url": "${API_ORIGIN}/<hash>",
 #   "contentType": "image/png",
 #   "size": 12345,
 #   "expiresAt": "2027-02-01T00:00:00.000Z"
-# }`;
+# }
+# 访问 GET ${API_ORIGIN}/<hash> 仅返回图片内容本体，可直接作为 <img src> 使用`;
 
 const JS_UPLOAD = String.raw`const origin = "${API_ORIGIN}";
 
@@ -815,6 +823,8 @@ const up = await fetch(origin + "/api/v1/upload", {
   body: form
 });
 const { url } = await up.json();
+// url 形如 ${API_ORIGIN}/<hash>，可直接用于 <img src={url}>
+// 访问该链接时本站仅返回图片内容本体，不暴露其它来源信息
 
 // 2. 把上传得到的 url 作为参考图传给生图模型
 const gen = await fetch(origin + "/api/v1/images/generations", {
@@ -888,7 +898,7 @@ const API_EXAMPLES = [
     label: '上传转 URL',
     method: 'POST',
     path: '/api/v1/upload',
-    summary: '媒体存储上传接口，支持 multipart 文件、Base64 JSON 与原始二进制流，返回可直接用于生图参考的公开 URL。',
+    summary: '媒体存储上传接口，支持 multipart 文件、Base64 JSON 与原始二进制流；返回的 URL 为本域名 + hash，访问时仅回传图片内容本体，并可直接用于生图参考。',
     curl: CURL_UPLOAD,
     js: JS_UPLOAD,
     params: [

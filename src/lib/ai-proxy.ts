@@ -28,6 +28,8 @@ export interface PassthroughOptions {
   injectSharedKey?: boolean;
   /** 强制覆盖转发请求中的 response_format 参数 */
   forceResponseFormat?: string;
+  /** 把响应中的上游媒体域名改写为本站点域名，并剥离可能暴露来源的响应头 */
+  maskMediaOrigin?: boolean;
 }
 
 export async function passthroughAiRequest(
@@ -110,14 +112,30 @@ export async function passthroughAiRequest(
     );
   }
 
+  const masked = !!options.maskMediaOrigin;
+  const mediaPrefix = `${AI_MEDIA_BASE}/`;
+  const selfPrefix = `${request.nextUrl.origin}/`;
+  const strip = masked
+    ? new Set([...HOP_BY_HOP_HEADERS, 'server', 'cf-ray', 'cf-cache-status', 'x-content-id', 'access-control-expose-headers'])
+    : HOP_BY_HOP_HEADERS;
+
   const responseHeaders = new Headers();
   upstream.headers.forEach((value, key) => {
-    if (!HOP_BY_HOP_HEADERS.has(key.toLowerCase())) {
-      responseHeaders.set(key, value);
-    }
+    if (strip.has(key.toLowerCase())) return;
+    responseHeaders.set(key, masked ? value.replaceAll(mediaPrefix, selfPrefix) : value);
   });
 
-  return new Response(await upstream.arrayBuffer(), {
+  const respBuf = await upstream.arrayBuffer();
+  if (masked && (responseHeaders.get('content-type') || '').includes('application/json')) {
+    const text = new TextDecoder().decode(respBuf).replaceAll(mediaPrefix, selfPrefix);
+    return new Response(text, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: responseHeaders,
+    });
+  }
+
+  return new Response(respBuf, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers: responseHeaders,

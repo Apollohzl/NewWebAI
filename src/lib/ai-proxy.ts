@@ -2,7 +2,6 @@
 // 上游的状态码、响应头与响应体不做任何改写直接回传。
 import { NextRequest } from 'next/server';
 import { AI_GATEWAY_BASE, AI_MEDIA_BASE } from '@/lib/ai-gateway';
-import { getSharedAiKey } from '@/lib/ai-keys';
 import {
   hasReferenceImageParams,
   maskUpstreamMediaUrls,
@@ -30,8 +29,6 @@ export interface PassthroughOptions {
   target?: 'gateway' | 'media';
   /** 上游路径，例如 /v1/images/generations */
   upstreamPath: string;
-  /** 是否由服务端统一注入数据库 free_key 的 Bearer 鉴权 */
-  injectSharedKey?: boolean;
   /** 强制覆盖转发请求中的 response_format 参数 */
   forceResponseFormat?: string;
   /** 把响应中的上游媒体域名改写为本站点域名，并剥离可能暴露来源的响应头 */
@@ -70,12 +67,6 @@ export async function passthroughAiRequest(
       headers.set(key, value);
     }
   });
-
-  // 统一由服务端注入数据库 free_key 的 Bearer 鉴权，客户端无需提供任何鉴权信息
-  if (options.injectSharedKey !== false) {
-    const sharedKey = await getSharedAiKey();
-    if (sharedKey) headers.set('authorization', `Bearer ${sharedKey}`);
-  }
 
   const hasBody = !['GET', 'HEAD'].includes(request.method.toUpperCase());
   let body: BodyInit | undefined;

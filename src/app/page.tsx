@@ -1049,7 +1049,7 @@ const ApiCodeShowcase = () => {
               </table>
             </div>
             <p className="mt-3 text-xs text-gray-500">
-              鉴权：服务端自动从数据库 free_key 注入 Bearer 鉴权，请求本站接口无需提供任何 Authorization 或 ?key=。
+              鉴权：所有端点均需客户端在请求头传入 Authorization: Bearer &lt;key&gt;（也支持 ?key=），服务端不再注入任何密钥。
               响应中的上游图片链接会自动转换为本站域名 + hash，访问本域名 hash 即可获取图片内容；两条绘画接口的 response_format 不做限制，可选 url 或 b64_json（默认 b64_json）；具体可用模型与计费取决于密钥权限。
             </p>
           </div>

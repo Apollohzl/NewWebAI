@@ -4,7 +4,7 @@ import { passthroughAiRequest } from '@/lib/ai-proxy';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** GET /api/account/balance —— 账户余额查询，自动附带 free_key 的 Bearer 鉴权，响应原样透传 */
+/** GET /api/account/balance —— 账户余额查询，直接透传客户端 Bearer 鉴权，响应原样透传 */
 export async function GET(request: NextRequest) {
   return passthroughAiRequest(request, { upstreamPath: '/account/balance' });
 }

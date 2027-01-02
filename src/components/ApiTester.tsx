@@ -100,6 +100,7 @@ export default function ApiTester({ mode }: { mode: Mode }) {
   const [localFile, setLocalFile] = useState<File | null>(null);
   const [multipart, setMultipart] = useState(false);
   const [uploadUrl, setUploadUrl] = useState('');
+  const [apiKey, setApiKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
   const [result, setResult] = useState<Result | null>(null);
@@ -173,7 +174,9 @@ export default function ApiTester({ mode }: { mode: Mode }) {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const r = await fetch('/api/v1/upload', { method: 'POST', body: fd });
+      const headers: Record<string, string> = {};
+      if (apiKey.trim()) headers['Authorization'] = 'Bearer ' + apiKey.trim();
+      const r = await fetch('/api/v1/upload', { method: 'POST', headers, body: fd });
       const text = await showResult(r, Math.round(performance.now() - t0));
       if (!r.ok) return flash('上传失败，请看下方结果');
       setUploadUrl(JSON.parse(text).url || '');
@@ -195,6 +198,7 @@ export default function ApiTester({ mode }: { mode: Mode }) {
     for (const [k, v] of Object.entries(query)) qs.append(k, String(v));
     const url = ENDPOINTS[mode] + (qs.toString() ? '?' + qs.toString() : '');
     const headers: Record<string, string> = {};
+    if (apiKey.trim()) headers['Authorization'] = 'Bearer ' + apiKey.trim();
     let body: BodyInit;
     if (multipart && mode === 'edits') {
       const fd = new FormData();
@@ -237,13 +241,19 @@ export default function ApiTester({ mode }: { mode: Mode }) {
           </h1>
           <span className="text-xs font-bold border-2 border-[#17171a] bg-[#fffdf7] px-2 py-0.5">POST {ENDPOINTS[mode]}</span>
         </header>
-        <p className="text-[13px] text-[#6b6b70] mb-4">参数按上游 OpenAPI 规范整理 · 空值不发送 · 服务端自动注入鉴权并转换图片链接</p>
+        <p className="text-[13px] text-[#6b6b70] mb-4">参数按上游 OpenAPI 规范整理 · 空值不发送 · 鉴权使用下方填入的 API Key · 自动转换图片链接</p>
         <nav className="flex gap-2.5 flex-wrap mb-4">
           <Link href="/" className="btn-nav">← 返回首页</Link>
           <Link href="/test/generations" className="btn-nav">文生图 generations</Link>
           <Link href="/test/edits" className="btn-nav">编辑图片 edits</Link>
           <Link href="/doc" className="btn-nav">接口文档</Link>
         </nav>
+        <div className="flex items-center gap-2 flex-wrap mb-4 border-2 border-[#17171a] bg-[#fffdf7] p-2.5 shadow-[3px_3px_0_#17171a]">
+          <label htmlFor="api-key" className="text-[12px] font-bold whitespace-nowrap">API Key</label>
+          <input id="api-key" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)}
+            placeholder="sk_…（随请求以 Authorization: Bearer 透传）" autoComplete="off" spellCheck={false}
+            className="flex-1 min-w-[220px] border-2 border-[#17171a] bg-white px-2.5 py-1.5 text-[13px] font-mono outline-none" />
+        </div>
 
         <section className="panel">
           <h2 className="panel-title">图转链接 · POST /api/v1/upload</h2>

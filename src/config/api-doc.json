@@ -1,10 +1,10 @@
 {
   "title": "API 文档",
-  "lead": "统一图像能力接口：文生图、图片编辑、上传图转链接、模型列表、余额查询与图片代理。所有请求参数与响应原样透传，服务端自动注入鉴权并完成图片链接的域名转换。",
+  "lead": "统一图像能力接口：文生图、图片编辑、上传图转链接、模型列表、余额查询与图片代理。所有请求参数与响应原样透传，所有端点均需客户端传入 Authorization: Bearer <key>，并完成图片链接的域名转换。",
   "facts": [
     [
       "鉴权方式",
-      "无需传入任何密钥，服务端自动注入并覆盖客户端的 Authorization"
+      "所有端点需在请求头传入 Authorization: Bearer <key>（或 ?key=），服务端不再注入任何密钥"
     ],
     [
       "请求格式",
@@ -21,8 +21,8 @@
   ],
   "rules": [
     [
-      "自动鉴权",
-      "调用本站任意接口都不需要携带 `Authorization` 或 `?key=`；即使传入也会被服务端覆盖为统一密钥。"
+      "客户端鉴权",
+      "调用本站任意接口都需在请求头携带 `Authorization: Bearer <key>`（也支持 `?key=<key>`）；服务端不会注入任何密钥，缺少或无效时由上游返回 401。"
     ],
     [
       "参数全量透传",
@@ -477,7 +477,7 @@
       "examples": [
         {
           "label": "cURL",
-          "code": "curl -X POST '__ORIGIN__/api/v1/images/generations' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n    \"model\": \"black-forest-labs/flux.2-klein-4b\",\n    \"prompt\": \"一只坐在窗台上的橘猫，胶片质感\",\n    \"size\": \"1024x1024\",\n    \"response_format\": \"url\"\n  }'"
+          "code": "curl -X POST '__ORIGIN__/api/v1/images/generations' \\\n  -H 'Authorization: Bearer YOUR_API_KEY' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n    \"model\": \"black-forest-labs/flux.2-klein-4b\",\n    \"prompt\": \"一只坐在窗台上的橘猫，胶片质感\",\n    \"size\": \"1024x1024\",\n    \"response_format\": \"url\"\n  }'"
         },
         {
           "label": "JavaScript",
@@ -485,7 +485,7 @@
         },
         {
           "label": "带参考图",
-          "code": "# 先上传参考图，得到本站链接\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -F 'file=@./cat.png'\n\n# 再用上传得到的链接做图生图（generations 也支持 image 参考图）\ncurl -X POST '__ORIGIN__/api/v1/images/generations' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n    \"model\": \"black-forest-labs/flux.2-klein-4b\",\n    \"prompt\": \"保持主体，把背景换成海边\",\n    \"image\": \"__ORIGIN__/<hash>\",\n    \"response_format\": \"url\"\n  }'"
+          "code": "# 先上传参考图，得到本站链接\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -H 'Authorization: Bearer YOUR_API_KEY' \\\n  -F 'file=@./cat.png'\n\n# 再用上传得到的链接做图生图（generations 也支持 image 参考图）\ncurl -X POST '__ORIGIN__/api/v1/images/generations' \\\n  -H 'Authorization: Bearer YOUR_API_KEY' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n    \"model\": \"black-forest-labs/flux.2-klein-4b\",\n    \"prompt\": \"保持主体，把背景换成海边\",\n    \"image\": \"__ORIGIN__/<hash>\",\n    \"response_format\": \"url\"\n  }'"
         }
       ]
     },
@@ -721,11 +721,11 @@
       "examples": [
         {
           "label": "cURL · JSON",
-          "code": "curl -X POST '__ORIGIN__/api/v1/images/edits' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n    \"model\": \"openai/gpt-image-1-mini\",\n    \"prompt\": \"把背景换成海边，主体保持不变\",\n    \"image\": \"__ORIGIN__/<hash>\",\n    \"response_format\": \"url\"\n  }'"
+          "code": "curl -X POST '__ORIGIN__/api/v1/images/edits' \\\n  -H 'Authorization: Bearer YOUR_API_KEY' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n    \"model\": \"openai/gpt-image-1-mini\",\n    \"prompt\": \"把背景换成海边，主体保持不变\",\n    \"image\": \"__ORIGIN__/<hash>\",\n    \"response_format\": \"url\"\n  }'"
         },
         {
           "label": "cURL · multipart 直传",
-          "code": "curl -X POST '__ORIGIN__/api/v1/images/edits' \\\n  -F 'model=openai/gpt-image-1-mini' \\\n  -F 'prompt=把背景换成海边，主体保持不变' \\\n  -F 'image=@./cat.png' \\\n  -F 'response_format=url'"
+          "code": "curl -X POST '__ORIGIN__/api/v1/images/edits' \\\n  -H 'Authorization: Bearer YOUR_API_KEY' \\\n  -F 'model=openai/gpt-image-1-mini' \\\n  -F 'prompt=把背景换成海边，主体保持不变' \\\n  -F 'image=@./cat.png' \\\n  -F 'response_format=url'"
         },
         {
           "label": "OpenAI 数组格式 image",
@@ -901,7 +901,7 @@
             ],
             [
               "401",
-              "缺少或无效的鉴权（本站自动注入，正常不会出现）"
+              "缺少或无效的 API Key，请传入 Authorization: Bearer <key>"
             ],
             [
               "403",
@@ -933,7 +933,7 @@
       "examples": [
         {
           "label": "cURL · 三种上传方式",
-          "code": "# 方式一：multipart/form-data（推荐）\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -F 'file=@./cat.png'\n\n# 方式二：JSON + Base64\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"data\":\"iVBORw0KGgoAAAANSUhEUgAA...\",\"contentType\":\"image/png\",\"name\":\"cat.png\"}'\n\n# 方式三：原始二进制流\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -H 'Content-Type: image/png' \\\n  --data-binary '@./cat.png'"
+          "code": "# 方式一：multipart/form-data（推荐）\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -H 'Authorization: Bearer YOUR_API_KEY' \\\n  -F 'file=@./cat.png'\n\n# 方式二：JSON + Base64\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -H 'Authorization: Bearer YOUR_API_KEY' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"data\":\"iVBORw0KGgoAAAANSUhEUgAA...\",\"contentType\":\"image/png\",\"name\":\"cat.png\"}'\n\n# 方式三：原始二进制流\ncurl -X POST '__ORIGIN__/api/v1/upload' \\\n  -H 'Authorization: Bearer YOUR_API_KEY' \\\n  -H 'Content-Type: image/png' \\\n  --data-binary '@./cat.png'"
         },
         {
           "label": "Python",
@@ -1187,7 +1187,7 @@
       "examples": [
         {
           "label": "cURL",
-          "code": "# 全部图片与视频模型\ncurl '__ORIGIN__/api/models'\n\n# 只看免费模型\ncurl '__ORIGIN__/api/models?free=true'\n\n# 搜索名称含 flux 的模型并限制返回 5 条\ncurl '__ORIGIN__/api/models?query=flux&limit=5'\n\n# 只看社区模型\ncurl '__ORIGIN__/api/models?source=community'"
+          "code": "# 全部图片与视频模型\ncurl '__ORIGIN__/api/models' \\\n  -H 'Authorization: Bearer YOUR_API_KEY'\n\n# 只看免费模型\ncurl '__ORIGIN__/api/models?free=true' \\\n  -H 'Authorization: Bearer YOUR_API_KEY'\n\n# 搜索名称含 flux 的模型并限制返回 5 条\ncurl '__ORIGIN__/api/models?query=flux&limit=5' \\\n  -H 'Authorization: Bearer YOUR_API_KEY'\n\n# 只看社区模型\ncurl '__ORIGIN__/api/models?source=community' \\\n  -H 'Authorization: Bearer YOUR_API_KEY'"
         },
         {
           "label": "响应示例",
@@ -1250,7 +1250,7 @@
           "rows": [
             [
               "401",
-              "未授权（本站自动注入，正常不会出现）"
+              "未授权，请传入 Authorization: Bearer <key>"
             ],
             [
               "403",
@@ -1262,7 +1262,7 @@
       "examples": [
         {
           "label": "cURL",
-          "code": "curl '__ORIGIN__/api/account/balance'\n\n# 响应示例\n{\n  \"balance\": 7.73571294,\n  \"accountBalance\": { \"total\": 7.73571294, \"tier\": 5.73571294, \"paid\": 2 }\n}"
+          "code": "curl '__ORIGIN__/api/account/balance' \\\n  -H 'Authorization: Bearer YOUR_API_KEY'\n\n# 响应示例\n{\n  \"balance\": 7.73571294,\n  \"accountBalance\": { \"total\": 7.73571294, \"tier\": 5.73571294, \"paid\": 2 }\n}"
         }
       ]
     },
@@ -1315,7 +1315,7 @@
             [
               "401",
               "UNAUTHORIZED",
-              "缺少或无效的鉴权信息（本站由服务端统一注入，正常调用不会出现）"
+              "缺少或无效的 API Key，请传入 Authorization: Bearer <key>"
             ],
             [
               "402",
@@ -1393,11 +1393,11 @@
       "id": "sdk",
       "kind": "text",
       "title": "快速接入示例",
-      "lead": "任意 OpenAI 兼容 SDK 只需把 base_url 指向本站的 `/api/v1`，api_key 填任意非空字符串即可（服务端会覆盖为统一密钥）。",
+      "lead": "任意 OpenAI 兼容 SDK 只需把 base_url 指向本站的 `/api/v1`，api_key 填入你的密钥即可（以 Authorization: Bearer 透传）。",
       "examples": [
         {
           "label": "Python · OpenAI SDK",
-          "code": "from openai import OpenAI\n\n# api_key 传任意非空字符串即可，服务端会自动注入统一密钥并覆盖\nclient = OpenAI(base_url=\"__ORIGIN__/api/v1\", api_key=\"not-needed\")\n\nresult = client.images.generate(\n    model=\"black-forest-labs/flux.2-klein-4b\",\n    prompt=\"一只坐在窗台上的橘猫，胶片质感\",\n    size=\"1024x1024\",\n    response_format=\"url\",\n)\nprint(result.data[0].url)  # __ORIGIN__/{hash}"
+          "code": "from openai import OpenAI\n\n# api_key 填入你的密钥，服务端会原样以 Bearer 透传\nclient = OpenAI(base_url=\"__ORIGIN__/api/v1\", api_key=\"YOUR_API_KEY\")\n\nresult = client.images.generate(\n    model=\"black-forest-labs/flux.2-klein-4b\",\n    prompt=\"一只坐在窗台上的橘猫，胶片质感\",\n    size=\"1024x1024\",\n    response_format=\"url\",\n)\nprint(result.data[0].url)  # __ORIGIN__/{hash}"
         }
       ],
       "tables": []

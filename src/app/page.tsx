@@ -863,7 +863,7 @@ const API_EXAMPLES = [
       ['frame_duration_ms', 'integer', '-', 'GIF 每帧毫秒数，20–2000，总时长不超过 10 秒'],
       ['background', 'string', '-', 'auto / opaque / transparent'],
       ['seed', 'integer', '-', '可复现种子，-1 不是随机种子；相同请求会命中缓存'],
-      ['response_format', 'string', 'b64_json', '服务端强制为 b64_json（Base64 数据）'],
+      ['response_format', 'string', 'b64_json', '可选 url 或 b64_json（默认 b64_json）；response_format=url 时返回本站域名图片链接'],
       ['image', 'string | array', '-', '参考图 URL，可用 | 或 , 分隔多个；由上传接口获取'],
       ['resolution', 'string', '-', '1k / 2k / 4k 等分辨率档位'],
       ['safe', 'string | boolean', '-', 'privacy,secrets,sexual,violence,shield,true,nsfw'],
@@ -888,7 +888,7 @@ const API_EXAMPLES = [
       ['output_format', 'string', '-', 'png / webp / gif'],
       ['background', 'string', '-', 'auto / opaque / transparent'],
       ['seed', 'integer', '-', '可复现种子'],
-      ['response_format', 'string', 'b64_json', '服务端强制为 b64_json（Base64 数据）'],
+      ['response_format', 'string', 'b64_json', '可选 url 或 b64_json（默认 b64_json）；response_format=url 时返回本站域名图片链接'],
       ['resolution', 'string', '-', '分辨率档位，如 1k / 2k'],
       ['safe', 'string | boolean', '-', '安全检测开关'],
     ],
@@ -1039,7 +1039,7 @@ const ApiCodeShowcase = () => {
             </div>
             <p className="mt-3 text-xs text-gray-500">
               鉴权：服务端自动从数据库 free_key 注入 Bearer 鉴权，请求本站接口无需提供任何 Authorization 或 ?key=。
-              响应状态码、响应头与响应体完全保持原样，包含 Link 与 X-Image-Dimensions 响应头；两条绘画接口的 response_format 由服务端强制设为 b64_json；具体可用模型与计费取决于密钥权限。
+              响应中的上游图片链接会自动转换为本站域名 + hash，访问本域名 hash 即可获取图片内容；两条绘画接口的 response_format 不做限制，可选 url 或 b64_json（默认 b64_json）；具体可用模型与计费取决于密钥权限。
             </p>
           </div>
         </div>

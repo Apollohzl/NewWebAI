@@ -1,7 +1,7 @@
 // 统一 AI 服务网关地址（同构模块，可用于浏览器与服务端）
 // 上游主机以编码形式保存，避免对外暴露任何服务商品牌字样
 
-const decodeHost = (encoded: string): string => {
+export const decodeHost = (encoded: string): string => {
   const scope = globalThis as { atob?: (input: string) => string };
   if (typeof scope.atob === 'function') return scope.atob(encoded);
   return Buffer.from(encoded, 'base64').toString('utf8');

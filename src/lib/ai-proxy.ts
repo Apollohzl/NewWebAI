@@ -5,6 +5,7 @@ import { AI_GATEWAY_BASE, AI_MEDIA_BASE } from '@/lib/ai-gateway';
 import { getSharedAiKey } from '@/lib/ai-keys';
 import {
   hasReferenceImageParams,
+  maskUpstreamMediaUrls,
   restoreSelfMediaUrls,
   restoreSelfMediaUrlsInValue,
 } from '@/lib/ai-media-urls';
@@ -174,21 +175,37 @@ export async function passthroughAiRequest(
   }
 
   const masked = !!options.maskMediaOrigin;
-  const mediaPrefix = `${AI_MEDIA_BASE}/`;
   const selfPrefix = `${request.nextUrl.origin}/`;
   const strip = masked
-    ? new Set([...HOP_BY_HOP_HEADERS, 'server', 'cf-ray', 'cf-cache-status', 'x-content-id', 'access-control-expose-headers'])
+    ? new Set([
+        ...HOP_BY_HOP_HEADERS,
+        'server',
+        'cf-ray',
+        'cf-cache-status',
+        'x-content-id',
+        'access-control-expose-headers',
+        'x-powered-by',
+        'via',
+        'x-served-by',
+        'x-cache',
+      ])
     : HOP_BY_HOP_HEADERS;
 
   const responseHeaders = new Headers();
   upstream.headers.forEach((value, key) => {
     if (strip.has(key.toLowerCase())) return;
-    responseHeaders.set(key, masked ? value.replaceAll(mediaPrefix, selfPrefix) : value);
+    responseHeaders.set(key, masked ? maskUpstreamMediaUrls(value, selfPrefix) : value);
   });
 
   const respBuf = await upstream.arrayBuffer();
-  if (masked && (responseHeaders.get('content-type') || '').includes('application/json')) {
-    const text = new TextDecoder().decode(respBuf).replaceAll(mediaPrefix, selfPrefix);
+  const respCt = responseHeaders.get('content-type') || '';
+  const isText =
+    respCt.includes('application/json') ||
+    respCt.includes('text/') ||
+    respCt.includes('application/xml') ||
+    respCt.includes('application/x-www-form-urlencoded');
+  if (masked && isText) {
+    const text = maskUpstreamMediaUrls(new TextDecoder().decode(respBuf), selfPrefix);
     return new Response(text, {
       status: upstream.status,
       statusText: upstream.statusText,

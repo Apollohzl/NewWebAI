@@ -107,9 +107,9 @@ export default function ApiDoc() {
           <Rich text={DATA.lead} origin={origin} host={host} />
         </p>
         <nav className="flex gap-2.5 flex-wrap mb-5">
-          <Link href="/" className="btn-nav">← 返回首页</Link>
-          <Link href="/test/generations" className="btn-nav">文生图测试</Link>
-          <Link href="/test/edits" className="btn-nav">编辑图片测试</Link>
+          <Link href="/" className="px-4 py-2.5 rounded-xl border-2 border-[#17171a] bg-[#fffdf7] text-[#17171a] font-bold text-[13px] shadow-[3px_3px_0_#17171a] hover:bg-white transition-transform active:translate-x-[2px] active:translate-y-[2px]">← 返回首页</Link>
+          <Link href="/test/generations" className="px-4 py-2.5 rounded-xl border-2 border-[#17171a] bg-[#fffdf7] text-[#17171a] font-bold text-[13px] shadow-[3px_3px_0_#17171a] hover:bg-white transition-transform active:translate-x-[2px] active:translate-y-[2px]">文生图测试</Link>
+          <Link href="/test/edits" className="px-4 py-2.5 rounded-xl border-2 border-[#17171a] bg-[#fffdf7] text-[#17171a] font-bold text-[13px] shadow-[3px_3px_0_#17171a] hover:bg-white transition-transform active:translate-x-[2px] active:translate-y-[2px]">编辑图片测试</Link>
         </nav>
 
         <div className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-5 items-start">
@@ -255,9 +255,9 @@ export default function ApiDoc() {
       {toast ? <div className="fixed right-4 bottom-4 bg-[#17171a] text-[#fffdf7] border-2 border-[#17171a] px-4 py-2 text-[13px] shadow-[3px_3px_0_#6b6b70] z-50">{toast}</div> : null}
 
       <style jsx>{`
-        :global(.btn-nav),.small,button{font:600 14px/1 inherit;padding:11px 14px;border:2px solid #17171a;background:#fffdf7;
+        .small,button{font:600 14px/1 inherit;padding:11px 14px;border:2px solid #17171a;background:#fffdf7;
           box-shadow:3px 3px 0 #17171a;cursor:pointer;text-decoration:none;color:#17171a;display:inline-block}
-        :global(.btn-nav:hover),button:hover{background:#fff}
+        button:hover{background:#fff}
         button.small{font-size:12px;padding:6px 10px;box-shadow:2px 2px 0 #17171a}
         .panel{border:2px solid #17171a;background:#fffdf7;box-shadow:4px 4px 0 #17171a;padding:16px;margin-bottom:16px;min-width:0}
         .toc-box{border:2px solid #17171a;background:#fff;box-shadow:3px 3px 0 #17171a;padding:12px}

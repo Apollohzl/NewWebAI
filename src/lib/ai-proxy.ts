@@ -35,6 +35,8 @@ export interface PassthroughOptions {
   maskMediaOrigin?: boolean;
   /** 检测参考图片参数，并把请求中的本站媒体链接还原为上游域名后转发 */
   restoreReferenceImages?: boolean;
+  /** 上游成功返回后触发，传入请求模型与最终返回给客户端的响应文本 */
+  onSuccess?: (info: { model: string; responseText: string }) => void;
 }
 
 export async function passthroughAiRequest(
@@ -54,6 +56,9 @@ export async function passthroughAiRequest(
     if (options.forceResponseFormat && key === 'response_format') return;
     queryParams[key] = value;
   });
+  // 记录请求传入的模型（query 优先，其次从 body 中提取）
+  let requestModel = typeof queryParams.model === 'string' ? queryParams.model : '';
+
   // 每次请求先检查参数中是否包含参考图片（image / reference_images / image_url）
   // 或出现本站媒体链接，命中后把请求中所有本站媒体链接还原为上游媒体域名再转发。
   let hasRefImages =
@@ -77,6 +82,10 @@ export async function passthroughAiRequest(
       contentType.includes('multipart/form-data')
     ) {
       const form = await request.formData();
+      if (!requestModel) {
+        const m = form.get('model');
+        if (typeof m === 'string') requestModel = m;
+      }
       if (restoreImages && hasReferenceImageParams(Array.from(form.keys()))) {
         hasRefImages = true;
       }
@@ -109,6 +118,10 @@ export async function passthroughAiRequest(
         // 非法 JSON 原样转发，由上游返回错误
       }
       if (parsed && typeof parsed === 'object') {
+        if (!requestModel && !Array.isArray(parsed)) {
+          const m = (parsed as Record<string, unknown>).model;
+          if (typeof m === 'string') requestModel = m;
+        }
         if (
           restoreImages &&
           (hasReferenceImageParams(parsed) || restoreSelfMediaUrls(raw, selfHost) !== raw)
@@ -125,6 +138,10 @@ export async function passthroughAiRequest(
       }
     } else {
       const raw = await request.arrayBuffer();
+      if (contentType.includes('application/x-www-form-urlencoded')) {
+        const m = new URLSearchParams(new TextDecoder().decode(raw)).get('model');
+        if (!requestModel && m) requestModel = m;
+      }
       if (
         hasRefImages &&
         contentType &&
@@ -195,14 +212,25 @@ export async function passthroughAiRequest(
     respCt.includes('text/') ||
     respCt.includes('application/xml') ||
     respCt.includes('application/x-www-form-urlencoded');
+  const notifySuccess = (text: string) => {
+    if (!upstream.ok || !options.onSuccess) return;
+    try {
+      options.onSuccess({ model: requestModel, responseText: text });
+    } catch (error) {
+      console.error('[ai-proxy] onSuccess 回调异常:', error);
+    }
+  };
   if (masked && isText) {
     const text = maskUpstreamMediaUrls(new TextDecoder().decode(respBuf), selfPrefix);
+    notifySuccess(text);
     return new Response(text, {
       status: upstream.status,
       statusText: upstream.statusText,
       headers: responseHeaders,
     });
   }
+
+  if (!masked && isText) notifySuccess(new TextDecoder().decode(respBuf));
 
   return new Response(respBuf, {
     status: upstream.status,

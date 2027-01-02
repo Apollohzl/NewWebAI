@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { passthroughAiRequest } from '@/lib/ai-proxy';
+import { scheduleImageGenerationLog } from '@/lib/ai-image-logger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,7 @@ export async function POST(request: NextRequest) {
     upstreamPath: '/v1/images/generations',
     maskMediaOrigin: true,
     restoreReferenceImages: true,
+    onSuccess: ({ model, responseText }) => scheduleImageGenerationLog(model, responseText),
   });
 }
 

@@ -10,6 +10,7 @@ export async function POST(request: NextRequest) {
     upstreamPath: '/v1/images/edits',
     forceResponseFormat: 'b64_json',
     maskMediaOrigin: true,
+    restoreReferenceImages: true,
   });
 }
 

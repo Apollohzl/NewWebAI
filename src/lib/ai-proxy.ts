@@ -3,6 +3,11 @@
 import { NextRequest } from 'next/server';
 import { AI_GATEWAY_BASE, AI_MEDIA_BASE } from '@/lib/ai-gateway';
 import { getSharedAiKey } from '@/lib/ai-keys';
+import {
+  hasReferenceImageParams,
+  restoreSelfMediaUrls,
+  restoreSelfMediaUrlsInValue,
+} from '@/lib/ai-media-urls';
 
 const HOP_BY_HOP_HEADERS = new Set([
   'host',
@@ -30,22 +35,33 @@ export interface PassthroughOptions {
   forceResponseFormat?: string;
   /** 把响应中的上游媒体域名改写为本站点域名，并剥离可能暴露来源的响应头 */
   maskMediaOrigin?: boolean;
+  /** 检测参考图片参数，并把请求中的本站媒体链接还原为上游域名后转发 */
+  restoreReferenceImages?: boolean;
 }
 
 export async function passthroughAiRequest(
   request: NextRequest,
   options: PassthroughOptions
 ): Promise<Response> {
+  const selfHost = request.nextUrl.hostname;
+  const restoreImages = !!options.restoreReferenceImages;
   const defaultBase =
     options.target === 'media'
       ? process.env.AI_MEDIA_BASE || AI_MEDIA_BASE
       : process.env.AI_GATEWAY_BASE || AI_GATEWAY_BASE;
 
   const upstreamUrl = new URL(options.upstreamPath, defaultBase);
+  const queryParams: Record<string, string> = {};
   request.nextUrl.searchParams.forEach((value, key) => {
     if (options.forceResponseFormat && key === 'response_format') return;
-    upstreamUrl.searchParams.append(key, value);
+    queryParams[key] = value;
   });
+  // 每次请求先检查参数中是否包含参考图片（image / reference_images / image_url）
+  // 或出现本站媒体链接，命中后把请求中所有本站媒体链接还原为上游媒体域名再转发。
+  let hasRefImages =
+    restoreImages &&
+    (hasReferenceImageParams(queryParams) ||
+      Object.values(queryParams).some((value) => restoreSelfMediaUrls(value, selfHost) !== value));
 
   const headers = new Headers();
   request.headers.forEach((value, key) => {
@@ -64,13 +80,35 @@ export async function passthroughAiRequest(
   let body: BodyInit | undefined;
   if (hasBody) {
     const contentType = headers.get('content-type') || '';
-    if (options.forceResponseFormat && contentType.includes('multipart/form-data')) {
+    if (
+      (options.forceResponseFormat || restoreImages) &&
+      contentType.includes('multipart/form-data')
+    ) {
       const form = await request.formData();
-      form.delete('response_format');
-      form.append('response_format', options.forceResponseFormat);
+      if (restoreImages && hasReferenceImageParams(Array.from(form.keys()))) {
+        hasRefImages = true;
+      }
+      if (options.forceResponseFormat) {
+        form.delete('response_format');
+        form.append('response_format', options.forceResponseFormat);
+      }
+      if (restoreImages) {
+        const restored = new FormData();
+        for (const [key, value] of Array.from(form.entries())) {
+          restored.append(
+            key,
+            typeof value === 'string' ? restoreSelfMediaUrls(value, selfHost) : value
+          );
+        }
+        body = restored;
+      } else {
+        body = form;
+      }
       headers.delete('content-type'); // 由 fetch 按新 boundary 重新生成
-      body = form;
-    } else if (options.forceResponseFormat && contentType.includes('application/json')) {
+    } else if (
+      (options.forceResponseFormat || restoreImages) &&
+      contentType.includes('application/json')
+    ) {
       const raw = await request.text();
       let parsed: unknown = null;
       try {
@@ -78,15 +116,38 @@ export async function passthroughAiRequest(
       } catch {
         // 非法 JSON 原样转发，由上游返回错误
       }
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        (parsed as Record<string, unknown>).response_format = options.forceResponseFormat;
+      if (parsed && typeof parsed === 'object') {
+        if (
+          restoreImages &&
+          (hasReferenceImageParams(parsed) || restoreSelfMediaUrls(raw, selfHost) !== raw)
+        ) {
+          hasRefImages = true;
+          parsed = restoreSelfMediaUrlsInValue(parsed, selfHost);
+        }
+        if (options.forceResponseFormat && !Array.isArray(parsed)) {
+          (parsed as Record<string, unknown>).response_format = options.forceResponseFormat;
+        }
         body = JSON.stringify(parsed);
+      } else {
+        body = hasRefImages ? restoreSelfMediaUrls(raw, selfHost) : raw;
+      }
+    } else {
+      const raw = await request.arrayBuffer();
+      if (
+        hasRefImages &&
+        contentType &&
+        !contentType.includes('image/') &&
+        !contentType.includes('application/octet-stream')
+      ) {
+        body = restoreSelfMediaUrls(new TextDecoder().decode(raw), selfHost);
       } else {
         body = raw;
       }
-    } else {
-      body = await request.arrayBuffer();
     }
+  }
+
+  for (const [key, value] of Object.entries(queryParams)) {
+    upstreamUrl.searchParams.append(key, hasRefImages ? restoreSelfMediaUrls(value, selfHost) : value);
   }
 
   let upstream: Response;

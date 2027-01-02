@@ -245,7 +245,7 @@ export default function ApiDoc() {
                 ))}
               </div>
               <p className="text-[12px] text-[#8a8a90] mt-4">
-                文档基于上游接口规范整理为中文 · 所有示例中的 __ORIGIN__ 会自动替换为当前站点地址
+                文档基于上游接口规范整理为中文 · 示例中的站点地址会自动替换为当前域名
               </p>
             </section>
           </div>
@@ -255,9 +255,9 @@ export default function ApiDoc() {
       {toast ? <div className="fixed right-4 bottom-4 bg-[#17171a] text-[#fffdf7] border-2 border-[#17171a] px-4 py-2 text-[13px] shadow-[3px_3px_0_#6b6b70] z-50">{toast}</div> : null}
 
       <style jsx>{`
-        .btn-nav,.small,button{font:600 14px/1 inherit;padding:11px 14px;border:2px solid #17171a;background:#fffdf7;
+        :global(.btn-nav),.small,button{font:600 14px/1 inherit;padding:11px 14px;border:2px solid #17171a;background:#fffdf7;
           box-shadow:3px 3px 0 #17171a;cursor:pointer;text-decoration:none;color:#17171a;display:inline-block}
-        .btn-nav:hover,button:hover{background:#fff}
+        :global(.btn-nav:hover),button:hover{background:#fff}
         button.small{font-size:12px;padding:6px 10px;box-shadow:2px 2px 0 #17171a}
         .panel{border:2px solid #17171a;background:#fffdf7;box-shadow:4px 4px 0 #17171a;padding:16px;margin-bottom:16px;min-width:0}
         .toc-box{border:2px solid #17171a;background:#fff;box-shadow:3px 3px 0 #17171a;padding:12px}

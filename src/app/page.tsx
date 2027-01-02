@@ -948,6 +948,14 @@ const ApiCodeShowcase = () => {
           <p className="text-gray-400 text-lg max-w-3xl mx-auto">
             请求头、查询参数与请求体原样转发，响应状态码、响应头与返回内容不改变直接回传；上传图片获得 URL 后即可作为参考图传入生图模型
           </p>
+          <div className="flex flex-wrap justify-center gap-3 mt-7">
+            <Link href="/test/generations" className="px-5 py-3 rounded-xl border-2 border-[#17171a] bg-[#fffdf7] text-[#17171a] font-bold text-sm shadow-[3px_3px_0_#17171a] hover:bg-white transition-transform active:translate-x-[2px] active:translate-y-[2px]">
+              生图参数测试 · generations →
+            </Link>
+            <Link href="/test/edits" className="px-5 py-3 rounded-xl border-2 border-[#17171a] bg-[#fffdf7] text-[#17171a] font-bold text-sm shadow-[3px_3px_0_#17171a] hover:bg-white transition-transform active:translate-x-[2px] active:translate-y-[2px]">
+              编辑参数测试 · edits →
+            </Link>
+          </div>
         </motion.div>
 
         <div className="max-w-5xl mx-auto rounded-3xl border border-purple-500/20 bg-gray-900/70 overflow-hidden">

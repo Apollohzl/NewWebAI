@@ -112,7 +112,7 @@ export default function ApiDoc() {
           <Link href="/test/edits" className="px-4 py-2.5 rounded-xl border-2 border-[#17171a] bg-[#fffdf7] text-[#17171a] font-bold text-[13px] shadow-[3px_3px_0_#17171a] hover:bg-white transition-transform active:translate-x-[2px] active:translate-y-[2px]">编辑图片测试</Link>
         </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-5 items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)] gap-5 items-start">
           <aside className="lg:sticky lg:top-4 order-first">
             <div className="toc-box">
               <div className="toc-title">目录</div>

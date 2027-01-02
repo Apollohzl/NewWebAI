@@ -704,7 +704,7 @@ const CURL_GENERATIONS = String.raw`curl ${API_ORIGIN}/api/v1/images/generations
     "frame_duration_ms": 20,
     "background": "auto",
     "seed": -1,
-    "response_format": "url",
+    "response_format": "b64_json",
     "user": "user-123",
     "image": "",
     "reference_images": null,
@@ -728,11 +728,11 @@ const JS_GENERATIONS = String.raw`const res = await fetch("${API_ORIGIN}/api/v1/
     size: "1024x1024",
     quality: "medium",
     output_format: "png",
-    response_format: "url"
+    response_format: "b64_json"
   })
 });
 const data = await res.json();
-console.log(data.data[0].url);`;
+console.log(data.data[0].b64_json);`;
 
 const CURL_EDITS = String.raw`# 方式一：JSON（参考图使用公开 URL，也支持 [{"image_url": "..."}]）
 curl ${API_ORIGIN}/api/v1/images/edits \
@@ -751,7 +751,7 @@ curl ${API_ORIGIN}/api/v1/images/edits \
     "frame_duration_ms": 20,
     "background": "auto",
     "seed": -1,
-    "response_format": "url",
+    "response_format": "b64_json",
     "resolution": "1k",
     "safe": ""
   }'
@@ -762,13 +762,13 @@ curl ${API_ORIGIN}/api/v1/images/edits \
   --header 'Authorization: Bearer YOUR_API_KEY' \
   --form 'prompt="Turn this sketch into a watercolor painting"' \
   --form 'model="openai/gpt-image-1-mini"' \
-  --form 'response_format="url"' \
+  --form 'response_format="b64_json"' \
   --form 'image=@"./source.png"'`;
 
 const JS_EDITS = String.raw`const form = new FormData();
 form.append("prompt", "Turn this sketch into a watercolor painting");
 form.append("model", "openai/gpt-image-1-mini");
-form.append("response_format", "url");
+form.append("response_format", "b64_json");
 form.append("image", fileInput.files[0]); // 本地文件
 // 也可用公开图片 URL：form.append("image", "https://your-cdn.example.com/source.png");
 
@@ -778,7 +778,7 @@ const res = await fetch("${API_ORIGIN}/api/v1/images/edits", {
   body: form
 });
 const data = await res.json();
-console.log(data.data[0].url);`;
+console.log(data.data[0].b64_json);`;
 
 const CURL_UPLOAD = String.raw`# 方式一：multipart/form-data，字段 file
 curl -X POST "${API_ORIGIN}/api/v1/upload" \
@@ -827,10 +827,10 @@ const gen = await fetch(origin + "/api/v1/images/generations", {
     prompt: "Keep the subject, change the background to a sunset beach",
     model: "black-forest-labs/flux.1-schnell",
     image: url,
-    response_format: "url"
+    response_format: "b64_json"
   })
 });
-console.log((await gen.json()).data[0].url);`;
+console.log((await gen.json()).data[0].b64_json);`;
 
 const API_EXAMPLES = [
   {
@@ -853,7 +853,7 @@ const API_EXAMPLES = [
       ['frame_duration_ms', 'integer', '-', 'GIF 每帧毫秒数，20–2000，总时长不超过 10 秒'],
       ['background', 'string', '-', 'auto / opaque / transparent'],
       ['seed', 'integer', '-', '可复现种子，-1 不是随机种子；相同请求会命中缓存'],
-      ['response_format', 'string', 'b64_json', 'url 返回存储文件 URL；b64_json 返回 Base64 数据'],
+      ['response_format', 'string', 'b64_json', '服务端强制为 b64_json（Base64 数据）'],
       ['image', 'string | array', '-', '参考图 URL，可用 | 或 , 分隔多个；由上传接口获取'],
       ['resolution', 'string', '-', '1k / 2k / 4k 等分辨率档位'],
       ['safe', 'string | boolean', '-', 'privacy,secrets,sexual,violence,shield,true,nsfw'],
@@ -878,7 +878,7 @@ const API_EXAMPLES = [
       ['output_format', 'string', '-', 'png / webp / gif'],
       ['background', 'string', '-', 'auto / opaque / transparent'],
       ['seed', 'integer', '-', '可复现种子'],
-      ['response_format', 'string', 'b64_json', 'url 或 b64_json'],
+      ['response_format', 'string', 'b64_json', '服务端强制为 b64_json（Base64 数据）'],
       ['resolution', 'string', '-', '分辨率档位，如 1k / 2k'],
       ['safe', 'string | boolean', '-', '安全检测开关'],
     ],
@@ -1029,7 +1029,7 @@ const ApiCodeShowcase = () => {
             </div>
             <p className="mt-3 text-xs text-gray-500">
               鉴权：服务端自动从数据库 free_key 注入 Bearer 鉴权，请求本站接口无需提供任何 Authorization 或 ?key=。
-              响应状态码、响应头与响应体完全保持原样，包含 Link 与 X-Image-Dimensions 响应头；具体可用模型与计费取决于密钥权限。
+              响应状态码、响应头与响应体完全保持原样，包含 Link 与 X-Image-Dimensions 响应头；两条绘画接口的 response_format 由服务端强制设为 b64_json；具体可用模型与计费取决于密钥权限。
             </p>
           </div>
         </div>

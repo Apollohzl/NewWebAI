@@ -6,7 +6,10 @@ export const dynamic = 'force-dynamic';
 
 /** POST /api/v1/images/generations —— OpenAI 兼容文生图，请求与响应全量透传 */
 export async function POST(request: NextRequest) {
-  return passthroughAiRequest(request, { upstreamPath: '/v1/images/generations' });
+  return passthroughAiRequest(request, {
+    upstreamPath: '/v1/images/generations',
+    forceResponseFormat: 'b64_json',
+  });
 }
 
 export async function OPTIONS() {

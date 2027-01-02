@@ -6,7 +6,10 @@ export const dynamic = 'force-dynamic';
 
 /** POST /api/v1/images/edits —— OpenAI 兼容图片编辑，请求与响应全量透传 */
 export async function POST(request: NextRequest) {
-  return passthroughAiRequest(request, { upstreamPath: '/v1/images/edits' });
+  return passthroughAiRequest(request, {
+    upstreamPath: '/v1/images/edits',
+    forceResponseFormat: 'b64_json',
+  });
 }
 
 export async function OPTIONS() {

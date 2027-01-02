@@ -26,6 +26,8 @@ export interface PassthroughOptions {
   upstreamPath: string;
   /** 是否由服务端统一注入数据库 free_key 的 Bearer 鉴权 */
   injectSharedKey?: boolean;
+  /** 强制覆盖转发请求中的 response_format 参数 */
+  forceResponseFormat?: string;
 }
 
 export async function passthroughAiRequest(
@@ -39,6 +41,7 @@ export async function passthroughAiRequest(
 
   const upstreamUrl = new URL(options.upstreamPath, defaultBase);
   request.nextUrl.searchParams.forEach((value, key) => {
+    if (options.forceResponseFormat && key === 'response_format') return;
     upstreamUrl.searchParams.append(key, value);
   });
 
@@ -56,7 +59,33 @@ export async function passthroughAiRequest(
   }
 
   const hasBody = !['GET', 'HEAD'].includes(request.method.toUpperCase());
-  const body = hasBody ? await request.arrayBuffer() : undefined;
+  let body: BodyInit | undefined;
+  if (hasBody) {
+    const contentType = headers.get('content-type') || '';
+    if (options.forceResponseFormat && contentType.includes('multipart/form-data')) {
+      const form = await request.formData();
+      form.delete('response_format');
+      form.append('response_format', options.forceResponseFormat);
+      headers.delete('content-type'); // 由 fetch 按新 boundary 重新生成
+      body = form;
+    } else if (options.forceResponseFormat && contentType.includes('application/json')) {
+      const raw = await request.text();
+      let parsed: unknown = null;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        // 非法 JSON 原样转发，由上游返回错误
+      }
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        (parsed as Record<string, unknown>).response_format = options.forceResponseFormat;
+        body = JSON.stringify(parsed);
+      } else {
+        body = raw;
+      }
+    } else {
+      body = await request.arrayBuffer();
+    }
+  }
 
   let upstream: Response;
   try {
